@@ -16,6 +16,8 @@ if string(study.fitFrequencySelection)=="all"
         isequal(study.fullBandReviewed,true), ...
         'lamb:study:BandReview', ...
         'Using all frequencies requires explicit researcher approval.');
+elseif string(study.fitFrequencySelection)=="resolution_policy"
+    assertOcePlatePolicyCurve(study);
 end
 assert(isscalar(string(study.experimentId))&&strlength(study.experimentId)>0);
 assert(isscalar(string(study.sampleId))&&strlength(study.sampleId)>0);
@@ -146,6 +148,28 @@ if study.excitationMode=="Pulse"
     graphicSamplingMapping=pulseMapping(ismember(pulseMapping.requestedFrequency_Hz,graphicRequested),:);
 end
 switch study.fitFrequencySelection
+    case "resolution_policy"
+        physicalGroup=bins;
+        if study.excitationMode=="QH"
+            registered=sourceMetadata.frequency_Hz;
+            if ~isnumeric(registered),registered=str2double(string(registered));end
+            physicalGroup=registered(sourceIndex);
+        end
+        guards=zeros(numel(sources),1);
+        diagnosticAlert=false(size(frequency));
+        for j=1:numel(sources)
+            one=sources(j).scientific_result.dispersion.estimators.kf_ridge.directions(directionIndex(j));
+            assert(isfield(one.ridge,'quality'),'lamb:study:MissingOceQuality', ...
+                'Resolution policy requires saved ridge quality for source %d.',j);
+            q=one.ridge.quality;
+            rows=sourceIndex==j;
+            guards(j)=q.guard_cycles_per_m(1);
+            % The OCE producer calls an available margin "measured".
+            diagnosticAlert(rows)=~ismember(string(q.availability(bins(rows),1)), ...
+                ["measured","unavailable_no_alternative"]) | q.crop_limited(bins(rows),1);
+        end
+        [frequencyMask,policyReview]=ocePlateResolutionPolicy(study.excitationMode, ...
+            frequency,speed,physicalGroup,sourceIndex,qualityMask,guards,diagnosticAlert);
     case "all"
         frequencyMask=true(size(frequency));
     case "interval"
@@ -178,10 +202,12 @@ switch study.fitFrequencySelection
                 [frequencySelectionMapping.sourceIndex,frequencySelectionMapping.sourceBinIndex],'rows');
         end
     otherwise
-        error('lamb:study:FrequencySelection','Use all, interval or explicit.');
+        error('lamb:study:FrequencySelection','Use all, interval, explicit or the Plate resolution_policy.');
 end
 validMask=qualityMask&frequencyMask;
 if isfield(study,'observationMask')&&~isempty(study.observationMask)
+    assert(study.fitFrequencySelection~="resolution_policy",'lamb:study:PolicyMask', ...
+        'An explicit row mask conflicts with the autonomous resolution policy.');
     validateattributes(study.observationMask,{'logical'},{'vector','numel',numel(frequency)});
     validMask=study.observationMask(:);
     assert(~any(validMask&~frequencyMask),'lamb:study:MaskFrequencyMismatch', ...
@@ -192,6 +218,9 @@ observationReview=table((1:numel(frequency))',sourceIndex,bins,repetitionId,freq
     'VariableNames',{'row','sourceIndex','sourceBinIndex','repetitionId','frequency_Hz','Cp_mps', ...
     'ridgeValid','interpolated','extrapolated','qualityMask','frequencySelectionMask','validMask'});
 assert(any(validMask),'The reviewed fitting mask is empty.');
+if study.fitFrequencySelection=="resolution_policy"
+    observationReview=[observationReview policyReview];
+end
 
 %% 4. Prepare one request; QH retains its target/physical-frequency contract.
 if study.excitationMode=="QH"&&study.estimator=="kf_ridge"
@@ -237,6 +266,14 @@ inputs=struct('assembly',assembly,'observationReview',observationReview, ...
     'frequencySelectionMapping',frequencySelectionMapping, ...
     'graphicSamplingMapping',graphicSamplingMapping,'sourceMetadata',sourceMetadata, ...
     'sourceResultFiles',sourceFiles,'inputHashes',inputHashes);
+if study.fitFrequencySelection=="resolution_policy"
+    inputs.selectionPolicy="plate_v4";
+    inputs.guardBySource=table((1:numel(guards))',guards, ...
+        'VariableNames',{'sourceIndex','guard_cycles_per_m'});
+end
+if isfield(study,'reduction') && study.reduction=="group_mean"
+    inputs.assembly.groupMap=mapOcePlateGroups(assembly,validMask);
+end
 end
 
 function [recovered,summary,inputHashes,recovery]=recoverSources(study,recovery,shareRecovery,projectRoot)

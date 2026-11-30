@@ -159,6 +159,19 @@ study=struct('experimentRoot',"synthetic",'summaryFile',"synthetic/summary.mat",
         'fitParameterJustification',"Synthetic single-mu request",'modelAssumptionsJustification',"Synthetic A0"));
 end
 
+function testOptionalRidgeQualityIsLossless(testCase)
+[source,selection,metadata]=fixture();
+original=prepareOceFitObservations(source,selection,metadata);
+verifyFalse(testCase,isfield(original.experimental.source.estimatorEvidence,'ridgeQuality'));
+quality=struct('availability',categorical(["measured","not_evaluated"]), ...
+    'guard_cycles_per_m',[25 50],'margin_db',[NaN 0]);
+source.dispersion.estimators.kf_ridge.directions(1).ridge.quality=quality;
+actual=prepareOceFitObservations(source,selection,metadata);
+expected=original;
+expected.experimental.source.estimatorEvidence.ridgeQuality=quality;
+verifyEqual(testCase,actual,expected);
+end
+
 function testExactValuesMasksAndUnknownThickness(testCase)
 [source, selection, metadata] = fixture();
 source.borders.directional_mean_thickness_mm(1) = NaN;
