@@ -1144,6 +1144,111 @@ verifyEqual(testCase,which('oce.results.recoverSummaryObservations'), ...
 if fail,error('lamb:test:FixturePathFailure','Injected fixture scope failure.');end
 end
 
+function testPlatePolicyPlanDoesNotNeedBandApproval(testCase)
+[config,cleanup]=planningFixture("QH"); %#ok<ASGLU>
+config.fit_frequency_selection="resolution_policy";
+config.reduction="group_mean";
+config=rmfield(config,{'full_band_reviewed','fit_frequency_hz'});
+verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:PlatePolicy');
+config.families="Plate";
+plans=buildOceInversionPlans(config);
+preview=runOceInversionBatch(plans{1},"Plate");
+verifyFalse(testCase,preview.executed);
+verifyTrue(testCase,all(preview.directionSummary.status=="planned"));
+verifyTrue(testCase,all([plans{1}.cases.reduction]=="group_mean"));
+end
+
+function testPlatePolicyPersistenceReuseAndDirections(testCase)
+[root,oceRoot,cases,cleanup]=sharedRecoveryFixture("Pulse"); %#ok<ASGLU>
+c=cases(1);
+c.repetitions=["1","2"];c.fitFrequencySelection="resolution_policy";
+c.reduction="group_mean";
+c=rmfield(c,intersect(fieldnames(c),{'fullBandReviewed','fitFrequency_Hz'}));
+plan=struct('experimentRoot',root,'oceRepositoryRoot',oceRoot, ...
+    'inversionsRoot',fullfile(root,'output'),'cases',c,'execute',true, ...
+    'saveResult',true,'exportFigure',false);
+file=fullfile(root,'fixture-observations.mat');
+saved=load(file);observations=saved.observations;
+for j=1:2
+    observations(j).acquisition_metadata.strain_percent=0;
+    observations(j).acquisition_metadata.rep_id=string(j);
+    observations(j).acquisition_metadata.material="fixture";
+end
+save(file,'observations');
+verifyError(testCase,@()runOceInversionBatch(plan,"Plate"),'lamb:study:MissingOceQuality');
+% A distinct destination retains the earlier failure record.
+plan.inversionsRoot=fullfile(root,'with_quality');
+for j=1:2
+    for d=1:2
+        q=struct('guard_cycles_per_m',[20 40], ...
+            'availability',categorical(repmat("measured",4,2)), ...
+            'crop_limited',false(4,2));
+        q.availability(2,1)="unavailable_no_alternative";
+        if j==1
+            q.crop_limited(4,1)=true;
+        else
+            q.availability(4,1)="not_evaluated";
+        end
+        observations(j).scientific_result.dispersion.estimators.kf_ridge.directions(d).ridge.quality=q;
+    end
+end
+save(file,'observations');
+plan.cases(2)=c;plan.cases(2).direction="right";
+result=runOceInversionBatch(plan,"Plate");
+verifyEqual(testCase,result.report.status,["completed";"completed"]);
+for j=1:2
+    saved=load(result.report.resultFile(j));
+    r=result.results{j};
+    verifyEqual(testCase,saved.statisticalReport,r.statisticalReport);
+    verifyEqual(testCase,saved.studyRecord.selectionPolicy,"plate_v4");
+    verifyEqual(testCase,saved.studyRecord.guardBySource.guard_cycles_per_m,[20;20]);
+    verifyEqual(testCase,saved.observationReview.alertDiagnosticNotEvaluable, ...
+        repmat([false;false;false;true],2,1));
+    verifyEqual(testCase,saved.assembly.groupMap.sourceRows,{[1;5];[2;6];[4;8]});
+    verifyEqual(testCase,saved.nativeResult,r.nativeResult);
+    verifyEqual(testCase,result.directionSummary.theta_Pa(j),r.statisticalReport.theta_Pa);
+end
+pairs=result.directionComparison;
+verifyEqual(testCase,pairs.rightMinusLeft_Pa,diff(result.directionSummary.theta_Pa));
+verifyEqual(testCase,pairs.leftInterval95_Pa,result.directionSummary.interval95_Pa(1,:));
+verifyEqual(testCase,pairs.rightInterval95_Pa,result.directionSummary.interval95_Pa(2,:));
+plan.reuseOnly=true;
+again=runOceInversionBatch(plan,"Plate");
+verifyTrue(testCase,again.results{1}.reusedResult);
+verifyEqual(testCase,again.results{1}.statisticalReport,result.results{1}.statisticalReport);
+study=again.cases{1};
+study.saveResult=false;study.showFigure=true;study.plotTargetFrequency_Hz=1000;
+displayed=executeOceInversionStudy(study,"Plate",oceRoot);
+verifyEqual(testCase,displayed.figureEvidence.displayedObservationMask,[false;true;false]);
+verifyEqual(testCase,displayed.figureEvidence.observations.Cp_mps,displayed.nativeResult.experimental.Cp_mps);
+end
+
+function testQhPolicyUsesRegisteredGroupsAndOriginalTargetBins(testCase)
+[root,oceRoot,cases,cleanup]=sharedRecoveryFixture("QH"); %#ok<ASGLU>
+file=fullfile(root,'fixture-observations.mat');
+saved=load(file);observations=saved.observations;
+for j=1:2
+    observations(j).acquisition_metadata.strain_percent=0;
+    observations(j).acquisition_metadata.frequency_Hz=1000*j;
+    q=struct('guard_cycles_per_m',[20 40],'crop_limited',false(4,2), ...
+        'availability',categorical(repmat("measured",4,2)));
+    observations(j).scientific_result.dispersion.estimators.kf_ridge.directions(1).ridge.quality=q;
+end
+save(file,'observations');
+c=cases(1);c.fitFrequencySelection="resolution_policy";
+plan=struct('experimentRoot',root,'oceRepositoryRoot',oceRoot,'inversionsRoot',fullfile(root,'out'), ...
+    'cases',c,'execute',true,'saveResult',false,'exportFigure',false);
+joint=runOceInversionBatch(plan,"Plate");
+plan.cases.reduction="group_mean";
+grouped=runOceInversionBatch(plan,"Plate");
+r=grouped.results{1};
+verifyEqual(testCase,r.assembly.groupMap.physicalFrequency_Hz,[1000;2000]);
+verifyEqual(testCase,r.assembly.groupMap.observedFrequency_Hz,[1000;1000]);
+verifyEqual(testCase,r.nativeResult,joint.results{1}.nativeResult);
+verifyEqual(testCase,r.assembly.lineage(1).prepared.experimental.source.estimatorEvidence.ridgeQuality,q);
+verifyEqual(testCase,r.statisticalReport.precision.reason,"insufficient_groups_for_precision");
+end
+
 function [root,oceRoot,cases,cleanup]=sharedRecoveryFixture(mode)
 % Narrow producer double for recovery counts/races; live OCE compatibility
 % is verified separately by verifyOceCrossRepositoryContract.

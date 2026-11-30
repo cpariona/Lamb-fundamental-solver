@@ -52,8 +52,20 @@ elseif family=="AcoustoelasticIOPHGO"
     [fig,figureEvidence]=plotAeIopHgoFitDiagnostics(nativeResult,provenance, ...
         'DisplayObservationMask',displayRows,'Visible',visible);
 else
-    provenance.sourceMasks=struct('valid_mask',r.ridgeValid, ...
+    if isfield(inputs.assembly,'groupMap')
+        % A mean can span repetitions. Use its contributing original rows
+        % for display sampling and leave per-acquisition provenance in the map.
+        provenance=rmfield(provenance,'repetitionId');
+        if ~isempty(displayRows)
+            displayRows=cellfun(@(rows) any(displayRows(rows)),inputs.assembly.groupMap.sourceRows);
+        end
+        if ~isfield(provenance,'displaySubtitle')
+            provenance.displaySubtitle="Arithmetic mean Cp per physical frequency group";
+        end
+    else
+        provenance.sourceMasks=struct('valid_mask',r.ridgeValid, ...
         'interpolated_mask',r.interpolated,'extrapolated_mask',r.extrapolated);
+    end
     [fig,figureEvidence]=plotAePlateFitDiagnostics(nativeResult,provenance, ...
         'DisplayMode',"robust",'DisplayObservationMask',displayRows,'Visible',visible);
 end

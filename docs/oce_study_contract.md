@@ -92,6 +92,78 @@ regression residuals in Pa are not directly comparable to speed or normalized
 residuals from another family. This integration supplies no cross-model score or
 automatic model-selection rule.
 
+## Opt-in Plate resolution policy and group means
+
+For a reviewed Plate A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`.
+The plan builder accepts `config.fit_frequency_selection = "resolution_policy"` with
+`config.families = "Plate"`. This derives a mask without a reviewed band or an
+explicit observation mask. To fit the per-frequency arithmetic mean, also set
+`reduction = "group_mean"` on the study or builder configuration. Omitting
+`reduction` selects `"native_rows"`. Group means can also be used with a manually
+reviewed band. Use one reviewed case thickness, for example `oce_median_per_case`,
+and a distinct output tag when retaining multiple analyses of the same case.
+Manual `all`, `interval` and `explicit` selections retain their existing contracts.
+
+1. **Observation selection.** Within one condition, excitation mode and signed
+   direction, start with finite, positive, directly supported observations.
+   Compare κ = observed Hz / selected Cp with the source's first-null guard
+   `ridge.quality.guard_cycles_per_m(1)` in cycles/m. The resolution policy
+   conservatively excludes κ ≤ guard. This choice does not establish physical
+   impossibility. The lower bound is the first physical group with positive
+   median excess κ − guard across directly supported rows. Pulse also requires
+   direct support from at least two distinct selected acquisitions at that native
+   bin. QH groups use recorded excitation frequencies. The original rows and
+   their exclusion reasons remain in `observationReview`. Missing quality in
+   any selected source raises `lamb:study:MissingOceQuality`.
+
+   At directly supported rows, flag a deviation from the group median κ larger
+   than the source guard, a crop-limited first-guard search, or first-guard
+   availability outside OCE's `measured` and `unavailable_no_alternative`.
+   Within the policy mask, the QH trigger compares log Cp to the median over
+   the group and its immediate neighbors at three scaled MAD. The Pulse trigger
+   compares each log Cp with its bin median at 3.5 times the assessment's
+   locally pooled cross-acquisition scale. Alerts leave the mask intact and
+   make no statement about mode identity.
+
+2. **Native fit.** The existing Plate fit uses all selected original rows or
+   one representative per group, according to `reduction`. Each representative
+   keeps its single observed Hz and uses the arithmetic mean of selected Cp.
+   A group containing different observed Hz cannot be reduced.
+   `assembly.groupMap.sourceRows` indexes the original observation review.
+   `nativeResult.experimental` holds the exact fitted request. Native acceptance
+   and reasons apply to that request. The primary contrast is θ = α − γ in Pa.
+   The individual α and γ are mathematical fit results with limited individual
+   biomechanical reliability.
+
+3. **Statistical evaluation.** The resolution policy adds a sibling
+   `statisticalReport`. Its θ and interval always refer to the group-mean
+   estimator, including when the primary native fit uses original rows. QH
+   propagates pooled within-group log-Cp variance through the mean-route
+   gradient with Σ(n_g − 1) degrees of freedom. Pulse deletes each acquisition,
+   recomputes the pooled estimator and uses n − 1 degrees of freedom. The
+   two-sided 95% t interval describes technical repeatability. Systematic
+   spectral, geometry and model errors lie outside it. Two groups can support
+   a native fit while precision remains unavailable. Failed deletion fits
+   also leave precision unavailable. `signLimited` identifies a positive-moduli
+   mean-route candidate rejected solely on tensile-sign grounds whose interval
+   contains zero. This diagnostic preserves the rejection.
+
+   The report includes the group count, η² window, standardized extrapolation
+   distance `E_ext = (1 − mean(η²))/std_population(η²)`, and native refits
+   including all directly supported rows or removing alerted rows. It gives
+   candidate estimates and acceptance for mean, median and original-row routes,
+   plus their spread. These diagnostics have no accuracy threshold. The
+   evaluation is `not_evaluable` when precision is unavailable, `alerts` for
+   any alert or inadmissible sensitivity refit, and `no_alerts` otherwise.
+
+The optional MAT fields record the report, policy identifier `plate_v4` and
+the first guard per source. The existing source manifest and Lamb revision
+cover the workflow and native solver. Batch `directionSummary` identifies
+the native reduction and its `nativeTheta_Pa`, together with the pooled
+`theta_Pa` and its marginal interval for each policy case. `directionComparison`
+reports right minus left and both intervals for matching cases. It assumes
+no between-direction correlation and performs no hypothesis test.
+
 ## Maintained human Plate inversion workflow
 
 The maintained Plate human workflow is [run_ae_plate_oce_inversion.m](../workflows/run_ae_plate_oce_inversion.m).

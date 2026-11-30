@@ -66,6 +66,9 @@ switch estimator
         end
         estimatorEvidence = struct('curveField', curveField, 'originalMasks', masks, ...
             'targetSelection', direction.target_selection);
+        if isfield(direction.ridge, 'quality')
+            estimatorEvidence.ridgeQuality = direction.ridge.quality;
+        end
     case "phase_gradient"
         gradient = oceResult.dispersion.estimators.phase_gradient;
         if ~gradient.enabled

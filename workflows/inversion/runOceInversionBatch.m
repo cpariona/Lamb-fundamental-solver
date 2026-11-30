@@ -71,14 +71,14 @@ for j=1:n
         caseStudy.reuseOnly=plan.reuseOnly;
     end
     assert(isfield(caseStudy,'fitFrequencySelection') && ...
-        any(string(caseStudy.fitFrequencySelection)==["interval","explicit","all"]), ...
+        any(string(caseStudy.fitFrequencySelection)==["interval","explicit","all","resolution_policy"]), ...
         'lamb:batch:BandReview','Each case requires an explicit frequency selection.');
     if string(caseStudy.fitFrequencySelection)=="all"
         assert(isfield(caseStudy,'fullBandReviewed') && ...
             isequal(caseStudy.fullBandReviewed,true), ...
             'lamb:batch:BandReview', ...
             'Using all frequencies requires an explicit reviewed approval per case.');
-    else
+    elseif string(caseStudy.fitFrequencySelection)~="resolution_policy"
         assert(isfield(caseStudy,'fitFrequency_Hz')&&~isempty(caseStudy.fitFrequency_Hz), ...
             'lamb:batch:BandReview','Provide a reviewed frequency interval or explicit bins.');
     end
@@ -171,6 +171,70 @@ report=table((1:n)',subexperiments,outputs,status,selectedRows, ...
     'message','failureRecordFile'});
 batchResult=struct('family',family,'executed',execute,'report',report, ...
     'cases',{cases},'results',{results});
+policy=find(cellfun(@(c) c.fitFrequencySelection=="resolution_policy",cases));
+if ~isempty(policy)
+    [batchResult.directionSummary,batchResult.directionComparison]= ...
+        plateDirections(cases,results,report,policy);
+end
+end
+
+function [directions,pairs]=plateDirections(cases,results,report,indices)
+directions=report(indices,{'caseIndex','subexperimentId','status','plateNumericalAccepted'});
+count=height(directions);
+directions.sampleId=strings(count,1);
+directions.conditionId=strings(count,1);
+directions.excitationMode=strings(count,1);
+directions.period_us=strings(count,1);
+directions.scanAxisIndex=nan(count,1);
+directions.direction=strings(count,1);
+directions.reduction=repmat("native_rows",count,1);
+directions.nativeTheta_Pa=nan(count,1);
+directions.theta_Pa=nan(count,1);
+directions.interval95_Pa=nan(count,2);
+directions.evaluationSummary=strings(count,1);
+for j=1:count
+    c=cases{indices(j)};
+    for field=["sampleId","conditionId","excitationMode","scanAxisIndex","direction"]
+        directions.(field)(j)=c.(field);
+    end
+    if isfield(c,'period_us'),directions.period_us(j)=c.period_us;end
+    if isfield(c,'reduction'),directions.reduction(j)=c.reduction;end
+    if isfield(results{indices(j)},'nativeResult')
+        native=results{indices(j)}.nativeResult;
+        directions.nativeTheta_Pa(j)=native.alpha_Pa-native.gamma_Pa;
+    end
+    if isfield(results{indices(j)},'statisticalReport')
+        stats=results{indices(j)}.statisticalReport;
+        directions.theta_Pa(j)=stats.theta_Pa;
+        directions.interval95_Pa(j,:)=stats.interval95_Pa;
+        directions.evaluationSummary(j)=stats.evaluationSummary;
+    end
+end
+left=zeros(0,1);right=zeros(0,1);
+for j=find(directions.direction=="left")'
+    a=cases{indices(j)};
+    candidates=find(directions.direction=="right" & directions.subexperimentId==a.subexperimentId & ...
+        directions.sampleId==a.sampleId & directions.conditionId==a.conditionId & ...
+        directions.excitationMode==a.excitationMode & directions.period_us==directions.period_us(j) & ...
+        directions.scanAxisIndex==a.scanAxisIndex & directions.reduction==directions.reduction(j));
+    for k=candidates'
+        b=cases{indices(k)};
+        if a.experimentId==b.experimentId && isequaln(a.condition,b.condition) && ...
+                isequal(sort(string(a.repetitions(:))),sort(string(b.repetitions(:)))) && ...
+                a.curve==b.curve && isequaln(a.fitOptions,b.fitOptions) && ...
+                isequaln(a.physical,b.physical) && isequaln(a.summaryFile,b.summaryFile) && ...
+                (~isfield(a,'thicknessPolicy') || isequaln(a.thicknessPolicy,b.thicknessPolicy)) && ...
+                (~isfield(a,'thicknessReferenceSourceIndex') || ...
+                isequaln(a.thicknessReferenceSourceIndex,b.thicknessReferenceSourceIndex))
+            left(end+1,1)=j;right(end+1,1)=k; %#ok<AGROW>
+        end
+    end
+end
+% Report both marginal intervals. No paired interval or significance test
+% follows without a model of the dependence between signed directions.
+pairs=table(indices(left),indices(right),directions.theta_Pa(right)-directions.theta_Pa(left), ...
+    directions.interval95_Pa(left,:),directions.interval95_Pa(right,:), ...
+    'VariableNames',{'leftCaseIndex','rightCaseIndex','rightMinusLeft_Pa','leftInterval95_Pa','rightInterval95_Pa'});
 end
 
 function path=persistFailedCase(study,family,exception,result)
@@ -181,7 +245,7 @@ assert(~isfile(path),'lamb:study:OutputExists','A failure record already exists.
 keys=["experimentId","subexperimentId","sampleId","excitationMode","period_us", ...
     "repetitions","conditionId","condition","scanAxisIndex","direction", ...
     "estimator","curve","fitFrequencySelection","fitFrequency_Hz", ...
-    "fullBandReviewed","observationMask","thicknessPolicy", ...
+    "fullBandReviewed","observationMask","thicknessPolicy","reduction", ...
     "thicknessReferenceSourceIndex","fitConfig","ae","physical","fitOptions", ...
     "review","summaryRelativeFile","resolvedSummaryRelativeFile", ...
     "outputRelativeFolder","resolvedOutputRelativeFolder", ...

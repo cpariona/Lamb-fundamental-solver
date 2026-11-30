@@ -1,6 +1,30 @@
-function studyRecord = persistOceInversionStudy(study, inputs, nativeResult, physics, review, reused, projectRoot, family)
+function [studyRecord,statisticalReport] = persistOceInversionStudy(study, inputs, nativeResult, physics, review, reused, projectRoot, family)
 %PERSISTOCEINVERSIONSTUDY Save full reviewed request with current source hashes.
 studyRecord=struct();
+statisticalReport=[];
+policy=isfield(inputs,'selectionPolicy');
+reduction="native_rows";
+if isfield(study,'reduction'),reduction=string(study.reduction);end
+if policy
+    if reused && isfile(study.resultFile)
+        saved=load(study.resultFile,'studyRecord','statisticalReport','observationReview','assembly','review','nativeResult');
+        assert(isfield(saved,'statisticalReport') && isfield(saved,'studyRecord') && ...
+            isequaln(saved.nativeResult,nativeResult) && isfield(saved.studyRecord,'selectionPolicy') && ...
+            saved.studyRecord.selectionPolicy==inputs.selectionPolicy && ...
+            isequaln(saved.studyRecord.guardBySource,inputs.guardBySource) && ...
+            saved.studyRecord.selection.reduction==reduction && ...
+            isequaln(saved.observationReview,inputs.observationReview) && ...
+            isequaln(saved.assembly,inputs.assembly),'lamb:study:RequestMismatch', ...
+            'Archived Plate statistics require the same policy, reduction and original rows.');
+        assertOceInversionReviewMatch(saved.review,review);
+        statisticalReport=saved.statisticalReport;
+    else
+        assert(~study.reuseOnly,'lamb:study:RequestMismatch', ...
+            'Reuse-only statistics require a matching archived report.');
+        statisticalReport=evaluateOcePlateStatistics(inputs.assembly,inputs.observationReview, ...
+            nativeResult,study.excitationMode,review,reduction);
+    end
+end
 if ~study.saveResult,return;end
 studyRecord=oceInversionProvenance(inputs.inputHashes.path,projectRoot);
 assert(isequal(studyRecord.inputFiles,inputs.inputHashes), ...
@@ -36,7 +60,14 @@ if study.excitationMode=="Pulse"&&study.showFigure
     selection.plotTargetFrequency_Hz= ...
         unique(inputs.graphicSamplingMapping.requestedFrequency_Hz,'stable');
 end
+if policy || reduction=="group_mean",selection.reduction=reduction;end
 studyRecord.selection=selection;
+if policy
+    % inputFiles and code.Lamb already identify the sources and the shared
+    % solver/workflow revision; guards refer to the original assembly order.
+    studyRecord.selectionPolicy=inputs.selectionPolicy;
+    studyRecord.guardBySource=inputs.guardBySource;
+end
 studyRecord.numericallyReused=reused;
 studyRecord.modelFamily=string(family);
 studyRecord.maskPolicy="source_quality_and_frequency";
@@ -47,6 +78,8 @@ if isfile(study.resultFile)
     assert(reused,'lamb:study:OutputExists', ...
         'Refusing to overwrite an existing inversion MAT.');
     saved=load(study.resultFile,'studyRecord','nativeResult','review');
+    assert(~isfield(saved,'studyRecord') || isfield(saved.studyRecord,'selectionPolicy')==policy, ...
+        'lamb:study:RequestMismatch','The archived selection policy differs.');
     assert(isfield(saved,'nativeResult') && isequaln(saved.nativeResult,nativeResult), ...
         'lamb:study:HistoricalNativeMismatch', ...
         'A reused output MAT must contain the exact native result being returned.');
@@ -77,7 +110,7 @@ folder=fileparts(study.resultFile);
 if ~isfolder(folder),mkdir(folder);end
 % Whole-variable readers need no HDF5 hierarchy. Compress the unchanged
 % payload as MAT v7; retain v7.3 for variables at its 2-GiB size boundary.
-variables=whos('studyRecord','nativeResult','assembly','fitConfig','physical', ...
+variables=whos('studyRecord','nativeResult','assembly','fitConfig','physical','statisticalReport', ...
     'review','observationReview','frequencySelectionMapping','graphicSamplingMapping');
 matVersion='-v7';
 if any([variables.bytes]>=2^31),matVersion='-v7.3';end
@@ -86,8 +119,10 @@ if any([variables.bytes]>=2^31),matVersion='-v7.3';end
 staging=[tempname(char(folder)) '.mat'];
 discardStaging=onCleanup(@()deleteIfPresent(staging)); %#ok<NASGU>
 if family=="Plate"
+    extra={};
+    if policy,extra={'statisticalReport'};end
     save(staging,'studyRecord','nativeResult','assembly','physical','review', ...
-        'observationReview','frequencySelectionMapping','graphicSamplingMapping',matVersion);
+        'observationReview','frequencySelectionMapping','graphicSamplingMapping',extra{:},matVersion);
 else
     save(staging,'studyRecord','nativeResult','assembly','fitConfig','review', ...
         'observationReview','frequencySelectionMapping','graphicSamplingMapping',matVersion);
