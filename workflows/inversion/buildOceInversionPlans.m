@@ -42,10 +42,18 @@ families = config.families;
 repetitions = config.repetitions;
 scan_axes = config.scan_axes;
 directions = config.directions;
-curve = config.curve;
 fit_frequency_selection = config.fit_frequency_selection;
-fit_frequency_hz = config.fit_frequency_hz;
-full_band_reviewed = config.full_band_reviewed;
+if string(fit_frequency_selection)=="resolution_policy"
+    assert(isequal(string(families),"Plate"),'lamb:study:PlatePolicy', ...
+        'Resolution policy is available for Plate only.');
+    assertOcePlatePolicyCurve(config);
+    fit_frequency_hz = [];
+    full_band_reviewed = false;
+else
+    fit_frequency_hz = config.fit_frequency_hz;
+    full_band_reviewed = config.full_band_reviewed;
+end
+curve = config.curve;
 plot_target_frequency_hz = config.plot_target_frequency_hz;
 thickness_policy = config.thickness_policy;
 material = config.material;
@@ -223,6 +231,7 @@ for sub = chosen(:)'
                         current.physical=plate_physical;
                         current.review=plate_review;
                         current.fitOptions=plate_fit_options;
+                        if isfield(config,'reduction'),current.reduction=config.reduction;end
                         current.thicknessReferenceSourceIndex=NaN;
                     end
                     if isempty(case_lists{k})

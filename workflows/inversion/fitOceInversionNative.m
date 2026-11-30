@@ -11,6 +11,10 @@ if isempty(existing)&&isfile(study.resultFile)
     existing=saved.nativeResult;existingAssembly=saved.assembly;
 end
 reused=false;
+groupMean=family=="Plate" && isfield(study,'reduction') && study.reduction=="group_mean";
+if groupMean
+    [experimental,groupMap]=reduceOcePlateGroups(assembly,experimental.validMask,@mean);
+end
 fitOptions=struct();
 if family=="Plate"
     fitOptions=study.fitOptions;
@@ -52,6 +56,11 @@ if ~isempty(existing)&&~isempty(existingAssembly)
         end
     else
         same=same&&isequaln(existing.physical,physics)&&isequaln(existing.options,fitOptions);
+        same=same && (isfield(existingAssembly,'groupMap')==groupMean);
+        if groupMean
+            same=same && isequaln(existingAssembly.groupMap,groupMap) && ...
+                isequaln(existingAssembly.experimental,assembly.experimental);
+        end
         for name=string(fieldnames(experimental))'
             same=same&&isfield(existing.experimental,name)&& ...
                 isequaln(existing.experimental.(name),experimental.(name));
@@ -59,7 +68,7 @@ if ~isempty(existing)&&~isempty(existingAssembly)
         if study.excitationMode=="QH"
             same=same&&isequaln(existingAssembly.physicalFrequency_Hz,assembly.physicalFrequency_Hz)&& ...
                 isequaln(existingAssembly.requestedTargetFrequency_Hz,assembly.requestedTargetFrequency_Hz);
-        else
+        elseif ~groupMean
             same=same&&~isfield(existing.experimental,'independentFrequencyGroupId');
         end
     end
@@ -76,7 +85,7 @@ if ~reused
     elseif family=="AcoustoelasticIOPHGO"
         nativeResult=lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData( ...
             experimental,physics.native);
-    elseif study.excitationMode=="QH"
+    elseif study.excitationMode=="QH" && ~groupMean
         outcome=fitOceQhPrestressedPlate(assembly,physics,review,fitOptions);
         nativeResult=outcome.nativeResult;
     else
