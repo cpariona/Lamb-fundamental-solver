@@ -16,6 +16,8 @@ if string(study.fitFrequencySelection)=="all"
         isequal(study.fullBandReviewed,true), ...
         'lamb:study:BandReview', ...
         'Using all frequencies requires explicit researcher approval.');
+elseif string(study.fitFrequencySelection)=="resolution_policy"
+    assertOcePlatePolicyCurve(study);
 end
 assert(isscalar(string(study.experimentId))&&strlength(study.experimentId)>0);
 assert(isscalar(string(study.sampleId))&&strlength(study.sampleId)>0);
@@ -270,7 +272,7 @@ if study.fitFrequencySelection=="resolution_policy"
         'VariableNames',{'sourceIndex','guard_cycles_per_m'});
 end
 if isfield(study,'reduction') && study.reduction=="group_mean"
-    [~,inputs.assembly.groupMap]=reduceOcePlateGroups(assembly,validMask,@mean);
+    inputs.assembly.groupMap=mapOcePlateGroups(assembly,validMask);
 end
 end
 

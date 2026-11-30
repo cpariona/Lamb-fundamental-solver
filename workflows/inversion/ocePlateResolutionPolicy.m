@@ -6,7 +6,6 @@ kappa(direct)=f(direct)./cp(direct);
 guard=guards(source);
 groups=unique(groupId(direct));
 consensus=false(size(cp));
-replicated=false(size(cp));
 lower=Inf;
 for j=1:numel(groups)
     rows=direct & groupId==groups(j);
@@ -14,14 +13,23 @@ for j=1:numel(groups)
     if median(kappa(rows)-guard(rows))>0
         lower=min(lower,groups(j));
     end
-    replicated(rows)=numel(unique(source(rows)))>=2;
 end
 reason=strings(size(cp));
 reason(~direct)="unsupported";
 reason(direct & kappa<=guard)="below_guard";
 reason(direct & reason=="" & groupId<lower)="below_domain";
+resolutionRelaxedMask=direct;
 if mode=="Pulse"
-    reason(direct & reason=="" & ~replicated)="single_acquisition";
+    for j=1:numel(groups)
+        rows=direct & groupId==groups(j);
+        contributors=rows & reason=="";
+        if numel(unique(source(contributors)))<2
+            reason(contributors)="single_acquisition";
+        end
+        if numel(unique(source(rows)))<2
+            resolutionRelaxedMask(rows)=false;
+        end
+    end
 end
 selected=reason=="";
 
@@ -30,6 +38,7 @@ selected=reason=="";
 logCp=nan(size(cp));
 logCp(selected)=log(cp(selected));
 trigger=false(size(cp));
+evaluated=false(size(cp));
 if mode=="Pulse" && ~isempty(groups)
     counts=accumarray(id,1,[numel(groups),1]);
     deviation=nan(size(cp));
@@ -43,7 +52,10 @@ for j=1:numel(groups)
         pool=logCp(selected & ismember(groupId,near));
         center=median(pool);
         scale=1.4826*median(abs(pool-center));
-        if scale>0,trigger(rows)=abs(logCp(rows)-center)>3*scale;end
+        if scale>0
+            evaluated(rows)=true;
+            trigger(rows)=abs(logCp(rows)-center)>3*scale;
+        end
     else
         % Assessment cross-acquisition scale: local +/-25 bins, median of
         % nonzero deviations, using its size-specific consistency factors.
@@ -54,11 +66,13 @@ for j=1:numel(groups)
             if isempty(pool),continue;end
             factor=1.4504;
             if n==2,factor=2.0973;end
+            evaluated(rows)=true;
             trigger(rows)=deviation(rows)>3.5*factor*median(pool);
             break
         end
     end
 end
-review=table(reason,consensus,diagnostic & direct,trigger,'VariableNames', ...
-    {'policyExclusionReason','alertConsensusDeviation','alertDiagnosticNotEvaluable','alertRobustTrigger'});
+review=table(reason,resolutionRelaxedMask,consensus,diagnostic & direct,trigger,evaluated,'VariableNames', ...
+    {'policyExclusionReason','resolutionRelaxedMask','alertConsensusDeviation','alertDiagnosticNotEvaluable', ...
+    'alertRobustTrigger','robustTriggerEvaluated'});
 end

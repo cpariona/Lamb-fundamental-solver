@@ -189,8 +189,9 @@ directions.scanAxisIndex=nan(count,1);
 directions.direction=strings(count,1);
 directions.reduction=repmat("native_rows",count,1);
 directions.nativeTheta_Pa=nan(count,1);
-directions.theta_Pa=nan(count,1);
-directions.interval95_Pa=nan(count,2);
+directions.pooledTheta_Pa=nan(count,1);
+directions.pooledInterval95_Pa=nan(count,2);
+directions.pooledAccepted=nan(count,1);
 directions.evaluationSummary=strings(count,1);
 for j=1:count
     c=cases{indices(j)};
@@ -205,8 +206,9 @@ for j=1:count
     end
     if isfield(results{indices(j)},'statisticalReport')
         stats=results{indices(j)}.statisticalReport;
-        directions.theta_Pa(j)=stats.theta_Pa;
-        directions.interval95_Pa(j,:)=stats.interval95_Pa;
+        directions.pooledTheta_Pa(j)=stats.theta_Pa;
+        directions.pooledInterval95_Pa(j,:)=stats.interval95_Pa;
+        directions.pooledAccepted(j)=stats.routes.accepted(stats.routes.route=="group_mean");
         directions.evaluationSummary(j)=stats.evaluationSummary;
     end
 end
@@ -232,8 +234,8 @@ for j=find(directions.direction=="left")'
 end
 % Report both marginal intervals. No paired interval or significance test
 % follows without a model of the dependence between signed directions.
-pairs=table(indices(left),indices(right),directions.theta_Pa(right)-directions.theta_Pa(left), ...
-    directions.interval95_Pa(left,:),directions.interval95_Pa(right,:), ...
+pairs=table(indices(left),indices(right),directions.pooledTheta_Pa(right)-directions.pooledTheta_Pa(left), ...
+    directions.pooledInterval95_Pa(left,:),directions.pooledInterval95_Pa(right,:), ...
     'VariableNames',{'leftCaseIndex','rightCaseIndex','rightMinusLeft_Pa','leftInterval95_Pa','rightInterval95_Pa'});
 end
 

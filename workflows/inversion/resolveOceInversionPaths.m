@@ -20,6 +20,9 @@ if policy || groupMean
     assert(~isfield(study,'thicknessPolicy') || study.thicknessPolicy~="oce_directional_per_acquisition", ...
         'lamb:study:PlateGroupThickness','Pooled speed estimates require one reviewed case thickness.');
 end
+if policy
+    assertOcePlatePolicyCurve(study);
+end
 root=string(study.experimentRoot);
 assert(isscalar(root)&&~ismissing(root)&&strlength(strtrim(root))>0&&isfolder(root), ...
     'lamb:study:ExperimentRoot','Supply an existing experiment root.');

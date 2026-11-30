@@ -1151,11 +1151,18 @@ config.reduction="group_mean";
 config=rmfield(config,{'full_band_reviewed','fit_frequency_hz'});
 verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:PlatePolicy');
 config.families="Plate";
+verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:PlatePolicyCurve');
+verifyError(testCase,@()buildOceInversionPlans(rmfield(config,'curve')),'lamb:study:PlatePolicyCurve');
+config.curve="raw";
 plans=buildOceInversionPlans(config);
 preview=runOceInversionBatch(plans{1},"Plate");
 verifyFalse(testCase,preview.executed);
 verifyTrue(testCase,all(preview.directionSummary.status=="planned"));
 verifyTrue(testCase,all([plans{1}.cases.reduction]=="group_mean"));
+verifyTrue(testCase,all(isnan(preview.directionSummary.pooledAccepted)));
+plan=plans{1};plan.cases(1).curve="smoothed";
+verifyError(testCase,@()runOceInversionBatch(plan,"Plate"),'lamb:study:PlatePolicyCurve');
+verifyError(testCase,@()prepareOceInversionObservations(plan.cases(1)),'lamb:study:PlatePolicyCurve');
 end
 
 function testPlatePolicyPersistenceReuseAndDirections(testCase)
@@ -1206,12 +1213,16 @@ for j=1:2
         repmat([false;false;false;true],2,1));
     verifyEqual(testCase,saved.assembly.groupMap.sourceRows,{[1;5];[2;6];[4;8]});
     verifyEqual(testCase,saved.nativeResult,r.nativeResult);
-    verifyEqual(testCase,result.directionSummary.theta_Pa(j),r.statisticalReport.theta_Pa);
+    verifyEqual(testCase,result.directionSummary.plateNumericalAccepted(j),double(r.nativeResult.accepted));
+    verifyEqual(testCase,result.directionSummary.pooledTheta_Pa(j),r.statisticalReport.theta_Pa);
+    routes=r.statisticalReport.routes;
+    verifyEqual(testCase,result.directionSummary.pooledAccepted(j),double(routes.accepted(routes.route=="group_mean")));
+    verifyEqual(testCase,result.directionSummary.pooledInterval95_Pa(j,:),r.statisticalReport.interval95_Pa);
 end
 pairs=result.directionComparison;
-verifyEqual(testCase,pairs.rightMinusLeft_Pa,diff(result.directionSummary.theta_Pa));
-verifyEqual(testCase,pairs.leftInterval95_Pa,result.directionSummary.interval95_Pa(1,:));
-verifyEqual(testCase,pairs.rightInterval95_Pa,result.directionSummary.interval95_Pa(2,:));
+verifyEqual(testCase,pairs.rightMinusLeft_Pa,diff(result.directionSummary.pooledTheta_Pa));
+verifyEqual(testCase,pairs.leftInterval95_Pa,result.directionSummary.pooledInterval95_Pa(1,:));
+verifyEqual(testCase,pairs.rightInterval95_Pa,result.directionSummary.pooledInterval95_Pa(2,:));
 plan.reuseOnly=true;
 again=runOceInversionBatch(plan,"Plate");
 verifyTrue(testCase,again.results{1}.reusedResult);
@@ -1221,6 +1232,21 @@ study.saveResult=false;study.showFigure=true;study.plotTargetFrequency_Hz=1000;
 displayed=executeOceInversionStudy(study,"Plate",oceRoot);
 verifyEqual(testCase,displayed.figureEvidence.displayedObservationMask,[false;true;false]);
 verifyEqual(testCase,displayed.figureEvidence.observations.Cp_mps,displayed.nativeResult.experimental.Cp_mps);
+
+% Large between-acquisition scatter separates joint and pooled acceptance.
+for j=1:2
+    observations(j).scientific_result.dispersion.estimators.kf_ridge.directions(1) ...
+        .phase_speed_curve.raw_phase_speed_m_per_s=(j-0.5)*[4 4.15 4.25 4.4];
+end
+save(file,'observations');
+c.reduction="native_rows";c.outputTag="joint_scatter";
+plan.cases=c;plan.saveResult=false;plan.reuseOnly=false;
+joint=runOceInversionBatch(plan,"Plate");
+verifyEqual(testCase,joint.directionSummary.plateNumericalAccepted,0);
+verifyEqual(testCase,joint.directionSummary.pooledAccepted,1);
+verifyEqual(testCase,joint.directionSummary.pooledTheta_Pa,joint.results{1}.statisticalReport.theta_Pa);
+native=joint.results{1}.nativeResult;
+verifyEqual(testCase,joint.directionSummary.nativeTheta_Pa,native.alpha_Pa-native.gamma_Pa);
 end
 
 function testQhPolicyUsesRegisteredGroupsAndOriginalTargetBins(testCase)

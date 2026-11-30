@@ -73,7 +73,12 @@ else
     deletions=nan(n,1);
     signOnly=false(n,1);
     for j=1:n
-        fit=representativeFit(mask & rows.sourceIndex~=acquisitions(j),@mean);
+        retained=mask & rows.sourceIndex~=acquisitions(j);
+        if ~all(ismember(map.sourceBinIndex,assembly.lineage.sourceBinIndex(retained)))
+            precision.reason="deletion_removes_group";
+            continue
+        end
+        fit=representativeFit(retained,@mean);
         % Repeatability describes the unconstrained estimator. A deletion
         % rejected ONLY by the tensile-sign rule keeps its candidate (native
         % admissibility is reported separately); any other rejection does not.
@@ -84,7 +89,7 @@ else
         'VariableNames',{'sourceIndex','theta_Pa','signOnlyRejected'});
     if n>=2 && all(isfinite(deletions))
         precision.hw95=t95(n-1)*sqrt((n-1)/n*sum((deletions-mean(deletions)).^2));
-    else
+    elseif precision.reason==""
         precision.reason="inadmissible_acquisition_deletion";
     end
 end
@@ -95,9 +100,9 @@ elseif precision.reason==""
 end
 report.precision=precision;
 report.interval95_Pa=report.theta_Pa+[-1 1]*precision.hw95;
-report.signLimited=isSignOnly(pooled) && abs(report.theta_Pa)<=precision.hw95;
+report.signLimited=isfinite(precision.hw95) && isSignOnly(pooled) && abs(report.theta_Pa)<=precision.hw95;
 
-report.includePolicyExcluded=sensitivity(rows.qualityMask);
+report.includeResolutionExcluded=sensitivity(rows.resolutionRelaxedMask);
 report.removeAlerted=sensitivity(mask & ~alert);
 med=representativeFit(mask,@median);
 joint=native;
@@ -118,7 +123,7 @@ report.routeSpread_Pa=NaN;
 if all(isfinite(estimates)),report.routeSpread_Pa=max(estimates)-min(estimates);end
 if precision.status=="unavailable"
     report.evaluationSummary="not_evaluable";
-elseif any(alert) || report.includePolicyExcluded.status=="inadmissible" || ...
+elseif any(alert) || report.includeResolutionExcluded.status=="inadmissible" || ...
         report.removeAlerted.status=="inadmissible"
     report.evaluationSummary="alerts";
 else

@@ -12,8 +12,52 @@ diagnostic=false(8,1);diagnostic(4)=true;
 verifyEqual(t,r.policyExclusionReason, ...
     ["below_guard";"below_guard";"below_domain";"";"";"";"single_acquisition";"unsupported"]);
 verifyEqual(t,mask,[false(3,1);true(3,1);false(2,1)]);
+verifyEqual(t,r.resolutionRelaxedMask,[true(6,1);false(2,1)]);
 verifyTrue(t,r.alertConsensusDeviation(6));
 verifyTrue(t,r.alertDiagnosticNotEvaluable(4));
+verifyEqual(t,r.robustTriggerEvaluated,mask);
+[~,qh]=ocePlateResolutionPolicy("QH",f,f./k,f,source,direct,[10;10;10],diagnostic);
+verifyEqual(t,qh.resolutionRelaxedMask,direct);
+end
+
+function testPulseReplicationAfterResolutionAndFixedDeletionGroups(t)
+[a,~,p,review,~]=fixture();
+f=repelem([800;900;3000;8000],3);
+cp=[repmat(3.9,3,1);4.2;4.6;4.6;repmat(5,3,1);repmat(6,3,1)];
+source=repmat((1:3)',4,1);
+bins=repelem((1:4)',3);
+[mask,policy]=ocePlateResolutionPolicy("Pulse",f,cp,bins,source,true(size(f)), ...
+    repmat(200,3,1),false(size(f)));
+verifyEqual(t,mask,f~=900);
+verifyEqual(t,policy.policyExclusionReason(f==900),["single_acquisition";"below_guard";"below_guard"]);
+verifyTrue(t,all(policy.resolutionRelaxedMask(f==900)));
+verifyFalse(t,any(policy.robustTriggerEvaluated));
+% Exercise the statistical safeguard directly with the former selection:
+% deletion 1 loses 900 Hz but leaves three otherwise admissible bins.
+r=policy;
+r.Cp_mps=cp;r.sourceIndex=source;
+r.validMask=mask | (f==900 & source==1);
+a.experimental.frequency_Hz=f;a.experimental.Cp_mps=cp;a.experimental.validMask=r.validMask;
+a.lineage=table(bins,'VariableNames',{'sourceBinIndex'});
+p.thickness_m=4e-4;
+[exp,a.groupMap]=reduceOcePlateGroups(a,r.validMask,@mean);
+native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
+s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
+verifyEqual(t,s.precision.status,"unavailable");
+verifyEqual(t,s.precision.reason,"deletion_removes_group");
+verifyTrue(t,isnan(s.precision.deletionEstimates.theta_Pa(1)));
+verifyTrue(t,all(isfinite(s.precision.deletionEstimates.theta_Pa(2:3))));
+r.validMask=mask;
+a.experimental.validMask=mask;
+[exp,a.groupMap]=reduceOcePlateGroups(a,mask,@mean);
+native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
+s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
+verifyEqual(t,s.precision.status,"available");
+verifyEqual(t,s.precision.hw95,0,'AbsTol',1e-8);
+relaxed=reduceOcePlateGroups(a,true(size(f)),@mean);
+expected=nativeTheta(relaxed,p)-s.theta_Pa;
+verifyNotEqual(t,expected,0);
+verifyEqual(t,s.includeResolutionExcluded.difference_Pa,expected,'AbsTol',1e-8);
 end
 
 function testRobustAlertsRetainOutliers(t)
@@ -23,9 +67,16 @@ for mode=["QH","Pulse"]
     [mask,r]=ocePlateResolutionPolicy(mode,groups,cp,groups,repmat((1:3)',5,1), ...
         true(15,1),repmat(.1,3,1),false(15,1));
     verifyTrue(t,all(mask));
+    verifyTrue(t,all(r.robustTriggerEvaluated));
     verifyTrue(t,r.alertRobustTrigger(9));
     verifyEqual(t,nnz(r.alertRobustTrigger),1);
 end
+% Four-acquisition Pulse bins cannot supply either size-specific scale.
+groups=repelem((1:5)',4);
+[mask,r]=ocePlateResolutionPolicy("Pulse",groups,repmat([1;1.01;1.02;2],5,1), ...
+    groups,repmat((1:4)',5,1),true(20,1),repmat(.1,4,1),false(20,1));
+verifyTrue(t,all(mask));
+verifyFalse(t,any(r.robustTriggerEvaluated | r.alertRobustTrigger));
 end
 
 function testGroupingAndNativeRoutes(t)
@@ -91,20 +142,42 @@ verifyEqual(t,s.precision.deletionEstimates.theta_Pa,deleted,'AbsTol',1e-8);
 exp=native.experimental;exp.Cp_mps(1)=mean(cp(2:3,1));
 verifyEqual(t,s.removeAlerted.difference_Pa,nativeTheta(exp,p)-s.theta_Pa,'AbsTol',1e-8);
 verifyEqual(t,s.evaluationSummary,"alerts");
-verifyEqual(t,s.includePolicyExcluded.difference_Pa,0);
+verifyEqual(t,s.includeResolutionExcluded.difference_Pa,0);
 r.alertConsensusDeviation(:)=true;
 s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
 verifyEqual(t,s.removeAlerted.status,"inadmissible");
 % Restore only policy-excluded direct rows; unsupported rows stay excluded.
 r.alertConsensusDeviation(:)=false;
 r.qualityMask(9)=false;
-r.validMask([1 9])=false;
+r.resolutionRelaxedMask=r.qualityMask;
+r.validMask([1 6 9])=false;
+r.policyExclusionReason([1 6 9])=["below_guard";"below_domain";"unsupported"];
 a.experimental.validMask=r.validMask;
 [exp,a.groupMap]=reduceOcePlateGroups(a,r.validMask,@mean);
 native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
 s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
 exp.Cp_mps(1)=mean(cp(:,1));
-verifyEqual(t,s.includePolicyExcluded.difference_Pa,nativeTheta(exp,p)-s.theta_Pa,'AbsTol',1e-8);
+exp.Cp_mps(2)=mean(cp(:,2));
+verifyEqual(t,s.includeResolutionExcluded.difference_Pa,nativeTheta(exp,p)-s.theta_Pa,'AbsTol',1e-8);
+end
+
+function testResolutionSensitivityKeepsSingletonBinExcluded(t)
+[a,r,p,review,~]=fixture();
+a.experimental.frequency_Hz(1)=10000;
+a.experimental.Cp_mps(1)=15;
+a.lineage.sourceBinIndex(1)=4;
+r.Cp_mps=a.experimental.Cp_mps;
+[r.validMask,policy]=ocePlateResolutionPolicy("Pulse",a.experimental.frequency_Hz, ...
+    r.Cp_mps,a.lineage.sourceBinIndex,r.sourceIndex,r.qualityMask,ones(3,1),false(9,1));
+r.policyExclusionReason=policy.policyExclusionReason;
+r.resolutionRelaxedMask=policy.resolutionRelaxedMask;
+verifyEqual(t,r.policyExclusionReason,["single_acquisition";strings(8,1)]);
+verifyEqual(t,r.resolutionRelaxedMask,r.validMask);
+a.experimental.validMask=r.validMask;
+[exp,a.groupMap]=reduceOcePlateGroups(a,r.validMask,@mean);
+native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
+s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
+verifyEqual(t,s.includeResolutionExcluded.difference_Pa,0);
 end
 
 function testUnavailableDeletionAndMixedPulseBin(t)
@@ -115,7 +188,7 @@ r.sourceIndex(:)=1;r.sourceIndex(1)=2;
 [exp,a.groupMap]=reduceOcePlateGroups(a,r.validMask,@mean);
 native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
 s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
-verifyEqual(t,s.precision.reason,"inadmissible_acquisition_deletion");
+verifyEqual(t,s.precision.reason,"deletion_removes_group");
 verifyEqual(t,s.evaluationSummary,"not_evaluable");
 a.experimental.frequency_Hz(1)=a.experimental.frequency_Hz(1)+1;
 verifyError(t,@()reduceOcePlateGroups(a,r.validMask,@mean),'lamb:study:MixedGroupFrequency');
@@ -123,6 +196,18 @@ joint=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(a.exper
 s=evaluateOcePlateStatistics(a,r,joint,"Pulse",review,"native_rows");
 verifyEqual(t,s.precision.reason,"mixed_observed_frequencies");
 verifyTrue(t,isfinite(s.routes.theta_Pa(3)));
+end
+
+function testInfiniteHalfWidthCannotBeSignLimited(t)
+[a,r,p,review,native]=fixture();
+a.physicalFrequency_Hz=a.experimental.frequency_Hz;
+a.measuredThickness_m=p.thickness_m*ones(height(r),1);
+native.gamma_Pa=1e200;native.alpha_Pa=native.gamma_Pa;
+native.accepted=false;native.reasons="tensile_boundary_unresolved";
+s=evaluateOcePlateStatistics(a,r,native,"QH",review,"group_mean");
+verifyEqual(t,s.precision.hw95,Inf);
+verifyEqual(t,s.precision.reason,"nonfinite_precision");
+verifyFalse(t,s.signLimited);
 end
 
 function testSignDiagnosticAndUnavailablePrecision(t)
@@ -167,6 +252,8 @@ for delta=[1e-3 -1e-3]
     r=table(cp,repelem((1:3)',G),true(3*G,1),true(3*G,1),false(3*G,1),false(3*G,1),false(3*G,1), ...
         'VariableNames',{'Cp_mps','sourceIndex','qualityMask','validMask', ...
         'alertConsensusDeviation','alertRobustTrigger','alertDiagnosticNotEvaluable'});
+    r.policyExclusionReason=strings(height(r),1);
+    r.resolutionRelaxedMask=r.validMask;
     [exp,a.groupMap]=reduceOcePlateGroups(a,r.validMask,@mean);
     native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,p);
     s=evaluateOcePlateStatistics(a,r,native,"Pulse",review,"group_mean");
@@ -187,6 +274,8 @@ r=table(cp,repmat((1:3)',3,1),true(9,1),true(9,1),false(9,1),false(9,1),false(9,
     'VariableNames',{'Cp_mps','sourceIndex','qualityMask','validMask', ...
     'alertConsensusDeviation','alertRobustTrigger','alertDiagnosticNotEvaluable'});
 p=struct('density_kgpm3',1070,'thickness_m',.0005);
+r.policyExclusionReason=strings(height(r),1);
+r.resolutionRelaxedMask=r.validMask;
 review=struct('modelBranch',"A0",'thicknessPolicy',"oce_median_per_case", ...
     'thicknessSource',"fixture",'thicknessJustification',"fixture", ...
     'densitySource',"fixture",'modelAssumptionsJustification',"fixture");

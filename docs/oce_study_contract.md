@@ -94,10 +94,12 @@ automatic model-selection rule.
 
 ## Opt-in Plate resolution policy and group means
 
-For a reviewed Plate A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`.
+For a reviewed Plate A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`
+and `study.curve = "raw"`. A smoothed curve raises `lamb:study:PlatePolicyCurve`.
 The plan builder accepts `config.fit_frequency_selection = "resolution_policy"` with
 `config.families = "Plate"`. This derives a mask without a reviewed band or an
-explicit observation mask. To fit the per-frequency arithmetic mean, also set
+explicit observation mask. To reproduce the proposal's primary mean-route fit and
+its native acceptance, also set
 `reduction = "group_mean"` on the study or builder configuration. Omitting
 `reduction` selects `"native_rows"`. Group means can also be used with a manually
 reviewed band. Use one reviewed case thickness, for example `oce_median_per_case`,
@@ -106,13 +108,16 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
 
 1. **Observation selection.** Within one condition, excitation mode and signed
    direction, start with finite, positive, directly supported observations.
-   Compare κ = observed Hz / selected Cp with the source's first-null guard
+   Compare κ = observed Hz / raw Cp with the source's first-null guard
    `ridge.quality.guard_cycles_per_m(1)` in cycles/m. The resolution policy
    conservatively excludes κ ≤ guard. This choice does not establish physical
    impossibility. The lower bound is the first physical group with positive
-   median excess κ − guard across directly supported rows. Pulse also requires
-   direct support from at least two distinct selected acquisitions at that native
-   bin. QH groups use recorded excitation frequencies. The original rows and
+   median excess κ − guard across directly supported rows. Each fitted Pulse bin
+   requires contributions from at least two distinct acquisitions after both
+   resolution cuts. A bin with a single contributing acquisition is excluded as
+   `single_acquisition` across its direct rows. A bin with no contributors and
+   only one directly supported acquisition also carries this reason. QH groups
+   use recorded excitation frequencies. The original rows and
    their exclusion reasons remain in `observationReview`. Missing quality in
    any selected source raises `lamb:study:MissingOceQuality`.
 
@@ -122,8 +127,9 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    Within the policy mask, the QH trigger compares log Cp to the median over
    the group and its immediate neighbors at three scaled MAD. The Pulse trigger
    compares each log Cp with its bin median at 3.5 times the assessment's
-   locally pooled cross-acquisition scale. Alerts leave the mask intact and
-   make no statement about mode identity.
+   locally pooled cross-acquisition scale. The per-row logical
+   `robustTriggerEvaluated` records whether a usable scale was available and
+   the comparison ran. Alerts leave the mask intact.
 
 2. **Native fit.** The existing Plate fit uses all selected original rows or
    one representative per group, according to `reduction`. Each representative
@@ -131,7 +137,8 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    A group containing different observed Hz cannot be reduced.
    `assembly.groupMap.sourceRows` indexes the original observation review.
    `nativeResult.experimental` holds the exact fitted request. Native acceptance
-   and reasons apply to that request. The primary contrast is θ = α − γ in Pa.
+   and reasons apply to that request. New fits use the native solver defaults
+   unless the caller supplies `fitOptions`. The primary contrast is θ = α − γ in Pa.
    The individual α and γ are mathematical fit results with limited individual
    biomechanical reliability.
 
@@ -140,17 +147,25 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    estimator, including when the primary native fit uses original rows. QH
    propagates pooled within-group log-Cp variance through the mean-route
    gradient with Σ(n_g − 1) degrees of freedom. Pulse deletes each acquisition,
-   recomputes the pooled estimator and uses n − 1 degrees of freedom. The
+   recomputes the pooled estimator on the full-data bin identities and uses
+   n − 1 degrees of freedom. A single remaining contributor can represent a
+   bin during deletion. Losing its last contributor makes precision unavailable
+   with reason `deletion_removes_group`. The
    two-sided 95% t interval describes technical repeatability. Systematic
    spectral, geometry and model errors lie outside it. Two groups can support
-   a native fit while precision remains unavailable. Failed deletion fits
-   also leave precision unavailable. `signLimited` identifies a positive-moduli
-   mean-route candidate rejected solely on tensile-sign grounds whose interval
-   contains zero. This diagnostic preserves the rejection.
+   a native fit while precision remains unavailable. A rejected deletion still
+   contributes its unconstrained estimate when both moduli are positive and
+   every rejection reason concerns the tensile sign. Other deletion failures
+   make precision unavailable. `signLimited` identifies a positive-moduli
+   mean-route candidate rejected solely on tensile-sign grounds whose finite
+   95% half-width places zero inside or at an endpoint of its interval.
 
    The report includes the group count, η² window, standardized extrapolation
-   distance `E_ext = (1 − mean(η²))/std_population(η²)`, and native refits
-   including all directly supported rows or removing alerted rows. It gives
+   distance `E_ext = (1 − mean(η²))/std_population(η²)`, and two sensitivities.
+   `includeResolutionExcluded` estimates θ with the guard and its lower-domain
+   cutoff disabled, using directly supported rows and requiring each Pulse bin
+   to retain rows from at least two distinct acquisitions.
+   `removeAlerted` removes alerted rows from the fitted selection. The report gives
    candidate estimates and acceptance for mean, median and original-row routes,
    plus their spread. These diagnostics have no accuracy threshold. The
    evaluation is `not_evaluable` when precision is unavailable, `alerts` for
@@ -159,10 +174,15 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
 The optional MAT fields record the report, policy identifier `plate_v4` and
 the first guard per source. The existing source manifest and Lamb revision
 cover the workflow and native solver. Batch `directionSummary` identifies
-the native reduction and its `nativeTheta_Pa`, together with the pooled
-`theta_Pa` and its marginal interval for each policy case. `directionComparison`
+the native reduction, `nativeTheta_Pa` and `plateNumericalAccepted`. It reports
+the group-mean route in `pooledTheta_Pa`, `pooledAccepted` and
+`pooledInterval95_Pa`. `directionComparison`
 reports right minus left and both intervals for matching cases. It assumes
 no between-direction correlation and performs no hypothesis test.
+
+The approved scope omits model-residual sensitivity, Pulse effective sample
+size (`n_eff`) and design effect, leave-one-block-out influence, the model-free
+speed ratio and QH monotonicity.
 
 ## Maintained human Plate inversion workflow
 
