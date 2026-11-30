@@ -114,7 +114,7 @@ constant=reviewStudy("explicit_constant");constant.fitConfig.fixedParams.thickne
 verifyRejected(testCase,@()reviewOceInversionPhysics(constant,assembly,obs,"mRLFE"));
 end
 
-function testInvalidSupportAndFullAxisAreRejectedWithoutRepair(testCase)
+function testInvalidSupportAndFullAxisArePreservedWithoutRepair(testCase)
 mock=installNativeFitDouble(testCase);
 study=reviewStudy("explicit_constant");
 % Unsupported Poisson ratio: native support owner rejects it.
@@ -122,19 +122,20 @@ bad=study;bad.fitConfig.fixedParams.poisson_ratio=.45;
 [assembly,obs]=assemblyFixture([1000;2000;3000;4000],true(4,1),[]);
 verifyError(testCase,@()reviewOceInversionPhysics(bad,assembly,obs,"mRLFE"), ...
     'mrlfe:UnsupportedPoissonRatio');
-% An excluded DC row is not trimmed: the full axis must be positive.
+% Excluded DC stays in the reviewed observations and is not evaluated.
 [assembly,obs]=assemblyFixture([0;1000;2000;3000],logical([0;1;1;1]),[]);
 before=assembly;
-verifyError(testCase,@()reviewOceInversionPhysics(study,assembly,obs,"mRLFE"), ...
-    'mrlfe:InvalidFrequency');
+[retained,~,~]=reviewOceInversionPhysics(study,assembly,obs,"mRLFE");
+verifyEqual(testCase,retained,assembly.experimental);
 verifyEqual(testCase,assembly,before);
-% Pooled repetitions with duplicate observed Hz are not a native mRLFE axis.
+% Repetitions remain separate observations despite a unique solver grid.
 [assembly,obs]=assemblyFixture([1000;1000;2000;2000],true(4,1),[]);
-verifyError(testCase,@()reviewOceInversionPhysics(study,assembly,obs,"mRLFE"), ...
-    'mrlfe:InvalidFrequencyOrder');
-% Selected rows are never sorted, whatever the axis order.
+[retained,~,~]=reviewOceInversionPhysics(study,assembly,obs,"mRLFE");
+verifyEqual(testCase,retained,assembly.experimental);
+% Selected rows are retained in their original order.
 [assembly,obs]=assemblyFixture([3000;2000;1000;4000],true(4,1),[]);
-verifyRejected(testCase,@()reviewOceInversionPhysics(study,assembly,obs,"mRLFE"));
+[retained,~,~]=reviewOceInversionPhysics(study,assembly,obs,"mRLFE");
+verifyEqual(testCase,retained,assembly.experimental);
 % A selected row that native normalization would deselect is rejected.
 [assembly,obs]=assemblyFixture([1000;2000;3000;4000],true(4,1),[]);
 assembly.experimental.Cp_mps(2)=NaN;
@@ -249,6 +250,43 @@ persist=string(fileread(which('persistOceInversionStudy')));
 verifyTrue(testCase,contains(persist,'if family~="Plate"'));
 fit=string(fileread(which('fitOceInversionNative')));
 verifyTrue(testCase,contains(fit,'lamb.fitting.mrlfe.mrlfeFitDispersionData'));
+end
+
+function testModelLineIsOneCpPerUniqueSortedHzAndEvidenceIsUnchanged(testCase)
+% Synthetic stored result: repeated, out-of-order rows with one gap and DC.
+f=[3000;1000;2000;1000;3000;0;2000;2500];
+cp=[3.1;1.1;2.1;1.2;3.2;.5;2.2;4.1];
+fit=[3;1;2;1;3;.4;2;NaN];
+mask=logical([1;1;1;1;1;0;1;0]);
+raw=fit(mask)-cp(mask);
+result=struct('modelFamily',"mrlfe",'branchName',"A0Like", ...
+    'frequency_Hz',f,'Cp_exp_mps',cp,'Cp_fit_mps',fit,'validMask',mask, ...
+    'residualInfo',struct('objectiveMask',mask,'rawResiduals_mps',raw), ...
+    'allParams',struct('rho',1050,'thickness',5e-4,'nu',.4999,'etaS',5), ...
+    'bestParams',struct('mu',15000),'freeParams',"mu",'metrics',struct('RMSE',.1), ...
+    'lowerBounds',1000,'upperBounds',1e5,'optimizer',struct(),'identifiability',struct(), ...
+    'problem',struct('fitOptions',struct('useStandardErrorWeights',false)));
+before=result;
+provenance=struct('label',"Synthetic",'material',"Synthetic",'sourceReference',"Synthetic", ...
+    'modelAssumptionsJustification',"Synthetic review",'repetitionId',repmat("r",8,1));
+[fig,evidence]=plotMrlfeFitDiagnostics(result,provenance,'Visible','off');
+testCase.addTeardown(@()close(fig));
+line=findobj(fig,'Tag','mrlfe_native_prediction');
+verifyEqual(testCase,numel(line),1);
+x=line.XData(:);
+verifyEqual(testCase,x,[1;2;2.5;3],'AbsTol',1e-12); % kHz; interior gap retained
+verifyTrue(testCase,issorted(x,'strictascend'));
+verifyEqual(testCase,line.YData([1 2 4]),[1 2 3]);
+verifyTrue(testCase,isnan(line.YData(3))); % No bridge across an unavailable point
+% Every original row, mask, residual and the stored result remain unchanged.
+verifyEqual(testCase,result,before);
+verifyEqual(testCase,evidence.observations.frequency_Hz,f);
+verifyEqual(testCase,evidence.observations.predictedCp_mps,fit);
+verifyEqual(testCase,evidence.observations.selected,mask);
+verifyEqual(testCase,evidence.observations.residual_mps(mask),raw);
+verifyEqual(testCase,evidence.unavailablePredictionCount,1);
+verifyEqual(testCase,height(evidence.observations),numel(f));
+verifyEqual(testCase,fig.UserData.provenance.repetitionId,provenance.repetitionId);
 end
 
 function config=reviewedConfig()
