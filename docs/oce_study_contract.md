@@ -169,7 +169,9 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    candidate estimates and acceptance for mean, median and original-row routes,
    plus their spread. These diagnostics have no accuracy threshold. The
    evaluation is `not_evaluable` when precision is unavailable, `alerts` for
-   any alert or inadmissible sensitivity refit, and `no_alerts` otherwise.
+   an alert on a fitted row or an inadmissible sensitivity refit, and `no_alerts`
+   otherwise. `alertedRows` lists fitted rows with alerts. Per-row alerts on
+   excluded rows remain visible in `observationReview`.
 
 The optional MAT fields record the report, policy identifier `plate_v4` and
 the first guard per source. The existing source manifest and Lamb revision

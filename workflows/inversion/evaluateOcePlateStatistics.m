@@ -14,7 +14,7 @@ else
     [pooled,map,unavailableReason]=representativeFit(mask,@mean);
 end
 report=struct('estimator',"group_mean",'theta_Pa',theta(pooled), ...
-    'usedRows',find(mask),'excludedRows',find(~mask),'alertedRows',find(alert));
+    'usedRows',find(mask),'excludedRows',find(~mask),'alertedRows',find(alert & mask));
 if isempty(pooled)
     x=[];
     if mode=="QH",groups=assembly.physicalFrequency_Hz;else,groups=assembly.lineage.sourceBinIndex;end
@@ -123,7 +123,7 @@ report.routeSpread_Pa=NaN;
 if all(isfinite(estimates)),report.routeSpread_Pa=max(estimates)-min(estimates);end
 if precision.status=="unavailable"
     report.evaluationSummary="not_evaluable";
-elseif any(alert) || report.includeResolutionExcluded.status=="inadmissible" || ...
+elseif ~isempty(report.alertedRows) || report.includeResolutionExcluded.status=="inadmissible" || ...
         report.removeAlerted.status=="inadmissible"
     report.evaluationSummary="alerts";
 else
