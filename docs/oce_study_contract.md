@@ -177,6 +177,13 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    otherwise. `alertedRows` lists fitted rows with alerts. Per-row alerts on
    excluded rows remain visible in `observationReview`.
 
+   The report addresses only the stress difference θ = α − γ. α and γ
+   remain mathematical fit outputs, and the report gives no precision,
+   sensitivity or evaluation for the stretch ratio or for absolute stretches.
+   A stretch obtained with `aePlateInterpretModuli`, including its explicit
+   `"uniaxial"` interpretation, remains a conditional interpretation that
+   these diagnostics do not support.
+
 The optional MAT fields record the report, policy identifier `plate_v4` and
 the first guard per source. The existing source manifest and Lamb revision
 cover the workflow and native solver. Batch `directionSummary` identifies
