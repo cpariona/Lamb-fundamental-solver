@@ -38,4 +38,4 @@ a structural change and investigate material regressions.
 Tests under the maintained test tree are catalogued executable contracts.
 Temporary diagnostics and observational measurements stay outside the maintained
 surface and do not replace regression evidence. General Git review and delivery
-reporting follow the pinned shared engineering standard referenced by root `AGENTS.md`.
+reporting follow the shared engineering standard referenced by root `AGENTS.md`.

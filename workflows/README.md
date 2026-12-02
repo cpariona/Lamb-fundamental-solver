@@ -90,12 +90,11 @@ A failed or edited upstream section invalidates downstream workspace values.
 Re-run dependent sections, not only the last fitting or export step.
 
 
-## OCE source dependency versus shared engineering standard
+## OCE source dependency
 
-Lamb's `.research-automation` submodule pins the **engineering standard** from
-Research-Automation; it does **not** vendor OCE_Workflow's MATLAB `+oce`
-package or guarantee that OCE's code is installed. Lamb's `integrations/oce`
-is an opt-in translation layer, not a replacement OCE reader.
+The shared engineering standard is available through the central checkout referenced
+in [`AGENTS.md`](../AGENTS.md). Lamb's opt-in `integrations/oce` translation layer
+uses the MATLAB `+oce` package from the OCE_Workflow checkout.
 `oceRepositoryRoot` locates a maintained OCE_Workflow checkout whose
 `oce.results.recoverSummaryObservations` and `oce.io.loadAcquisitionTable`
 APIs recover and validate source metadata. The code checkout is a machine-local

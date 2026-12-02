@@ -1,6 +1,6 @@
 # Lamb-fundamental-solver — agent instructions
 
-Before modifying code, read the shared standard pinned at `.research-automation/standards/engineering.md`. If the private submodule is missing, stop and initialize it; do not substitute an informal copy or a moving `main` URL.
+Before editing, locate the approved standalone Research-Automation checkout using `paths.research_automation_repo` in `~/.research-automation/machine.toml` (override: `RESEARCH_AUTOMATION_CONFIG`). Verify its Git HEAD and that `standards/`, `docs/`, and `skills/` have no local changes. Read `standards/engineering.md` there, use that same revision for shared resources, and record the full SHA in the PR or task report. If the checkout or approved revision is unavailable, stop before editing or running steps that require shared resources.
 
 For each implementation task, read the main README, `docs/repository/final_architecture.md`, affected domain contracts, and dependency tests once before editing. Establish owners and consumers; preserve existing local changes.
 
