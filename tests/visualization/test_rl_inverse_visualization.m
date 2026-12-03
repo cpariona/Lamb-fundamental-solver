@@ -42,7 +42,13 @@ rows=find(isfinite(native.frequency_Hz)&native.frequency_Hz>0& ...
 verifyEqual(testCase,model.XData(:),hz/1e3);
 verifyEqual(testCase,model.YData(:),native.Cp_fit_mps(rows(index)));
 verifyEqual(testCase,model.LineStyle,'-.');
-verifyEqual(testCase,model.Color,[40 122 140]/255);
+verifyEqual(testCase,model.Color,[32 32 32]/255);
+observations=findall(fig,'Tag','rl_selected');
+verifyEqual(testCase,vertcat(observations.Color),repmat([20 43 69]/255,numel(observations),1));
+verifyEqual(testCase,numel(unique(string({observations.Marker}))),numel(observations));
+zeroLine=findall(findall(fig,'Tag','rl_residuals'),'Type','constantline');
+verifyEqual(testCase,zeroLine.LineStyle,'--');
+verifyEqual(testCase,zeroLine.Color,[102 102 102]/255);
 verifyNotEmpty(testCase,findall(fig,'Tag','rl_excluded'));
 excluded=findall(fig,'Tag','rl_excluded');
 verifyEqual(testCase,excluded.Color,[.8 .12 .12]);
@@ -179,8 +185,8 @@ for k=1:numel(glyphs)
     verifyEqual(testCase,glyphs(k).XData(:),native.frequency_Hz(displayed)/1e3);
     verifyEqual(testCase,glyphs(k).UserData.originalYData,e.observations.residual_mps(original));
     verifyTrue(testCase,all(ismember(glyphs(k).YData,[-.05 .05])));
-    verifyEqual(testCase,glyphs(k).Color,[0 114 178]/255);
-    verifyEqual(testCase,glyphs(k).MarkerFaceColor,[0 114 178]/255);
+    verifyEqual(testCase,glyphs(k).Color,[20 43 69]/255);
+    verifyEqual(testCase,glyphs(k).MarkerFaceColor,[20 43 69]/255);
     verifyEqual(testCase,numel(glyphs(k).XData),1);
 end
 verifyEmpty(testCase,findall(fig,'Tag','rl_residual_clipping_note'));
@@ -209,7 +215,7 @@ verifyFalse(testCase,any(e.observations.shownInResiduals));
 glyph=findall(fig,'Tag','rl_offscale_residual');
 verifyEqual(testCase,numel(glyph),1);
 verifyEqual(testCase,glyph.Marker,'v');
-verifyEqual(testCase,glyph.Color,[0 114 178]/255);
+verifyEqual(testCase,glyph.Color,[20 43 69]/255);
 verifyEqual(testCase,glyph.UserData.originalIndices,find(native.validMask));
 verifyEqual(testCase,numel(glyph.XData),1);
 verifyEqual(testCase,e.nativeMetrics,native.metrics);

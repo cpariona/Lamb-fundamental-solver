@@ -54,7 +54,7 @@ end
 for tag=["offscale_selected_observation","offscale_selected_residual"]
     glyphs=findall(fig,'Tag',tag);verifyNotEmpty(testCase,glyphs);
     for glyph=glyphs'
-        verifyEqual(testCase,glyph.Color,[0 114 178]/255);
+        verifyEqual(testCase,glyph.Color,[20 43 69]/255);
         verifyNotEmpty(testCase,glyph.UserData.originalYData);
     end
 end
@@ -262,9 +262,10 @@ verifyEqual(testCase,e.observations.included,native.validMask);
 series=findall(fig,'Tag','included_observations');count=0;
 for k=1:numel(series)
     count=count+numel(series(k).XData);
-    verifyEqual(testCase,series(k).Marker,'.');
 end
 verifyEqual(testCase,count,nnz(native.validMask));
+verifyEqual(testCase,numel(unique(string({series.Marker}))),numel(series));
+verifyEqual(testCase,vertcat(series.Color),repmat([20 43 69]/255,numel(series),1));
 edge=findall(fig,'Tag','offscale_selected_speed');
 outside=native.validMask&isfinite(native.experimental.frequency_Hz)&isfinite(native.experimental.Cp_mps)&native.experimental.Cp_mps>1;
 verifyEqual(testCase,edge.UserData.originalYData,native.experimental.Cp_mps(outside));

@@ -89,7 +89,8 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    [colors, markers] = inverseSeriesStyle(numel(labels));
+    [~, markers] = inverseSeriesStyle(numel(labels));
+    observationColor = '#142B45';
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
@@ -100,10 +101,10 @@ try
         if labels(k)=="", label="Selected observations"; end
         handles(k) = plot(dispersion,f(rows)/1e3,observed(rows), ...
             'LineStyle','none','Marker',markers{k},'MarkerSize',3.5, ...
-            'Color',colors(k,:),'LineWidth',.5,'Tag','rl_selected');
+            'Color',observationColor,'LineWidth',.5,'Tag','rl_selected');
         legendLabels(k) = label;
         plot(residualAxes,f(rows)/1e3,residual(rows),'LineStyle','none', ...
-            'Marker',markers{k},'MarkerSize',3.5,'Color',colors(k,:), ...
+            'Marker',markers{k},'MarkerSize',3.5,'Color',observationColor, ...
             'LineWidth',.5,'Tag','rl_native_residual');
     end
     % A model line uses only existing native predictions, with NaN gaps intact.
@@ -120,7 +121,7 @@ try
             [modelHz,index] = unique(f(rows),'sorted');
             marker = 'none';
             if numel(modelHz)==1, marker='.'; end
-            lineHandle = plot(dispersion,modelHz/1e3,predicted(rows(index)),'-.','Color','#287A8C', ...
+            lineHandle = plot(dispersion,modelHz/1e3,predicted(rows(index)),'-.','Color','#202020', ...
                 'Marker',marker,'LineWidth',1.5,'Tag','rl_native_prediction');
             if j==1
                 handles(numel(labels)+1) = lineHandle;
@@ -131,7 +132,7 @@ try
     else
         [modelHz,index] = unique(f(modelRows),'sorted');
         modelCp = predicted(modelRows(index));
-        handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'-.','Color','#287A8C', ...
+        handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'-.','Color','#202020', ...
             'LineWidth',1.5,'Tag','rl_native_prediction');
     end
     legendLabels(numel(labels)+1) = "Model";
@@ -156,7 +157,7 @@ try
     evidence.completeResidualLimits_mps = resolveInversePhaseSpeedLimits( ...
         residual(selected),'Quantity',"speed_residual");
     ylim(residualAxes,residualLimits);
-    yline(residualAxes,0,'-','Color','#65717E','HandleVisibility','off','LineWidth',.6);
+    yline(residualAxes,0,'--','Color','#666666','HandleVisibility','off','LineWidth',.6);
     ylabel(dispersion,'Phase speed [m/s]'); ylabel(residualAxes,'Model - observation [m/s]');
     xlabel(dispersion,'Frequency [kHz]'); xlabel(residualAxes,'Frequency [kHz]');
     xlim(dispersion,[0 1.03*max([maximumFrequency;f(withinView)])]/1e3);
@@ -178,7 +179,7 @@ try
             [~,extreme]=max(side*residual(rows));glyphRow=rows(extreme);
             marker='^';if side<0,marker='v';end
             glyph=plot(residualAxes,f(glyphRow)/1e3,residualLimits((side+3)/2),marker, ...
-                'Color',colors(1,:),'MarkerFaceColor',colors(1,:), ...
+                'Color',observationColor,'MarkerFaceColor',observationColor, ...
                 'MarkerSize',5,'LineStyle','none','Clipping','off', ...
                 'HandleVisibility','off','Tag','rl_offscale_residual');
             glyph.UserData=struct('originalIndices',rows,'displayedIndices',glyphRow, ...

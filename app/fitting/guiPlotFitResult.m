@@ -21,13 +21,14 @@ experimentalValid = selected & isfinite(CpExp);
 fittedValid = selected & isfinite(CpFit);
 valid = experimentalValid & fittedValid;
 legendHandles = gobjects(0,1);
+modelColor = '#202020';
 if any(experimentalValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(experimentalValid), CpExp(experimentalValid), ...
         'o', 'Color', '#142B45', 'LineWidth', 1.2, 'DisplayName', 'Experimental data');
 end
 if any(fittedValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(fittedValid), CpFit(fittedValid), ...
-        '.', 'Color', '#287A8C', 'MarkerSize', 14, 'DisplayName', 'Model at data points');
+        '.', 'Color', modelColor, 'MarkerSize', 7, 'DisplayName', 'Model at data points');
 end
 
 if isfield(normalizedFit, 'fullCurve') && isstruct(normalizedFit.fullCurve) && ...
@@ -38,7 +39,7 @@ if isfield(normalizedFit, 'fullCurve') && isstruct(normalizedFit.fullCurve) && .
     if any(fullValid)
         fullCp(~fullValid) = nan;
         legendHandles(end+1) = plot(ax, fullFrequency_kHz, fullCp, '--', ...
-            'Color', '#287A8C', 'LineWidth', 1.5, 'DisplayName', 'Fitted curve');
+            'Color', modelColor, 'LineWidth', 1.5, 'DisplayName', 'Fitted curve');
     end
 end
 
@@ -50,17 +51,18 @@ if isfield(normalizedFit, 'requestedCurve') && isstruct(normalizedFit.requestedC
     if any(requestedValid)
         requestedCp(~requestedValid) = nan;
         legendHandles(end+1) = plot(ax, requestedFrequency_kHz, requestedCp, '-.', ...
-            'Color', '#287A8C', 'LineWidth', 1.8, 'DisplayName', 'Evaluated solver curve');
+            'Color', modelColor, 'LineWidth', 1.8, 'DisplayName', 'Evaluated solver curve');
     end
 end
 
 if isfield(normalizedFit, 'qc') && isfield(normalizedFit.qc, 'baseline') && ...
         isfield(normalizedFit.qc.baseline, 'Cp0_mps') && isfinite(normalizedFit.qc.baseline.Cp0_mps)
-    baselineFrequency = frequency_kHz(valid);
+    % A monotonic reference path avoids drawing over the dash gaps at repeated frequencies.
+    baselineFrequency = sort(frequency_kHz(valid));
     baselineCp = normalizedFit.qc.baseline.Cp0_mps * ones(size(baselineFrequency));
     if ~isempty(baselineFrequency)
-        legendHandles(end+1) = plot(ax, baselineFrequency, baselineCp, '-', ...
-            'Color', '#65717E', 'LineWidth', 1.0, 'DisplayName', 'Constant baseline');
+        legendHandles(end+1) = plot(ax, baselineFrequency, baselineCp, '--', ...
+            'Color', '#666666', 'LineWidth', 1.0, 'DisplayName', 'Constant baseline');
     end
 end
 

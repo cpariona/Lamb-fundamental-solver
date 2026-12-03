@@ -64,7 +64,7 @@ The three panels show:
    128-point display grid. This grid never replaces observations.
 2. `rho Cp^2` [Pa] against `eta^2`, with alpha/gamma in readable Pa-based units.
    A rank-two regression retains its calculated line even when inadmissible.
-   Prediction and regression lines use the numerical dash-dot stroke. Physical support is stated separately as
+   Prediction and regression use dark neutral dash-dot strokes. The residual zero line is thin, neutral and dashed. Physical support is stated separately as
    `alpha >= gamma > 0`, with the failed inequality shown when applicable.
 3. Original fitted-minus-observed regression residuals [Pa] against the aligned
    original observed frequencies, and the native RMSE [Pa]. Repeated frequencies
@@ -81,9 +81,9 @@ independently of graphic sampling. Panel titles put the
 panel name first, its primary metric or coefficients second when present, then
 the applicable clipping summary: count, single value or range, and units.
 
-Sparse repetitions use category C colors and distinct marker shapes for grayscale legibility.
-One observational series uses navy. Without explicit graphic
-sampling, dense series use fine dots at every original coordinate. Interpolated/extrapolated extensions are excluded
+Repetition identity uses distinct marker shapes in a shared navy.
+Dense multi-repetition plots keep these shapes at a smaller size. A dense
+single series uses fine dots at every original coordinate. Interpolated/extrapolated extensions are excluded
 from the robust main view; their full arrays, flags and counts remain in FIG
 data. The complete view uses sparse, unconnected extension glyphs, never a
 continuous experimental extension. One shared legend avoids repeated decoding.
@@ -149,8 +149,8 @@ identical observed Hz in different source grids do not select unrelated rows.
 Missing/excluded bins remain absent.
 No nearest-valid repair, interpolation or experimental extension is performed.
 
-The diagnostic uses category C repetition colors, simple
-`Rep. 1`/`Rep. 2`/`Rep. 3`/`Model` labels and dash-dot model and regression lines in the repetition colors.
+The diagnostic uses navy repetition symbols, simple
+`Rep. 1`/`Rep. 2`/`Rep. 3`/`Model` labels and dark neutral dash-dot model and regression lines.
 The brief footer states mathematical support, supplied density and the
 recorded selected-observation current full thickness range, or a reviewed
 scalar reference (mm, three display decimals). Full diagnostics and unrounded inputs remain
@@ -207,7 +207,7 @@ the figure's review; numeric reuse never authorizes silent hypothesis changes.
 Optional displayLabel
 uses the Plate title syntax: case/direction/model first, modality/repetitions/
 selection in displaySubtitle.
-Repetitions use nominal category colors; numerical predictions use teal dash-dot lines
+Repetitions use distinct navy marker shapes. Numerical predictions use dark neutral dash-dot lines
 and finite exclusions are red crosses, retaining their original marker size,
 coordinates and row count.
 
