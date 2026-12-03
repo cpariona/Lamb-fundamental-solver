@@ -34,6 +34,11 @@ end
 ax = axes(fig);
 hold(ax, 'on');
 grid(ax, 'on');
+set(ax, 'FontName', 'Arial', 'GridAlpha', .10);
+colors = [];
+if isfield(plotData, 'conditionValues')
+    colors = orderedSweepColors(plotData.conditionValues);
+end
 
 legendHandles = gobjects(0);
 legendLabels = strings(0);
@@ -49,6 +54,9 @@ for i = 1:numel(plotData.curves)
     y(~valid) = nan;
 
     h = plot(ax, x, y, '-', 'LineWidth', p.Results.LineWidth);
+    if ~isempty(colors)
+        h.Color = colors(i,:);
+    end
     if any(valid)
         legendHandles(end+1) = h; %#ok<AGROW>
         legendLabels(end+1) = string(curve.legendLabel); %#ok<AGROW>
@@ -94,7 +102,7 @@ end
 if ~isempty(legendHandles)
     legend(ax, legendHandles, cellstr(legendLabels), ...
         'Location', char(string(p.Results.LegendLocation)), ...
-        'Interpreter', 'none');
+        'Interpreter', 'none', 'Box', 'off');
 end
 
 hold(ax, 'off');

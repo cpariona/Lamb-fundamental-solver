@@ -28,6 +28,7 @@ end
 
 plotData = struct();
 plotData.curves = curves;
+plotData.conditionValues = sweepResults.displayValues(1:numel(curves));
 plotData.titleText = makeTitle(modelName, branchName, sweepResults.spec);
 plotData.fixedParameterLines = makeFixedParameterLines( ...
     sweepResults, modelName, string(sweepResults.parameter));

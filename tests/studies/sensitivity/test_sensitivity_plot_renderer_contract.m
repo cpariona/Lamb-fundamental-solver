@@ -13,16 +13,20 @@ frequency = [1000; 2000; 3000];
 %% Neutral renderer
 plotData = struct();
 plotData.titleText = "Synthetic sweep";
+plotData.conditionValues = [2; 1];
 plotData.fixedParameterLines = ["mu = 50 kPa"; "2h = 0.5 mm"];
 plotData.curves = [ ...
-    makeCurve(frequency, [4; 5; 6], [true; true; true], "p = 1"); ...
-    makeCurve(frequency, [5; 6; 7], [true; false; true], "p = 2")];
+    makeCurve(frequency, [4; 5; 6], [true; true; true], "p = 2"); ...
+    makeCurve(frequency, [5; 6; 7], [true; false; true], "p = 1")];
 
 fig = plotSweepCpFigure(plotData);
 assert(isgraphics(fig, 'figure'), 'Shared renderer did not return a figure.');
 ax = findSingleDataAxes(fig);
 lgd = findSingleLegend(fig);
-assert(numel(findobj(ax, 'Type', 'line')) == 2, ...
+curves = flipud(findobj(ax, 'Type', 'line'));
+assert(isequal(vertcat(curves.Color), [20 43 69; 169 211 219] / 255), ...
+    'Physical order must determine color even when input rows are reversed.');
+assert(numel(curves) == 2, ...
     'Shared renderer should create one primary line per curve.');
 assert(contains(string(ax.Subtitle.String), "Fixed:"), ...
     'Shared renderer should place fixed parameters in the subtitle.');

@@ -54,7 +54,7 @@ end
 for tag=["offscale_selected_observation","offscale_selected_residual"]
     glyphs=findall(fig,'Tag',tag);verifyNotEmpty(testCase,glyphs);
     for glyph=glyphs'
-        verifyEqual(testCase,glyph.Color,[.16 .40 .68]);
+        verifyEqual(testCase,glyph.Color,[0 114 178]/255);
         verifyNotEmpty(testCase,glyph.UserData.originalYData);
     end
 end

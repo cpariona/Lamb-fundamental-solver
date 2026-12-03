@@ -15,7 +15,7 @@ colors.S0 = [1.0000 0.0000 0.0000];
 colors.MRLFEA0 = [0.4660 0.6740 0.1880];
 colors.MRLFES0 = [0.8500 0.3250 0.0980];
 colors.AE = [0.4940 0.1840 0.5560];
-colors.Approx = [0.2500 0.2500 0.2500];
+colors.Approx = [166 109 56] / 255;
 
 fig = uifigure('Name','Fundamental Lamb Wave Phase Velocity Calculator','Position',[80 80 1460 860]);
 root = uigridlayout(fig,[1 2]);
@@ -395,7 +395,9 @@ updateAxisFieldState();
 
     function plotted = plotApproximation(approx, lineStyle, label)
         plotted = false;
-        [x, Cp] = branchXY(approx);
+        branch = struct('frequency_Hz', approx.frequency, 'phaseVelocity_mps', approx.Cp, ...
+            'wavenumber_radpm', approx.k, 'wavenumberThickness', approx.kThickness);
+        [x, Cp] = branchXY(branch);
         valid = isfinite(x(:)) & isfinite(Cp(:));
         if isfield(approx, 'valid') && ~isempty(approx.valid)
             valid = valid & logical(approx.valid(:));

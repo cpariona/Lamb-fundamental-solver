@@ -72,21 +72,21 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    colors = [.16 .40 .68;.75 .37 .06;.48 .30 .64]; markers = {'o','s','d'};
+    [colors, markers] = inverseSeriesStyle(numel(labels));
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
     for k=1:numel(labels)
-        rows = selected & shown & repetition==labels(k); style = mod(k-1,3)+1;
+        rows = selected & shown & repetition==labels(k);
         if ~any(rows), continue; end
         label = "Rep. "+labels(k);
         if labels(k)=="", label="Selected observations"; end
         handles(k) = plot(dispersion,f(rows)/1e3,observed(rows),'LineStyle','none', ...
-            'Marker',markers{style},'MarkerSize',3.5,'Color',colors(style,:), ...
+            'Marker',markers{k},'MarkerSize',3.5,'Color',colors(k,:), ...
             'LineWidth',.5,'Tag','mrlfe_selected');
         legendLabels(k) = label;
         plot(residualAxes,f(rows)/1e3,residual(rows),'LineStyle','none', ...
-            'Marker',markers{style},'MarkerSize',3.5,'Color',colors(style,:), ...
+            'Marker',markers{k},'MarkerSize',3.5,'Color',colors(k,:), ...
             'LineWidth',.5,'Tag','mrlfe_native_residual');
     end
     % One scalar current thickness: the stored prediction is one function of
@@ -95,7 +95,7 @@ try
     modelRows = find(isfinite(f) & f>0);
     [modelHz,index] = unique(f(modelRows),'sorted');
     modelCp = predicted(modelRows(index));
-    handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'k--', ...
+    handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'-.','Color','#287A8C', ...
         'LineWidth',1.5,'Tag','mrlfe_native_prediction');
     legendLabels(numel(labels)+1) = "Model";
     if any(excluded)
@@ -110,7 +110,7 @@ try
     [residualLimits,residualScale] = resolveInversePhaseSpeedLimits(residual(selected), ...
         'Quantity',"speed_residual");
     ylim(residualAxes,residualLimits);
-    yline(residualAxes,0,'k--','HandleVisibility','off','LineWidth',.6);
+    yline(residualAxes,0,'-','Color','#65717E','HandleVisibility','off','LineWidth',.6);
     ylabel(dispersion,'Phase speed [m/s]'); ylabel(residualAxes,'Model - observation [m/s]');
     xlabel(dispersion,'Frequency [kHz]'); xlabel(residualAxes,'Frequency [kHz]');
     xlim(dispersion,[0 1.03*max([maximumFrequency;f(withinView)])]/1e3);
@@ -150,7 +150,7 @@ try
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
-        'FontName','Arial','FontSize',8,'NumColumns',nnz(present));
+        'FontName','Arial','FontSize',8,'NumColumns',min(4,nnz(present)));
     sharedLegend.Layout.Tile='south';
     branch = replace(string(result.branchName),["A0Like","S0Like"],["A_{0}-like","S_{0}-like"]);
     displayLabel = string(provenance.label)+" | mRLFE ("+branch+") inversion";

@@ -41,8 +41,8 @@ rows=find(isfinite(native.frequency_Hz)&native.frequency_Hz>0& ...
 [hz,index]=unique(native.frequency_Hz(rows),'sorted');
 verifyEqual(testCase,model.XData(:),hz/1e3);
 verifyEqual(testCase,model.YData(:),native.Cp_fit_mps(rows(index)));
-verifyEqual(testCase,model.LineStyle,'--');
-verifyEqual(testCase,model.Color,[0 0 0]);
+verifyEqual(testCase,model.LineStyle,'-.');
+verifyEqual(testCase,model.Color,[40 122 140]/255);
 verifyNotEmpty(testCase,findall(fig,'Tag','rl_excluded'));
 excluded=findall(fig,'Tag','rl_excluded');
 verifyEqual(testCase,excluded.Color,[.8 .12 .12]);
@@ -179,8 +179,8 @@ for k=1:numel(glyphs)
     verifyEqual(testCase,glyphs(k).XData(:),native.frequency_Hz(displayed)/1e3);
     verifyEqual(testCase,glyphs(k).UserData.originalYData,e.observations.residual_mps(original));
     verifyTrue(testCase,all(ismember(glyphs(k).YData,[-.05 .05])));
-    verifyEqual(testCase,glyphs(k).Color,[.16 .40 .68]);
-    verifyEqual(testCase,glyphs(k).MarkerFaceColor,[.16 .40 .68]);
+    verifyEqual(testCase,glyphs(k).Color,[0 114 178]/255);
+    verifyEqual(testCase,glyphs(k).MarkerFaceColor,[0 114 178]/255);
     verifyEqual(testCase,numel(glyphs(k).XData),1);
 end
 verifyEmpty(testCase,findall(fig,'Tag','rl_residual_clipping_note'));
@@ -209,7 +209,7 @@ verifyFalse(testCase,any(e.observations.shownInResiduals));
 glyph=findall(fig,'Tag','rl_offscale_residual');
 verifyEqual(testCase,numel(glyph),1);
 verifyEqual(testCase,glyph.Marker,'v');
-verifyEqual(testCase,glyph.Color,[.16 .40 .68]);
+verifyEqual(testCase,glyph.Color,[0 114 178]/255);
 verifyEqual(testCase,glyph.UserData.originalIndices,find(native.validMask));
 verifyEqual(testCase,numel(glyph.XData),1);
 verifyEqual(testCase,e.nativeMetrics,native.metrics);
