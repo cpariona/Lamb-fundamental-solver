@@ -10,12 +10,8 @@ lastParams = [];
 lastPhysicalParameters = [];
 inputsAreDirty = false;
 
-colors.A0 = [0.0000 0.4470 0.7410];
+colors.A0 = [0 114 178] / 255;
 colors.S0 = [1.0000 0.0000 0.0000];
-colors.MRLFEA0 = [0.4660 0.6740 0.1880];
-colors.MRLFES0 = [0.8500 0.3250 0.0980];
-colors.AE = [0.4940 0.1840 0.5560];
-colors.Approx = [0.2500 0.2500 0.2500];
 
 fig = uifigure('Name','Fundamental Lamb Wave Phase Velocity Calculator','Position',[80 80 1460 860]);
 root = uigridlayout(fig,[1 2]);
@@ -374,7 +370,8 @@ updateAxisFieldState();
             if isempty(x) || ~any(valid)
                 continue;
             end
-            guiPlotSolverCurve(ax, x, Cp, valid, '-', 'Color', normalizedBranchColor(branch), ...
+            [color, lineStyle] = normalizedBranchStyle(branch);
+            guiPlotSolverCurve(ax, x, Cp, valid, lineStyle, 'Color', color, ...
                 'LineWidth', 2.0, 'DisplayName', normalizedBranchDisplayName(branch));
             plotted = true;
         end
@@ -386,22 +383,24 @@ updateAxisFieldState();
             return;
         end
         if plotControls.showA0Thin.Value && isfield(lastResults.approximations, 'A0ThinPlate')
-            plotted = plotApproximation(lastResults.approximations.A0ThinPlate, '--', 'A0 thin-plate') || plotted;
+            plotted = plotApproximation(lastResults.approximations.A0ThinPlate, colors.A0, 'A0 thin-plate') || plotted;
         end
         if plotControls.showS0Ext.Value && isfield(lastResults.approximations, 'S0Extensional')
-            plotted = plotApproximation(lastResults.approximations.S0Extensional, ':', 'S0 extensional') || plotted;
+            plotted = plotApproximation(lastResults.approximations.S0Extensional, colors.S0, 'S0 extensional') || plotted;
         end
     end
 
-    function plotted = plotApproximation(approx, lineStyle, label)
+    function plotted = plotApproximation(approx, color, label)
         plotted = false;
-        [x, Cp] = branchXY(approx);
+        branch = struct('frequency_Hz', approx.frequency, 'phaseVelocity_mps', approx.Cp, ...
+            'wavenumber_radpm', approx.k, 'wavenumberThickness', approx.kThickness);
+        [x, Cp] = branchXY(branch);
         valid = isfinite(x(:)) & isfinite(Cp(:));
         if isfield(approx, 'valid') && ~isempty(approx.valid)
             valid = valid & logical(approx.valid(:));
         end
         if any(valid)
-            guiPlotSolverCurve(ax, x, Cp, valid, lineStyle, 'Color', colors.Approx, 'LineWidth', 1.5, 'DisplayName', label);
+            guiPlotSolverCurve(ax, x, Cp, valid, '--', 'Color', color, 'LineWidth', 1.5, 'DisplayName', label);
             plotted = true;
         end
     end
@@ -437,26 +436,22 @@ updateAxisFieldState();
         end
     end
 
-    function color = normalizedBranchColor(branch)
-        modelName = string(branch.modelName);
-        branchName = string(branch.branchName);
-        switch modelName
-            case "RayleighLamb"
-                color = branchColor(branchName, colors.A0, colors.S0);
-            case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
-                color = branchColor(branchName, colors.MRLFEA0, colors.MRLFES0);
-            case "AcoustoelasticIOPHGO"
-                color = colors.AE;
+    function [color, lineStyle] = normalizedBranchStyle(branch)
+        switch string(branch.branchName)
+            case {"A0", "A0Like", "atlasA0"}
+                color = colors.A0;
+            case {"S0", "S0Like"}
+                color = colors.S0;
             otherwise
                 color = [0 0 0];
         end
-    end
-
-    function color = branchColor(branchName, colorA0, colorS0)
-        if string(branchName) == "A0" || string(branchName) == "A0Like"
-            color = colorA0;
-        else
-            color = colorS0;
+        switch string(branch.modelName)
+            case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
+                lineStyle = '-.';
+            case "AcoustoelasticIOPHGO"
+                lineStyle = ':';
+            otherwise
+                lineStyle = '-';
         end
     end
 

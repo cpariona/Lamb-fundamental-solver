@@ -81,7 +81,7 @@ if iscell(result)
     end
     options=namedargs2cell(shared);repetitionEvidence=cell(size(result));
     outsideNotes={strings(0,1);strings(0,1);strings(0,1)};
-    colors=[.16 .40 .68;.75 .37 .06;.48 .30 .64];markers={'o','s','d'};
+    colors=inverseSeriesStyle(numel(result));
     tags={'plate_dispersion','plate_regression','plate_residuals'};
     [fig,repetitionEvidence{1}]=plotAePlateFitDiagnostics(result{1},provenance{1},options{:});
     repHandles=gobjects(numel(result),1);hasModel=false;
@@ -93,7 +93,6 @@ if iscell(result)
             else
                 [source,repetitionEvidence{k}]=plotAePlateFitDiagnostics(result{k},provenance{k},options{:});
             end
-            style=mod(k-1,3)+1;
             for panel=1:3
                 from=findall(source,'Tag',tags{panel});to=findall(fig,'Tag',tags{panel});
                 notes=string(from.Title.String);notes=notes(contains(notes,"outside:"));
@@ -107,13 +106,14 @@ if iscell(result)
                         continue
                     end
                     if k>1,h=copyobj(h,to);end
-                    h.Color=colors(style,:);
                     if any(tag==["included_observations","native_regression_observations","native_residual"])
-                        h.Marker=markers{style};h.MarkerSize=4;
+                        h.Color=colors(k,:);
+                        h.MarkerFaceColor=colors(k,:);
+                        h.MarkerSize=4;
                     end
                     if tag=="included_observations",repHandles(k)=h;end
                     if tag=="plate_forward"
-                        h.LineStyle='--';h.HandleVisibility='off';hasModel=true;
+                        h.HandleVisibility='off';hasModel=true;
                     end
                 end
             end
@@ -126,7 +126,7 @@ if iscell(result)
         ax=findall(fig,'Tag','plate_dispersion');
         legendNames=arrayfun(@(k)"Rep. "+string(provenance{k}.repetitionId(1)),1:numel(result))';
         if hasModel
-            repHandles(end+1)=plot(ax,NaN,NaN,'k--','DisplayName','Model','LineWidth',1.5);
+            repHandles(end+1)=plot(ax,NaN,NaN,'-.','Color','#202020','DisplayName','Model','LineWidth',1.5);
             legendNames(end+1)="Model";
         end
         legendObject=legend(ax,repHandles,cellstr(legendNames),'Orientation','horizontal', ...
@@ -327,10 +327,11 @@ try
     % Flagged extensions remain full arrays in FIG, never a connected curve.
     extensionGlyphs(ax,f/1e3,cp,finite&extensions&displayRows,showExtensions,'excluded_extensions');
     labels=unique(repetition(included),'stable');
-    colors=[.16 .40 .68;.75 .37 .06;.48 .30 .64];markers={'o','s','d'};
+    colors=inverseSeriesStyle(numel(labels));
+    observationColor='#142B45';
     for k=1:numel(labels)
-        rows=included&finite&displayRows&repetition==labels(k);style=mod(k-1,3)+1;
-        plotRows(ax,f(rows)/1e3,cp(rows),markers{style},colors(style,:), ...
+        rows=included&finite&displayRows&repetition==labels(k);
+        plotRows(ax,f(rows)/1e3,cp(rows),colors(k,:), ...
             "Rep. "+labels(k),'included_observations');
     end
     if ~isempty(forward.frequency_Hz)
@@ -340,12 +341,12 @@ try
                 marker='none';
                 if numel(one.frequency_Hz)==1,marker='.';end
                 lineHandle=plot(ax,one.frequency_Hz/1e3,one.phaseVelocity_mps, ...
-                    'k--','LineWidth',1.5,'Marker',marker, ...
+                    '-.','Color','#202020','LineWidth',1.5,'Marker',marker, ...
                     'DisplayName','Model','Tag','plate_forward');
                 if j>1,lineHandle.HandleVisibility='off';end
             end
         else
-            plot(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps,'k--', ...
+            plot(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps,'-.','Color','#202020', ...
                 'LineWidth',1.5,'DisplayName','Model','Tag','plate_forward');
         end
     end
@@ -357,7 +358,7 @@ try
             xlim(ax,[max(0,min(visibleHz)-padding),max(visibleHz)+padding]/1e3);
         end
     end
-    outsideA=[markOutside(ax,f/1e3,cp,included&finite&displayRows,limits,"m/s","selected speed",colors(1,:)); ...
+    outsideA=[markOutside(ax,f/1e3,cp,included&finite&displayRows,limits,"m/s","selected speed",observationColor); ...
         markOutside(ax,f/1e3,cp,~included&finite&(~extensions|showExtensions),limits,"m/s","excluded speed",[.8 .12 .12]); ...
         markOutside(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps, ...
         true(size(forward.frequency_Hz)),limits,"m/s","model prediction",[.1 .1 .1])];
@@ -375,12 +376,12 @@ try
     end
     extensionGlyphs(ax,etaDisplay,y,visibleRegression&extensions&displayRows,showExtensions,'excluded_regression_extensions');
     for k=1:numel(labels)
-        rows=included&visibleRegression&displayRows&repetition==labels(k);style=mod(k-1,3)+1;
-        plotRows(ax,etaDisplay(rows),y(rows),markers{style},colors(style,:), ...
+        rows=included&visibleRegression&displayRows&repetition==labels(k);
+        plotRows(ax,etaDisplay(rows),y(rows),colors(k,:), ...
             "Rep. "+labels(k),'native_regression_observations');
     end
     if solvable
-        plot(ax,fitX,fitY,'Color',[0 0 0],'LineStyle','--','LineWidth',1.2, ...
+        plot(ax,fitX,fitY,'Color','#202020','LineStyle','-.','LineWidth',1.2, ...
             'Tag','native_regression_line');
     end
     ylim(ax,regressionLimits);
@@ -391,7 +392,7 @@ try
         end
     end
     xlabel(ax,'\eta^2');ylabel(ax,'\rho c_p^2 [Pa]');
-    outsideB=[markOutside(ax,etaDisplay,y,included&visibleRegression&displayRows,regressionLimits,"Pa","selected observation",colors(1,:)); ...
+    outsideB=[markOutside(ax,etaDisplay,y,included&visibleRegression&displayRows,regressionLimits,"Pa","selected observation",observationColor); ...
         markOutside(ax,etaDisplay,y,~included&visibleRegression&(~extensions|showExtensions),regressionLimits,"Pa","excluded observation",[.8 .12 .12])];
     coefficientUnit="kPa";divisor=1e3;
     if max(abs([result.alpha_Pa,result.gamma_Pa]))>=1e6,coefficientUnit="MPa";divisor=1e6;end
@@ -403,14 +404,14 @@ try
     ax=nexttile(layout,4);hold(ax,'on');
     residual=result.regressionResidual_Pa(:);
     for k=1:numel(labels)
-        rows=included&isfinite(residual)&displayRows&repetition==labels(k);style=mod(k-1,3)+1;
-        plotRows(ax,f(rows)/1e3,residual(rows),markers{style},colors(style,:), ...
+        rows=included&isfinite(residual)&displayRows&repetition==labels(k);
+        plotRows(ax,f(rows)/1e3,residual(rows),colors(k,:), ...
             "Rep. "+labels(k),'native_residual');
     end
-    yline(ax,0,'k--','HandleVisibility','off','LineWidth',.6);
+    yline(ax,0,'--','Color','#666666','HandleVisibility','off','LineWidth',.6);
     ylim(ax,residualLimits);
     xlabel(ax,'Frequency [kHz]');ylabel(ax,'Fitted minus observed [Pa]');
-    outsideC=markOutside(ax,f/1e3,residual,included&isfinite(residual)&displayRows,residualLimits,"Pa","selected residual",colors(1,:));
+    outsideC=markOutside(ax,f/1e3,residual,included&isfinite(residual)&displayRows,residualLimits,"Pa","selected residual",observationColor);
     title(ax,["C. Residuals";string(sprintf('RMSE = %.3g Pa',result.regressionRMSE_Pa));outsideC], ...
         'FontSize',9,'FontWeight','normal');ax.Tag='plate_residuals';
 
@@ -447,11 +448,9 @@ catch exception
 end
 end
 
-function plotRows(ax,x,y,marker,color,label,tag)
-% Every original coordinate remains in its series; density changes glyphs only.
-markerSize=3.5;if numel(x)>120,marker='.';markerSize=3;end
-plot(ax,x,y,'LineStyle','none','Marker',marker,'Color',color,'MarkerSize',markerSize, ...
-    'DisplayName',char(label),'Tag',tag);
+function plotRows(ax,x,y,color,label,tag)
+plot(ax,x,y,'LineStyle','none','Marker','o','Color',color,'MarkerSize',3.5, ...
+    'MarkerFaceColor',color,'MarkerEdgeColor','none','DisplayName',char(label),'Tag',tag);
 end
 
 function extensionGlyphs(ax,x,y,mask,visible,tag)

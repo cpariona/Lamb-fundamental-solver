@@ -21,13 +21,14 @@ experimentalValid = selected & isfinite(CpExp);
 fittedValid = selected & isfinite(CpFit);
 valid = experimentalValid & fittedValid;
 legendHandles = gobjects(0,1);
+modelColor = '#202020';
 if any(experimentalValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(experimentalValid), CpExp(experimentalValid), ...
-        'o', 'LineWidth', 1.2, 'DisplayName', 'Experimental data');
+        'o', 'Color', '#142B45', 'LineWidth', 1.2, 'DisplayName', 'Experimental data');
 end
 if any(fittedValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(fittedValid), CpFit(fittedValid), ...
-        '.', 'MarkerSize', 14, 'DisplayName', 'Model at data points');
+        '.', 'Color', modelColor, 'MarkerSize', 7, 'DisplayName', 'Model at data points');
 end
 
 if isfield(normalizedFit, 'fullCurve') && isstruct(normalizedFit.fullCurve) && ...
@@ -37,8 +38,8 @@ if isfield(normalizedFit, 'fullCurve') && isstruct(normalizedFit.fullCurve) && .
     fullValid = normalizedFit.fullCurve.validMask(:) & isfinite(fullFrequency_kHz) & isfinite(fullCp);
     if any(fullValid)
         fullCp(~fullValid) = nan;
-        legendHandles(end+1) = plot(ax, fullFrequency_kHz, fullCp, '-', ...
-            'LineWidth', 1.5, 'DisplayName', 'Fitted curve');
+        legendHandles(end+1) = plot(ax, fullFrequency_kHz, fullCp, '--', ...
+            'Color', modelColor, 'LineWidth', 1.5, 'DisplayName', 'Fitted curve');
     end
 end
 
@@ -49,18 +50,19 @@ if isfield(normalizedFit, 'requestedCurve') && isstruct(normalizedFit.requestedC
     requestedValid = normalizedFit.requestedCurve.validMask(:) & isfinite(requestedFrequency_kHz) & isfinite(requestedCp);
     if any(requestedValid)
         requestedCp(~requestedValid) = nan;
-        legendHandles(end+1) = plot(ax, requestedFrequency_kHz, requestedCp, '-', ...
-            'LineWidth', 1.8, 'LineStyle', '-.', 'DisplayName', 'Evaluated solver curve');
+        legendHandles(end+1) = plot(ax, requestedFrequency_kHz, requestedCp, '-.', ...
+            'Color', modelColor, 'LineWidth', 1.8, 'DisplayName', 'Evaluated solver curve');
     end
 end
 
 if isfield(normalizedFit, 'qc') && isfield(normalizedFit.qc, 'baseline') && ...
         isfield(normalizedFit.qc.baseline, 'Cp0_mps') && isfinite(normalizedFit.qc.baseline.Cp0_mps)
-    baselineFrequency = frequency_kHz(valid);
+    % A monotonic reference path avoids drawing over the dash gaps at repeated frequencies.
+    baselineFrequency = sort(frequency_kHz(valid));
     baselineCp = normalizedFit.qc.baseline.Cp0_mps * ones(size(baselineFrequency));
     if ~isempty(baselineFrequency)
         legendHandles(end+1) = plot(ax, baselineFrequency, baselineCp, '--', ...
-            'LineWidth', 1.0, 'DisplayName', 'Constant baseline');
+            'Color', '#666666', 'LineWidth', 1.0, 'DisplayName', 'Constant baseline');
     end
 end
 
@@ -82,7 +84,7 @@ else
         char(guiFitDisplayLabel("branch", normalizedFit.branchName))), 'Interpreter', 'none');
 end
 if ~isempty(legendHandles)
-    legend(ax, legendHandles, 'Location', 'best', 'Interpreter', 'none');
+    legend(ax, legendHandles, 'Location', 'best', 'Interpreter', 'none', 'Box', 'off');
 end
 applyPhysicalYLimits(ax, CpExp(experimentalValid), CpFit(fittedValid), normalizedFit);
 hold(ax, 'off');

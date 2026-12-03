@@ -75,7 +75,8 @@ fig=figure('Color','w','Position',[50 50 1450 650],'Visible',p.Results.Visible, 
     'Name',char(string(p.Results.Label)),'UserData',evidence);
 try
     layout=tiledlayout(fig,1,3,'TileSpacing','compact','Padding','compact');
-    colors=lines(height(groups));labels=["alpha [kPa]","gamma [kPa]","alpha - gamma [kPa]"];
+    [colors,markers]=inverseSeriesStyle(height(groups));
+    labels=["alpha [kPa]","gamma [kPa]","alpha - gamma [kPa]"];
     for panel=1:3
         ax=nexttile(layout);hold(ax,'on');grid(ax,'on');
         for k=1:height(groups)
@@ -85,8 +86,7 @@ try
             indices=find(rows);[~,positions]=ismember(coordinates.mechanicalCoordinate(rows),gridCoordinates);
             y=nan(size(gridCoordinates));valid=accepted(indices)&isfinite(values(indices,panel));
             y(positions(valid))=values(indices(valid),panel);
-            marker='o';if mod(k,2)==0,marker='s';end
-            plot(ax,gridCoordinates,y,'-','Marker',marker,'Color',colors(k,:), ...
+            plot(ax,gridCoordinates,y,'-','Marker',markers{k},'Color',colors(k,:), ...
                 'LineWidth',1.3,'DisplayName',char(string(groups.seriesLabel(k))+" / "+string(groups.axisLabel(k))+" / "+string(groups.directionId(k))+"; accepted"), ...
                 'Tag','accepted_trend');
             rejected=rows&~accepted&~missing&isfinite(values(:,panel));
@@ -119,7 +119,7 @@ try
             title(ax,{char(labels(panel)),sprintf('Outside range: %d rejected; max |value| %.4g kPa', ...
                 nnz(outside&~accepted),evidence.maximumAbsoluteOutside_kPa(panel))},'FontSize',10);
         end
-        legend(ax,'Location','best','Interpreter','none');
+        legend(ax,'Location','southoutside','Interpreter','none','Box','off');
     end
     present=~missing;
     physicalCaption='No native physical results available';

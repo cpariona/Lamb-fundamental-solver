@@ -8,7 +8,7 @@ restoreWarning = onCleanup(@() warning(warningState)); %#ok<NASGU>
 r = struct('frequency_Hz', [300;500;700], 'Cp_exp_mps', [2;3;4], ...
     'Cp_fit_mps', [2;3;4], 'validMask', true(3,1), ...
     'modelName', "mRLFERealK", 'branchName', "A0Like");
-for scenario = [4,1,2,3,5,4,1]
+for scenario = [4,1,2,3,5,6,4,1]
     input = r;
     switch scenario
         case 1
@@ -28,6 +28,10 @@ for scenario = [4,1,2,3,5,4,1]
         case 5
             input.Cp_exp_mps(:) = nan;
             expected = "Model at data points";
+        case 6
+            input.frequency_Hz = [700;300;500];
+            input.qc = struct('classification',"pass",'baseline',struct('Cp0_mps',3));
+            expected = ["Experimental data"; "Model at data points"; "Constant baseline"];
     end
     before = input;
     guiPlotFitResult(input, ax);
@@ -44,6 +48,10 @@ for scenario = [4,1,2,3,5,4,1]
     end
     if scenario == 3
         assert(isnan(lines.YData(2)), 'Legend changes must preserve curve gaps.');
+    elseif scenario == 6
+        baseline = lines(names == "Constant baseline");
+        assert(isequal(baseline.XData(:),[.3;.5;.7]) && all(baseline.YData == 3));
+        assert(strcmp(baseline.LineStyle,'--') && isequal(baseline.Color,[102 102 102]/255));
     end
 end
 fprintf('Fit plot legend test passed.\n');

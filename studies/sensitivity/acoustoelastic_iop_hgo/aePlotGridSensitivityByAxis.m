@@ -15,6 +15,11 @@ if isempty(cpLimits)
 end
 
 groupValues = collectAxisValues(sweepResult, groupAxisName);
+curveLevels = [];
+if all(arrayfun(@(condition) isfield(condition.axisValues,curveAxisName),sweepResult.conditions))
+    curveLevels = collectAxisValues(sweepResult, curveAxisName);
+end
+colors = orderedSweepColors(curveLevels);
 figs = gobjects(1, numel(groupValues));
 
 for g = 1:numel(groupValues)
@@ -23,6 +28,9 @@ for g = 1:numel(groupValues)
     fig = figure('Name', ['AE IOP/HGO grid sensitivity ', groupAxisName], 'Color', 'w');
     ax = axes(fig);
     hold(ax, 'on');
+    set(ax, 'FontName', 'Arial', 'GridAlpha', .10);
+    legendHandles = gobjects(0,1);
+    conditionOrder = zeros(0,1);
 
     for i = 1:numel(sweepResult.conditions)
         condition = sweepResult.conditions(i);
@@ -42,15 +50,26 @@ for g = 1:numel(groupValues)
             continue;
         end
 
-        plot(ax, frequency_kHz(valid), Cp(valid), '-', 'LineWidth', 1.8, ...
+        curveLine = plot(ax, frequency_kHz(valid), Cp(valid), '-', 'LineWidth', 1.8, ...
             'DisplayName', char(makeCurveLabel(condition, curveAxisName)));
+        if ~isempty(colors)
+            value = condition.axisValues.(curveAxisName);
+            curveLine.Color = colors(curveLevels == value,:);
+            legendHandles(end+1) = curveLine; %#ok<AGROW>
+            conditionOrder(end+1) = value; %#ok<AGROW>
+        end
     end
 
     xlabel(ax, 'Frequency [kHz]');
     ylabel(ax, 'Phase velocity Cp [m/s]');
     grid(ax, 'on');
     setSweepPlotLimits(ax, 'CpAxis', 'y', 'CpLimits', cpLimits, 'PaddingFraction', p.Results.PaddingFraction);
-    legend(ax, 'Location', 'best');
+    if isempty(legendHandles)
+        legend(ax, 'Location', 'best', 'Box', 'off');
+    else
+        [~, order] = sort(conditionOrder);
+        legend(ax, legendHandles(order), 'Location', 'best', 'Box', 'off');
+    end
 
     if strlength(string(p.Results.TitlePrefix)) > 0
         title(ax, string(p.Results.TitlePrefix) + " | " + string(groupAxisName) + " = " + groupDisplay);
