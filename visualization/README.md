@@ -81,7 +81,8 @@ independently of graphic sampling. Panel titles put the
 panel name first, its primary metric or coefficients second when present, then
 the applicable clipping summary: count, single value or range, and units.
 
-Sparse repetitions use category C colors; one observational series uses navy. Without explicit graphic
+Sparse repetitions use category C colors and distinct marker shapes for grayscale legibility.
+One observational series uses navy. Without explicit graphic
 sampling, dense series use fine dots at every original coordinate. Interpolated/extrapolated extensions are excluded
 from the robust main view; their full arrays, flags and counts remain in FIG
 data. The complete view uses sparse, unconnected extension glyphs, never a

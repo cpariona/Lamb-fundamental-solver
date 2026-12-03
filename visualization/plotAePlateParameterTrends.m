@@ -119,7 +119,7 @@ try
             title(ax,{char(labels(panel)),sprintf('Outside range: %d rejected; max |value| %.4g kPa', ...
                 nnz(outside&~accepted),evidence.maximumAbsoluteOutside_kPa(panel))},'FontSize',10);
         end
-        legend(ax,'Location','best','Interpreter','none','Box','off');
+        legend(ax,'Location','southoutside','Interpreter','none','Box','off');
     end
     present=~missing;
     physicalCaption='No native physical results available';

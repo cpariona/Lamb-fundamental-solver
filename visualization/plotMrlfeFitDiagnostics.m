@@ -150,7 +150,7 @@ try
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
-        'FontName','Arial','FontSize',8,'NumColumns',min(4,nnz(present)));
+        'FontName','Arial','FontSize',8,'NumColumns',nnz(present));
     sharedLegend.Layout.Tile='south';
     branch = replace(string(result.branchName),["A0Like","S0Like"],["A_{0}-like","S_{0}-like"]);
     displayLabel = string(provenance.label)+" | mRLFE ("+branch+") inversion";

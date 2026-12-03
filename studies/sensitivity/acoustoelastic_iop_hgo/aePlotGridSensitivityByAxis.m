@@ -29,6 +29,8 @@ for g = 1:numel(groupValues)
     ax = axes(fig);
     hold(ax, 'on');
     set(ax, 'FontName', 'Arial', 'GridAlpha', .10);
+    legendHandles = gobjects(0,1);
+    conditionOrder = zeros(0,1);
 
     for i = 1:numel(sweepResult.conditions)
         condition = sweepResult.conditions(i);
@@ -51,7 +53,10 @@ for g = 1:numel(groupValues)
         curveLine = plot(ax, frequency_kHz(valid), Cp(valid), '-', 'LineWidth', 1.8, ...
             'DisplayName', char(makeCurveLabel(condition, curveAxisName)));
         if ~isempty(colors)
-            curveLine.Color = colors(curveLevels == condition.axisValues.(curveAxisName),:);
+            value = condition.axisValues.(curveAxisName);
+            curveLine.Color = colors(curveLevels == value,:);
+            legendHandles(end+1) = curveLine; %#ok<AGROW>
+            conditionOrder(end+1) = value; %#ok<AGROW>
         end
     end
 
@@ -59,7 +64,12 @@ for g = 1:numel(groupValues)
     ylabel(ax, 'Phase velocity Cp [m/s]');
     grid(ax, 'on');
     setSweepPlotLimits(ax, 'CpAxis', 'y', 'CpLimits', cpLimits, 'PaddingFraction', p.Results.PaddingFraction);
-    legend(ax, 'Location', 'best', 'Box', 'off');
+    if isempty(legendHandles)
+        legend(ax, 'Location', 'best', 'Box', 'off');
+    else
+        [~, order] = sort(conditionOrder);
+        legend(ax, legendHandles(order), 'Location', 'best', 'Box', 'off');
+    end
 
     if strlength(string(p.Results.TitlePrefix)) > 0
         title(ax, string(p.Results.TitlePrefix) + " | " + string(groupAxisName) + " = " + groupDisplay);

@@ -217,7 +217,7 @@ try
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
-        'FontName','Arial','FontSize',8,'NumColumns',min(4,nnz(present)));
+        'FontName','Arial','FontSize',8,'NumColumns',nnz(present));
     sharedLegend.Layout.Tile='south';
     branch = replace(string(result.branchName),["A0","S0"],["A_{0}","S_{0}"]);
     displayLabel = string(provenance.label)+" | Rayleigh-Lamb ("+branch+") inversion";

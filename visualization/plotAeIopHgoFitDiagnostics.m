@@ -147,7 +147,7 @@ try
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
-        'FontName','Arial','FontSize',8,'NumColumns',min(4,nnz(present)));
+        'FontName','Arial','FontSize',8,'NumColumns',nnz(present));
     sharedLegend.Layout.Tile='south';
     displayLabel = string(provenance.label)+" | AE IOP/HGO (atlasA0) inversion";
     if isfield(provenance,'displayLabel'), displayLabel=string(provenance.displayLabel); end
