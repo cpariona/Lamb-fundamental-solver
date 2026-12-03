@@ -81,7 +81,7 @@ if iscell(result)
     end
     options=namedargs2cell(shared);repetitionEvidence=cell(size(result));
     outsideNotes={strings(0,1);strings(0,1);strings(0,1)};
-    [~,markers]=inverseSeriesStyle(numel(result));
+    colors=inverseSeriesStyle(numel(result));
     tags={'plate_dispersion','plate_regression','plate_residuals'};
     [fig,repetitionEvidence{1}]=plotAePlateFitDiagnostics(result{1},provenance{1},options{:});
     repHandles=gobjects(numel(result),1);hasModel=false;
@@ -107,7 +107,9 @@ if iscell(result)
                     end
                     if k>1,h=copyobj(h,to);end
                     if any(tag==["included_observations","native_regression_observations","native_residual"])
-                        h.Marker=markers{k};h.MarkerSize=4;
+                        h.Color=colors(k,:);
+                        h.MarkerFaceColor=colors(k,:);
+                        h.MarkerSize=4;
                     end
                     if tag=="included_observations",repHandles(k)=h;end
                     if tag=="plate_forward"
@@ -325,12 +327,11 @@ try
     % Flagged extensions remain full arrays in FIG, never a connected curve.
     extensionGlyphs(ax,f/1e3,cp,finite&extensions&displayRows,showExtensions,'excluded_extensions');
     labels=unique(repetition(included),'stable');
-    [~,markers]=inverseSeriesStyle(numel(labels));
+    colors=inverseSeriesStyle(numel(labels));
     observationColor='#142B45';
-    preserveRepetitionShape=numel(labels)>1;
     for k=1:numel(labels)
         rows=included&finite&displayRows&repetition==labels(k);
-        plotRows(ax,f(rows)/1e3,cp(rows),markers{k},observationColor,preserveRepetitionShape, ...
+        plotRows(ax,f(rows)/1e3,cp(rows),colors(k,:), ...
             "Rep. "+labels(k),'included_observations');
     end
     if ~isempty(forward.frequency_Hz)
@@ -376,7 +377,7 @@ try
     extensionGlyphs(ax,etaDisplay,y,visibleRegression&extensions&displayRows,showExtensions,'excluded_regression_extensions');
     for k=1:numel(labels)
         rows=included&visibleRegression&displayRows&repetition==labels(k);
-        plotRows(ax,etaDisplay(rows),y(rows),markers{k},observationColor,preserveRepetitionShape, ...
+        plotRows(ax,etaDisplay(rows),y(rows),colors(k,:), ...
             "Rep. "+labels(k),'native_regression_observations');
     end
     if solvable
@@ -404,7 +405,7 @@ try
     residual=result.regressionResidual_Pa(:);
     for k=1:numel(labels)
         rows=included&isfinite(residual)&displayRows&repetition==labels(k);
-        plotRows(ax,f(rows)/1e3,residual(rows),markers{k},observationColor,preserveRepetitionShape, ...
+        plotRows(ax,f(rows)/1e3,residual(rows),colors(k,:), ...
             "Rep. "+labels(k),'native_residual');
     end
     yline(ax,0,'--','Color','#666666','HandleVisibility','off','LineWidth',.6);
@@ -447,15 +448,9 @@ catch exception
 end
 end
 
-function plotRows(ax,x,y,marker,color,preserveRepetitionShape,label,tag)
-% Every original coordinate remains in its series; density changes glyphs only.
-markerSize=3.5;
-if numel(x)>120
-    markerSize=3;
-    if ~preserveRepetitionShape,marker='.';end
-end
-plot(ax,x,y,'LineStyle','none','Marker',marker,'Color',color,'MarkerSize',markerSize, ...
-    'DisplayName',char(label),'Tag',tag);
+function plotRows(ax,x,y,color,label,tag)
+plot(ax,x,y,'LineStyle','none','Marker','o','Color',color,'MarkerSize',3.5, ...
+    'MarkerFaceColor',color,'MarkerEdgeColor','none','DisplayName',char(label),'Tag',tag);
 end
 
 function extensionGlyphs(ax,x,y,mask,visible,tag)

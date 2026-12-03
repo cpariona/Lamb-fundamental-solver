@@ -10,7 +10,7 @@ lastParams = [];
 lastPhysicalParameters = [];
 inputsAreDirty = false;
 
-colors.A0 = [0.0000 0.4470 0.7410];
+colors.A0 = [0 114 178] / 255;
 colors.S0 = [1.0000 0.0000 0.0000];
 
 fig = uifigure('Name','Fundamental Lamb Wave Phase Velocity Calculator','Position',[80 80 1460 860]);

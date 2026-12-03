@@ -44,8 +44,14 @@ verifyEqual(testCase,model.YData(:),native.Cp_fit_mps(rows(index)));
 verifyEqual(testCase,model.LineStyle,'-.');
 verifyEqual(testCase,model.Color,[32 32 32]/255);
 observations=findall(fig,'Tag','rl_selected');
-verifyEqual(testCase,vertcat(observations.Color),repmat([20 43 69]/255,numel(observations),1));
-verifyEqual(testCase,numel(unique(string({observations.Marker}))),numel(observations));
+expectedColors=[0 114 178; 213 94 0]/255;
+residuals=findall(fig,'Tag','rl_native_residual');
+for series=[flipud(observations),flipud(residuals)]
+    verifyEqual(testCase,vertcat(series.Color),expectedColors);
+    verifyEqual(testCase,vertcat(series.MarkerFaceColor),expectedColors);
+    verifyTrue(testCase,all(string({series.Marker})=="o"));
+    verifyTrue(testCase,all(string({series.MarkerEdgeColor})=="none"));
+end
 zeroLine=findall(findall(fig,'Tag','rl_residuals'),'Type','constantline');
 verifyEqual(testCase,zeroLine.LineStyle,'--');
 verifyEqual(testCase,zeroLine.Color,[102 102 102]/255);

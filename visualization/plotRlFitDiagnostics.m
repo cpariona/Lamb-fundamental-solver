@@ -89,22 +89,22 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    [~, markers] = inverseSeriesStyle(numel(labels));
-    observationColor = '#142B45';
+    colors = inverseSeriesStyle(numel(labels));
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
     for k=1:numel(labels)
         rows = selected & shown & repetition==labels(k);
         if ~any(rows), continue; end
+        color = colors(k,:);
         label = "Rep. "+labels(k);
         if labels(k)=="", label="Selected observations"; end
         handles(k) = plot(dispersion,f(rows)/1e3,observed(rows), ...
-            'LineStyle','none','Marker',markers{k},'MarkerSize',3.5, ...
-            'Color',observationColor,'LineWidth',.5,'Tag','rl_selected');
+            'LineStyle','none','Marker','o','MarkerSize',3.5, ...
+            'Color',color,'MarkerFaceColor',color,'MarkerEdgeColor','none','LineWidth',.5,'Tag','rl_selected');
         legendLabels(k) = label;
         plot(residualAxes,f(rows)/1e3,residual(rows),'LineStyle','none', ...
-            'Marker',markers{k},'MarkerSize',3.5,'Color',observationColor, ...
+            'Marker','o','MarkerSize',3.5,'Color',color,'MarkerFaceColor',color,'MarkerEdgeColor','none', ...
             'LineWidth',.5,'Tag','rl_native_residual');
     end
     % A model line uses only existing native predictions, with NaN gaps intact.
@@ -179,7 +179,7 @@ try
             [~,extreme]=max(side*residual(rows));glyphRow=rows(extreme);
             marker='^';if side<0,marker='v';end
             glyph=plot(residualAxes,f(glyphRow)/1e3,residualLimits((side+3)/2),marker, ...
-                'Color',observationColor,'MarkerFaceColor',observationColor, ...
+                'Color','#142B45','MarkerFaceColor','#142B45', ...
                 'MarkerSize',5,'LineStyle','none','Clipping','off', ...
                 'HandleVisibility','off','Tag','rl_offscale_residual');
             glyph.UserData=struct('originalIndices',rows,'displayedIndices',glyphRow, ...

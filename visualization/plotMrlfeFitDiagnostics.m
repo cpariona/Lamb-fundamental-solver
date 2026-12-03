@@ -72,22 +72,22 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    [~, markers] = inverseSeriesStyle(numel(labels));
-    observationColor = '#142B45';
+    colors = inverseSeriesStyle(numel(labels));
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
     for k=1:numel(labels)
         rows = selected & shown & repetition==labels(k);
         if ~any(rows), continue; end
+        color = colors(k,:);
         label = "Rep. "+labels(k);
         if labels(k)=="", label="Selected observations"; end
         handles(k) = plot(dispersion,f(rows)/1e3,observed(rows),'LineStyle','none', ...
-            'Marker',markers{k},'MarkerSize',3.5,'Color',observationColor, ...
+            'Marker','o','MarkerSize',3.5,'Color',color,'MarkerFaceColor',color,'MarkerEdgeColor','none', ...
             'LineWidth',.5,'Tag','mrlfe_selected');
         legendLabels(k) = label;
         plot(residualAxes,f(rows)/1e3,residual(rows),'LineStyle','none', ...
-            'Marker',markers{k},'MarkerSize',3.5,'Color',observationColor, ...
+            'Marker','o','MarkerSize',3.5,'Color',color,'MarkerFaceColor',color,'MarkerEdgeColor','none', ...
             'LineWidth',.5,'Tag','mrlfe_native_residual');
     end
     % One scalar current thickness: the stored prediction is one function of

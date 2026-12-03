@@ -81,9 +81,9 @@ independently of graphic sampling. Panel titles put the
 panel name first, its primary metric or coefficients second when present, then
 the applicable clipping summary: count, single value or range, and units.
 
-Repetition identity uses distinct marker shapes in a shared navy.
-Dense multi-repetition plots keep these shapes at a smaller size. A dense
-single series uses fine dots at every original coordinate. Interpolated/extrapolated extensions are excluded
+When repetition is the primary category, use palette C and uniform filled circles.
+Keep each repetition color consistent across panels. A single observational
+series uses navy. Markers retain every original coordinate. Interpolated/extrapolated extensions are excluded
 from the robust main view; their full arrays, flags and counts remain in FIG
 data. The complete view uses sparse, unconnected extension glyphs, never a
 continuous experimental extension. One shared legend avoids repeated decoding.
@@ -149,7 +149,7 @@ identical observed Hz in different source grids do not select unrelated rows.
 Missing/excluded bins remain absent.
 No nearest-valid repair, interpolation or experimental extension is performed.
 
-The diagnostic uses navy repetition symbols, simple
+The diagnostic uses filled circular repetition markers in palette C, simple
 `Rep. 1`/`Rep. 2`/`Rep. 3`/`Model` labels and dark neutral dash-dot model and regression lines.
 The brief footer states mathematical support, supplied density and the
 recorded selected-observation current full thickness range, or a reviewed
@@ -207,7 +207,7 @@ the figure's review; numeric reuse never authorizes silent hypothesis changes.
 Optional displayLabel
 uses the Plate title syntax: case/direction/model first, modality/repetitions/
 selection in displaySubtitle.
-Repetitions use distinct navy marker shapes. Numerical predictions use dark neutral dash-dot lines
+Repetitions use palette C and uniform filled circles. Numerical predictions use dark neutral dash-dot lines
 and finite exclusions are red crosses, retaining their original marker size,
 coordinates and row count.
 
