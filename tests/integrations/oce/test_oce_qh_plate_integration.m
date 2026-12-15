@@ -170,6 +170,37 @@ sources(3).acquisition_metadata.strain_percent = 10;
 verifyError(testCase, @() prepareOceQhFitObservations(sources,selection), 'lamb:oceQh:ConditionMismatch');
 end
 
+function testAngularReferenceAndFullCircleAngleGuardPooling(testCase)
+[sources, selection] = fixture();
+selection.observations = selection.observations([5;2;4;1;3], :);
+selection.observations.include(2) = false;
+historical = prepareOceQhFitObservations(sources, selection);
+canonical = sources;
+for row = 1:numel(canonical)
+    canonical(row).scientific_result.acquisition.angular_mapping = struct( ...
+        'pattern', "alternating", 'axis_angles_deg', 0, ...
+        'canonical_to_stored_bmode', 1, 'reverse_lateral', true);
+end
+pooled = prepareOceQhFitObservations(canonical, selection);
+verifyEqual(testCase, pooled.experimental, historical.experimental);
+verifyEqual(testCase, [pooled.lineage.sourceRow], [historical.lineage.sourceRow]);
+verifyEqual(testCase, pooled.physicalFrequency_Hz, historical.physicalFrequency_Hz);
+verifyEqual(testCase, pooled.requestedTargetFrequency_Hz, historical.requestedTargetFrequency_Hz);
+verifyEqual(testCase, pooled.measuredThickness_m, historical.measuredThickness_m);
+
+% Source 2 keeps its scan axis and side in every case, even when excluded.
+cases = {canonical, [1;2], 'Different reference and full-circle angle'; ...
+         canonical, [2;1], 'Different reference and same full-circle angle'; ...
+         sources,   [1;2], 'Same reference and different full-circle angle'};
+for k = 1:size(cases, 1)
+    pool = cases{k, 1};
+    pool(2) = sources(2);
+    pool(2).scientific_result.angular.source_direction_indices = cases{k, 2};
+    verifyError(testCase, @() prepareOceQhFitObservations(pool, selection), ...
+        'lamb:oceIntegration:IncompatibleAngularDirection', cases{k, 3});
+end
+end
+
 function testExactConditionTypesAndAdjacentDoubles(testCase)
 [sources,selection]=fixture();
 value=1.2345678901234567;

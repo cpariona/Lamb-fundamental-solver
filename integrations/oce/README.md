@@ -26,7 +26,7 @@ For k-f, `selection.curve` is explicitly `"raw"` or `"smoothed"`:
 | `experimental.conditionId` | Explicit metadata, never derived from filename |
 | `experimental.directionId` | Scan-axis index plus literal signed `left`/`right` identity |
 | `experimental.integrationMetadata` | Unchanged caller metadata, including loading and repetition |
-| `experimental.source` | Estimator/curve, original masks/status, acquisition/direction/angle identity, processing-run reference, target and passband |
+| `experimental.source` | Estimator/curve, original masks/status, acquisition/direction/angle identity, `angularReference` (`canonical` when `acquisition.angular_mapping` is present, otherwise `storage_frame`), processing-run reference, target and passband |
 | `measuredThickness_m` | Selected current full directional thickness in mm multiplied by `1e-3` |
 
 Metadata requires `conditionId`, positive integer `repetitionId`, nonempty scalar
@@ -138,6 +138,14 @@ explicit condition and the intended experiment/subexperiment/signed physical axi
 order is preserved; no absent repetitions are synthesized. The caller is
 responsible for specifying the physical coordinates that define the condition,
 including condition keys not present in a subexperiment's frequency-only design.
+Before rows are combined, both the QH assembler and `prepareOceInversionObservations`
+call `assertOceDirectionCompatibility`, which requires every pooled direction to match
+exactly on angular reference, scan-axis index, signed side, unsigned axis angle and
+oriented full-circle angle (`lamb:oceIntegration:IncompatibleAngularDirection`, after
+the assembler's existing `lamb:oceQh:MixedGeometry` check). Historical storage-frame results
+are never treated as canonical or converted; homogeneous historical and homogeneous canonical
+pools are unchanged. Matching storage-frame labels leave physical orientation unverified,
+because a historical result does not record its storage pattern.
 Condition selectors must have the stored type: double values compare exactly
 without display-text conversion; text values compare literally (`001` differs
 from `1`). Numeric-looking text is not coerced into a numeric condition.

@@ -1183,6 +1183,15 @@ for j=1:2
 end
 save(file,'observations');
 verifyError(testCase,@()runOceInversionBatch(plan,"Plate"),'lamb:study:MissingOceQuality');
+historical=observations(2).scientific_result;
+observations(2).scientific_result.acquisition.angular_mapping=struct( ...
+    'pattern',"alternating",'axis_angles_deg',0,'canonical_to_stored_bmode',1,'reverse_lateral',true);
+observations(2).scientific_result.angular.source_direction_indices=[2 1];
+save(file,'observations');
+study=resolveOceInversionPaths(c,"Plate");
+verifyError(testCase,@()prepareOceInversionObservations(study), ...
+    'lamb:oceIntegration:IncompatibleAngularDirection');
+observations(2).scientific_result=historical;
 % A distinct destination retains the earlier failure record.
 plan.inversionsRoot=fullfile(root,'with_quality');
 for j=1:2
