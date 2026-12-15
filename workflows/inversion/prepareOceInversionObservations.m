@@ -60,13 +60,18 @@ end
 sourceFiles=string({sources.result_file})';
 
 %% 3. Review the fixed mask on original observed Hz; no interpolation or band optimization.
-frequency=cell(numel(sources),1);speed=frequency;bins=frequency;
-ridge=frequency;interpolated=frequency;extrapolated=frequency;
-sourceIndex=frequency;repetitionId=frequency;directionIndex=zeros(numel(sources),1);
+directionIndex=zeros(numel(sources),1);
 for j=1:numel(sources)
     result=sources(j).scientific_result;identities=result.dispersion.directions;
     d=find([identities.scan_axis_index]==study.scanAxisIndex & string({identities.direction})==study.direction);
     assert(isscalar(d),'The signed direction is missing or ambiguous.');directionIndex(j)=d;
+end
+assertOceDirectionCompatibility(sources,directionIndex);
+frequency=cell(numel(sources),1);speed=frequency;bins=frequency;
+ridge=frequency;interpolated=frequency;extrapolated=frequency;
+sourceIndex=frequency;repetitionId=frequency;
+for j=1:numel(sources)
+    result=sources(j).scientific_result;d=directionIndex(j);
     if study.estimator=="phase_gradient"
         assert(study.excitationMode=="QH",'lamb:study:EstimatorMode','Phase-gradient requires a recorded QH target.');
         gradient=result.dispersion.estimators.phase_gradient;

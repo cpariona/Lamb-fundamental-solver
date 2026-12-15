@@ -26,6 +26,14 @@ experiment/subexperiment/condition and signed direction. It preserves the actual
 selected-bin Hz and separately records physical excitation and requested target
 Hz. Its `assembly.experimental` is not intrinsically a Plate request. Every
 consumer must still satisfy its native family's requirements.
+Both this assembler and `prepareOceInversionObservations` reject a pool whose
+sources differ in angular reference (canonical OCE `acquisition.angular_mapping`
+versus the historical storage frame), signed scan-axis identity, axis angle or
+oriented full-circle angle (`lamb:oceIntegration:IncompatibleAngularDirection`;
+the QH assembler may first raise `lamb:oceQh:MixedGeometry` for a differing signed
+axis). A missing mapping is never read as canonical, and no angle is converted.
+Matching storage-frame labels leave physical orientation unverified, because a
+historical result does not record its storage pattern.
 
 Successful preparation proves neither a valid request for every model nor an
 identifiable inverse problem. Keep OCE observations, order, masks and provenance

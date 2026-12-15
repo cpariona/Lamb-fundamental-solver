@@ -26,6 +26,7 @@ publicOwners = [ ...
     "FitTool_GUI", "app/FitTool_GUI.m"
     "prepareOceFitObservations", "integrations/oce/prepareOceFitObservations.m"
     "prepareOceQhFitObservations", "integrations/oce/prepareOceQhFitObservations.m"
+    "assertOceDirectionCompatibility", "integrations/oce/assertOceDirectionCompatibility.m"
     "fitOceQhPrestressedPlate", "integrations/oce/fitOceQhPrestressedPlate.m"
     "plotAePlateFitDiagnostics", "visualization/plotAePlateFitDiagnostics.m"
     "plotRlFitDiagnostics", "visualization/plotRlFitDiagnostics.m"

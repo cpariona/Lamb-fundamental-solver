@@ -48,6 +48,7 @@ f = nan(n, 1); cp = f; physicalHz = f; requestedHz = f; thickness = f;
 lineage = repmat(struct('sourceRow', [], 'resultFile', "", 'binIndex', [], 'acquisitionMetadata', table(), ...
     'producerProvenance', "", 'prepared', struct()), n, 1);
 sampleId = ""; sampleIdAvailable = false; directionId = ""; axisAngle = NaN;
+matchedRows = zeros(n, 1); directionIndices = zeros(n, 1);
 for row = 1:n
     match = find([recovered.summary_source_row] == reviewed.sourceRow(row));
     if ~isscalar(match)
@@ -136,6 +137,8 @@ for row = 1:n
     cp(row) = prepared.experimental.Cp_mps(bin);
     requestedHz(row) = result.dispersion.target_frequency.requested_hz;
     thickness(row) = prepared.measuredThickness_m;
+    matchedRows(row) = match;
+    directionIndices(row) = directionIndex;
     lineage(row) = struct('sourceRow', reviewed.sourceRow(row), 'resultFile', source.result_file, 'binIndex', bin, ...
         'acquisitionMetadata', metadata, 'producerProvenance', source.provenance, 'prepared', prepared);
 end
@@ -144,6 +147,7 @@ if ispc, paths = lower(paths); end
 if numel(unique(paths)) ~= n
     error('lamb:oceQh:DuplicateAcquisition', 'A source result path must not supply duplicate QH observations.');
 end
+assertOceDirectionCompatibility(recovered(matchedRows), directionIndices);
 experimental = struct('frequency_Hz', f, 'Cp_mps', cp, 'validMask', reviewed.include, ...
     'conditionId', selection.conditionId, 'directionId', directionId);
 assembly = struct('experimental', experimental, 'physicalFrequency_Hz', physicalHz, ...

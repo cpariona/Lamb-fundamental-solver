@@ -205,6 +205,7 @@ function testRawCurveAndSignedIdentityStayExplicit(testCase)
 selection.directionIndex = 4;
 selection.curve = "raw";
 first = prepareOceFitObservations(source, selection, metadata);
+verifyEqual(testCase, first.experimental.source.angularReference, "storage_frame");
 verifyEqual(testCase, first.experimental.source.angularIndex, 2);
 verifyEqual(testCase, first.experimental.source.fullCircleAngle_deg, 90);
 verifyEqual(testCase, first.experimental.directionId, "scan_axis_2:right");
@@ -213,7 +214,12 @@ verifyEqual(testCase, first.experimental.Cp_mps, ...
 verifyEqual(testCase, first.measuredThickness_m, 0.00065, 'AbsTol', 1e-18);
 metadata.repetitionId = 2;
 source.acquisition.run_id = "run_2";
+source.acquisition.angular_mapping = struct('pattern', "alternating", 'axis_angles_deg', [0 90], ...
+    'canonical_to_stored_bmode', [1 2], 'reverse_lateral', [true false]);
+source.angular.source_direction_indices = [2 4 1 3];
 second = prepareOceFitObservations(source, selection, metadata);
+verifyEqual(testCase, second.experimental.source.angularReference, "canonical");
+verifyEqual(testCase, second.experimental.source.fullCircleAngle_deg, first.experimental.source.fullCircleAngle_deg);
 verifyEqual(testCase, second.experimental.integrationMetadata.repetitionId, 2);
 verifyEqual(testCase, second.experimental.source.acquisition.run_id, "run_2");
 verifyEqual(testCase, numel(second.experimental.frequency_Hz), numel(first.experimental.frequency_Hz));
@@ -570,8 +576,9 @@ end
 
 function [sources,sourceMetadata,summary]=studySources()
 [source,~,~]=fixture();
-sources=repmat(struct('scientific_result',source),3,1);
+sources=repmat(struct('scientific_result',source,'result_file',""),3,1);
 for j=1:3
+    sources(j).result_file="fixture/PhaseSpeed_"+j+".mat";
     f=[0;1001;2002;3003;4004];if j==2,f=[0;999;1998;2997;3996];end
     one=source.dispersion.estimators.kf_ridge.directions(1);
     one.phase_speed_curve.raw_phase_speed_m_per_s=[NaN;10;20;30;40];
