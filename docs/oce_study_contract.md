@@ -474,6 +474,18 @@ fills a missing value and legacy native names are rejected. `executionProfile`
 - One reviewed scalar current thickness. OCE directional/median/reference thickness
   policies are not applied; thickness is never fitted. Measured OCE thickness remains
   provenance only, like load, mass and DIC, which are not fitting constraints.
+- `radius_m` is the `R` of the Laplace prestress `sigma = IOP*R/(2*h)`
+  ([aeComputePrestressSigma](../src/+lamb/+models/+acoustoelastic_iop_hgo/+constitutive/aeComputePrestressSigma.m)).
+  The model does not name the surface that `R` refers to; thin-shell membrane theory
+  writes this relation for the middle surface. `review.radiusSource` states which
+  surface the supplied radius describes (anterior, posterior or middle) and how it
+  was obtained. For concentric surfaces of current full thickness `h`,
+  `R_middle = R_anterior - h/2`; the anterior and middle radii change `sigma` by the
+  factor `R_anterior/(R_anterior - h/2)`, about 2.3-3.7% for h = 0.55 mm and anterior
+  radii of 7.8-12 mm. An OCE anterior radius, such as the optional
+  `borders.curvature` diagnostic of `PhaseSpeed.mat`, is never substituted
+  automatically, and its lateral scale needs calibration before quantitative use.
+  The researcher selects, converts and justifies the value.
 - The complete original frequency axis and fixed `validMask` are passed unchanged.
   Explicitly excluded nonpositive/nonfinite rows, including DC, remain in place
   and are not evaluated by the native solver. Selected invalid Hz are rejected
