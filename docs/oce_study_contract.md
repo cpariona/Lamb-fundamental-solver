@@ -484,7 +484,8 @@ fills a missing value and legacy native names are rejected. `executionProfile`
   factor `R_anterior/(R_anterior - h/2)`, about 2.3-3.7% for h = 0.55 mm and anterior
   radii of 7.8-12 mm. An OCE anterior radius, such as the optional
   `borders.curvature` diagnostic of `PhaseSpeed.mat`, is never substituted
-  automatically, and its lateral scale needs calibration before quantitative use.
+  automatically, and its lateral scale needs the OCE lateral calibration E10 before
+  quantitative use.
   The researcher selects, converts and justifies the value.
 - The complete original frequency axis and fixed `validMask` are passed unchanged.
   Explicitly excluded nonpositive/nonfinite rows, including DC, remain in place
