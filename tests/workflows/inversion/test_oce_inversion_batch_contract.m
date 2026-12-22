@@ -347,16 +347,22 @@ verifySubstring(testCase,two.resultFile,"Stretch_1p10000");
 verifyTrue(testCase,contains(two.resultFile,fullfile("Inversions","RayleighLamb")));
 end
 
-function testBatchExternalInversionLayoutAndSingleCompatibility(testCase)
+function testSingleAndBatchShareExternalInversionLayout(testCase)
 parent=tempname;mkdir(parent);cleanup=onCleanup(@()rmdir(parent,'s'));
 container=fullfile(parent,"MyResearchData");mkdir(container);
 experimentsRoot=fullfile(container,"OCE_Experiments");mkdir(experimentsRoot);
 root=fullfile(experimentsRoot,"Experiment_A");mkdir(root);
 caseStudy=baseCase(root,"Stretch_1p00000");
-% Manual single remains inside its original OCE Results tree.
 single=resolveOceInversionPaths(caseStudy,"Plate");
-verifyEqual(testCase,single.resultFile,fullfile(root,"Results", ...
-    "Stretch_1p00000","Inversions","Plate", ...
+verifyEqual(testCase,single.resolvedOutputBase,"inversionsRoot");
+verifyEqual(testCase,single.summaryFile, ...
+    fullfile(root,"Results","Stretch_1p00000","summary.mat"));
+% Changing the experiment must recompute the default output root.
+other=fullfile(parent,"Other","OCE_Experiments","Experiment_B.v2");mkdir(other);
+moved=single;moved.experimentRoot=string(other);
+moved=resolveOceInversionPaths(moved,"Plate");
+verifyEqual(testCase,moved.resultFile,fullfile(parent,"Other", ...
+    "OCE_Inversions","Experiment_B.v2","Stretch_1p00000","Plate", ...
     "Pulse_320.01us_initial_axis1_left","inversion.mat"));
 
 plan=struct('experimentRoot',string(root),'oceRepositoryRoot',"unused", ...
@@ -368,6 +374,8 @@ for family=["RayleighLamb","Plate"]
         "Pulse_320.01us_initial_axis1_left","inversion.mat");
     verifyEqual(testCase,batch.report.resultFile(1),string(expected));
     verifyEqual(testCase,batch.cases{1}.resolvedOutputBase,"inversionsRoot");
+    single=resolveOceInversionPaths(caseStudy,family);
+    verifyEqual(testCase,single.resultFile,string(expected));
     verifyFalse(testCase,isfolder(fullfile(container,"OCE_Inversions")), ...
         'Dry-run must not create inversion directories.');
 end

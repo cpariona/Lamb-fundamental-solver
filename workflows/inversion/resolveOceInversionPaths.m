@@ -1,7 +1,8 @@
 function study = resolveOceInversionPaths(study, family)
 %RESOLVEOCEINVERSIONPATHS Resolve source-relative inputs and rooted outputs.
-% Single-study outputs remain inside experimentRoot. Batch callers may pass
-% inversionsRoot to save outside the experiment while preserving relative paths.
+% Outputs go to study.inversionsRoot when supplied, otherwise to OCE_Inversions
+% beside OCE_Experiments. An experiment outside OCE_Experiments keeps them
+% under its own Results folder.
 family=string(family);
 assert(isscalar(family)&&any(family==["RayleighLamb","mRLFE","Plate","AcoustoelasticIOPHGO"]), ...
     'lamb:study:ModelFamily', ...
@@ -54,8 +55,7 @@ else
     tag=safePart(study.excitationMode+period+"_"+study.conditionId+ ...
         "_axis"+string(study.scanAxisIndex)+"_"+study.direction);
 end
-outputRoot=root;
-study.resolvedOutputBase="experimentRoot";
+outputRoot=defaultOceInversionsRoot(root);
 if isfield(study,'inversionsRoot') && ~isempty(study.inversionsRoot)
     outputRoot=string(study.inversionsRoot);
     assert(isscalar(outputRoot)&&~ismissing(outputRoot)&& ...
@@ -67,13 +67,18 @@ if isfield(study,'inversionsRoot') && ~isempty(study.inversionsRoot)
         ~isempty(regexp(char(normalized),'^[A-Za-z]:/','once'));
     assert(isAbsolute,'lamb:study:InversionsRoot', ...
         'inversionsRoot must be an absolute folder path.');
+end
+if outputRoot==""
+    outputRoot=root;
+    study.resolvedOutputBase="experimentRoot";
+else
     study.resolvedOutputBase="inversionsRoot";
     experimentPath=replace(root,char(92),"/");
     while endsWith(experimentPath,"/") && strlength(experimentPath)>1
         experimentPath=extractBefore(experimentPath,strlength(experimentPath));
     end
-    [~,experimentFolder]=fileparts(char(experimentPath));
-    experimentFolder=safePart(string(experimentFolder));
+    [~,folderName,suffix]=fileparts(char(experimentPath));
+    experimentFolder=safePart([folderName suffix]);
 end
 if ~isfield(study,'outputRelativeFolder')||strlength(string(study.outputRelativeFolder))==0
     if study.resolvedOutputBase=="inversionsRoot"
