@@ -78,8 +78,8 @@ intentionally does not add workflows to the path.
    inspecting the request set `study.reuseOnly=false` in the workspace, then
    run the corresponding fit section (RL and mRLFE section 6; Plate section 5).
 7. Saving MAT and exporting FIG/TIF are independently disabled by default.
-   When enabled, paths are automatically resolved under the experiment root
-   (see next section); absolute paths are not accepted as overrides.
+   When enabled, paths are automatically resolved under `OCE_Inversions`
+   (see next section); absolute per-case paths are not accepted as overrides.
    Optional `study.displayLabel` and `study.displaySubtitle` override
    figure text only when nonempty. Otherwise, the workflow builds a label
    from sample/subexperiment/signed direction and leaves native model-specific
@@ -115,31 +115,9 @@ recorded in inversion provenance when a result is saved.
 Only `study.experimentRoot` and the OCE repository code location are
 machine-specific input anchors. No general filesystem destinations are
 hard-coded in any workflow. Unless overridden, the input summary is
-`Results/<subexperiment>/summary.mat` relative to the experiment root and
-output is:
-
-```text
-Results/<subexperiment>/Inversions/<RayleighLamb|mRLFE|Plate|AcoustoelasticIOPHGO>/<case>/
-    inversion.mat
-    inversion.fig
-    inversion.tif
-```
-
-The case identifier is derived deterministically from the excitation mode,
-Pulse period, reviewed condition ID and signed scan direction. **The bandwidth
-is not part of this identifier**: a distinct fit/band for the same physical
-case must use a new reviewed `study.outputTag` to avoid collisions. A caller or
-agent can supply `study.outputRelativeFolder` to redirect output anywhere
-**inside the same experiment root**. Both custom fields are optional and not
-needed in the MATLAB Editor's user configuration section. For a nonstandard
-summary location use `study.summaryRelativeFile`; absolute summary/output
-overrides and parent-directory traversal are rejected. Generated outputs are
-never overwritten. Updating `study.subexperimentId` recomputes default paths
-instead of keeping destinations from the preceding study.
-
-The layout above is unchanged for **manual single** inversions. The batch
-runner instead uses an external `OCE_Inversions` directory by default,
-next to `OCE_Experiments` under the same user-chosen parent directory:
+`Results/<subexperiment>/summary.mat` relative to the experiment root. Single
+and batch inversions share one output layout, next to `OCE_Experiments` under
+the same user-chosen parent directory:
 
 ```text
 <user-chosen-parent>/OCE_Experiments/<experiment>/Results/...
@@ -150,16 +128,31 @@ next to `OCE_Experiments` under the same user-chosen parent directory:
     AcoustoelasticIOPHGO/<case>/inversion.{mat,fig,tif}
 ```
 
-The batch never relocates or edits OCE `Results` inputs. Set
-`inversions_root` (human Editor workflow) or `plan.inversionsRoot`
-(programmatic API) to an **absolute** `OCE_Inversions` destination if desired.
+The case identifier is derived deterministically from the excitation mode,
+Pulse period, reviewed condition ID and signed scan direction. **The bandwidth
+is not part of this identifier**: a distinct fit/band for the same physical
+case must use a new reviewed `study.outputTag` to avoid collisions. A caller or
+agent can supply `study.outputRelativeFolder` to redirect output anywhere
+**inside the active output root**. Both custom fields are optional and not
+needed in the MATLAB Editor's user configuration section. For a nonstandard
+summary location use `study.summaryRelativeFile`; absolute summary/output
+overrides and parent-directory traversal are rejected. Generated outputs are
+never overwritten. Updating `study.subexperimentId` recomputes default paths
+instead of keeping destinations from the preceding study.
+
+Inversions never relocate or edit OCE `Results` inputs. Set `inversions_root`
+(human Editor workflow), `plan.inversionsRoot` (programmatic batch) or
+`study.inversionsRoot` (single study) to an **absolute** `OCE_Inversions`
+destination if desired.
 This default applies only when `experimentRoot` is directly inside
 `OCE_Experiments`; it uses
 `fullfile(fileparts(fileparts(experimentRoot)),"OCE_Inversions")`.
-For any other directory layout, supply an explicit absolute `inversions_root`
-or `plan.inversionsRoot`. The parent directory can have any name.
-Batch `outputRelativeFolder` overrides are interpreted relative to that
-external root; manual single overrides remain relative to `experimentRoot`.
+For any other directory layout, a batch requires an explicit absolute
+`inversions_root` or `plan.inversionsRoot`; a single study without
+`study.inversionsRoot` writes to
+`<experiment>/Results/<subexperiment>/Inversions/<model>/<case>/`.
+The parent directory can have any name. `outputRelativeFolder` overrides are
+interpreted relative to the active output root.
 All output tags, no-overwrite checks, optional FIG/TIF and failure records
 still apply. No existing inversion outputs are migrated.
 
@@ -385,7 +378,7 @@ protected even when the MAT is reusable: select `plan.exportFigure=false` to
 reuse without exporting, or use a new reviewed output tag for new figures.
 Historic MAT selection fields are normalized only in the returned in-memory
 record; their on-disk bytes and original field names are preserved.
-An archived batch MAT retains source-file hashes relative to
+An archived MAT saved under `OCE_Inversions` retains source-file hashes relative to
 `experimentRoot`, while `studyRecord.selection.outputBase="inversionsRoot"`
 and `outputRelativeFolder` resolve the destination relative to the
 configured external root. `inversion_failure.mat` uses the same output
