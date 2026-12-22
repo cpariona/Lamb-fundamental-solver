@@ -619,19 +619,19 @@ are accepted at a read-only provenance boundary, not rewritten into older MATs.
 The derived `review` must remain separate from editable `study.review` so
 manual MATLAB Editor review sections can be repeated without inconsistent state.
 
-Manual single-study workflows retain their original output layout relative
-to `experimentRoot`:
-`Results/<subexperiment>/Inversions/<RayleighLamb|Plate>/<case>/inversion.{mat,fig,tif}`.
-Batch runs instead default to an external `OCE_Inversions` output root,
+Single-study and batch runs default to an external `OCE_Inversions` output root,
 `fullfile(fileparts(fileparts(experimentRoot)),"OCE_Inversions")`, only when
 `experimentRoot` is directly under `OCE_Experiments`. Both directories are
-siblings under a user-chosen parent of any name. For other input layouts the
-caller must provide an explicit absolute `inversions_root` or
-`plan.inversionsRoot`. The output layout remains:
+siblings under a user-chosen parent of any name. For other input layouts a
+batch must provide an explicit absolute `inversions_root` or
+`plan.inversionsRoot`, while a single study without `study.inversionsRoot`
+writes to `Results/<subexperiment>/Inversions/<RayleighLamb|Plate>/<case>/` under
+`experimentRoot`. The external output layout is:
 `<experiment>/<subexperiment>/<RayleighLamb|Plate>/<case>/inversion.{mat,fig,tif}`.
 The human batch workflow exposes optional `inversions_root`; the programmable
-batch accepts optional `plan.inversionsRoot`. Both point to the absolute
-external output root, not to an individual experiment output directory.
+batch accepts optional `plan.inversionsRoot`, and a single study accepts
+`study.inversionsRoot`. All point to the absolute external output root, not to
+an individual experiment output directory.
 `experimentRoot` continues to anchor OCE source recovery and source hashes.
 `outputRelativeFolder`, `outputTag` and `summaryRelativeFile` remain
 optional: output overrides are root-relative to the active output base, and
@@ -639,11 +639,10 @@ summary overrides are always relative to `experimentRoot`. No absolute
 per-case output override or parent traversal is supported, and existing
 outputs are never replaced. `outputTag` distinguishes independent fit
 reviews with the same physical case identity.
-The batch `studyRecord.selection.outputBase="inversionsRoot"` explicitly
+`studyRecord.selection.outputBase="inversionsRoot"` explicitly
 identifies how to interpret `selection.outputRelativeFolder` without saving
-machine-specific paths. For single-study results, the legacy selection schema
-is unchanged and implicitly refers to `experimentRoot`. The resulting
-`studyRecord` retains fixed observation masks, original row mappings and
+machine-specific paths. A selection without `outputBase` refers to
+`experimentRoot`. The resulting `studyRecord` retains fixed observation masks, original row mappings and
 input hashes relative to `experimentRoot`; the original native OCE payload
 and mechanical review remain alongside it.
 Batch failures with `saveResult=true` create a separate
