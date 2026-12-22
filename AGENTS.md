@@ -1,6 +1,6 @@
 # Lamb-fundamental-solver — agent instructions
 
-Before editing, locate the approved standalone Research-Automation checkout using `paths.research_automation_repo` in `~/.research-automation/machine.toml` (override: `RESEARCH_AUTOMATION_CONFIG`). Verify its Git HEAD and that `standards/`, `docs/`, and `skills/` have no local changes. Read `<checkout>/standards/engineering.md`, use that same revision for shared resources, and record the full SHA in the PR or task report. If the checkout or approved revision is unavailable, stop before editing or running steps that require shared resources.
+Before editing, run `research-auto skills sync --engine both` and follow `standards/adoption.md` in the central Research-Automation checkout it reports as `source`: every skill must be `current`, and `revision` must be the approved one. Without the CLI, locate the checkout through `paths.research_automation_repo` in `~/.research-automation/machine.toml` (override: `RESEARCH_AUTOMATION_CONFIG`) and use the Git check in that file. Read `standards/engineering.md` there, use that same revision for shared resources, and record the full SHA in the PR or task report. If the check fails, or the checkout or approved revision is unavailable, stop before editing or running steps that require shared resources.
 
 For each implementation task, read the main README, `docs/repository/final_architecture.md`, affected domain contracts, and dependency tests once before editing. Establish owners and consumers; preserve existing local changes.
 
