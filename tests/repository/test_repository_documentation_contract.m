@@ -65,7 +65,7 @@ for i = 1:numel(tokens)
     if contains(value, ["*", "<", ">", "|", " -> "]) || startsWith(value, "Results/")
         continue;
     end
-    if startsWith(value, "standards/")
+    if ~isempty(regexp(value, '^standards/.+\.md$', 'once'))
         assertCentralDocument(repoRoot, documentPath, text, value);
         continue;
     end
@@ -110,9 +110,10 @@ if ~isfile(config)
     return;
 end
 token = regexp(fileread(config), ...
-    '^\s*research_automation_repo\s*=\s*["'']([^"'']+)["'']', 'tokens', 'once', 'lineanchors');
-if ~isempty(token) && isfolder(token{1})
-    checkout = string(token{1});
+    '^\s*research_automation_repo\s*=\s*(["''])(.+?)\1', 'tokens', 'once', 'lineanchors');
+if ~isempty(token)
+    checkout = string(token{2});
+    assert(isfolder(checkout), 'Configured Research-Automation checkout does not exist: %s', checkout);
 end
 end
 
