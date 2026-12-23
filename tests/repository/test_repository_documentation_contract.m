@@ -99,7 +99,8 @@ assert(isfile(fullfile(checkout, value)), ...
 end
 
 function checkout = centralCheckout()
-% Machine configuration described in root AGENTS.md. The gate also runs without it.
+% research-auto owns the machine configuration described in root AGENTS.md and
+% reports its resolved paths. The gate also runs without it.
 checkout = "";
 config = string(getenv("RESEARCH_AUTOMATION_CONFIG"));
 if config == ""
@@ -109,11 +110,19 @@ end
 if ~isfile(config)
     return;
 end
-token = regexp(fileread(config), ...
-    '^\s*research_automation_repo\s*=\s*(["''])(.+?)\1', 'tokens', 'once', 'lineanchors');
-if ~isempty(token)
-    checkout = string(token{2});
-    assert(isfolder(checkout), 'Configured Research-Automation checkout does not exist: %s', checkout);
+[status, output] = system('research-auto doctor');
+try
+    report = jsondecode(output);
+catch
+    assert(status ~= 0, 'research-auto doctor returned an unreadable report.');
+    fprintf('research-auto is not available on this machine.\n');
+    return;
+end
+assert(status == 0, 'research-auto rejected the machine configuration: %s', output);
+central = report.paths.research_automation_repo;
+if central.configured
+    checkout = string(central.path);
+    assert(central.exists, 'Configured Research-Automation checkout does not exist: %s', checkout);
 end
 end
 

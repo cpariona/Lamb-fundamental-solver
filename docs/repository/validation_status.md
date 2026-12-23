@@ -24,8 +24,9 @@ selects a catalog group; normal delivery requires the full gate, including
 performance/benchmarks.
 
 The documentation test resolves cited `standards/` files in the central
-Research-Automation checkout of the machine configuration, because they are not
-part of this repository. Without that checkout it prints them as not verified.
+Research-Automation checkout that `research-auto doctor` reports, because they are
+not part of this repository. Without that command or its machine configuration it
+prints them as not verified.
 
 Scientific snapshots and their tolerances belong to their maintained tests,
 including `tests/models/test_lightweight_numerical_regression.m`. The gate has
