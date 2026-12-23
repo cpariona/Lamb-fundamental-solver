@@ -33,7 +33,9 @@ oriented full-circle angle (`lamb:oceIntegration:IncompatibleAngularDirection`;
 the QH assembler may first raise `lamb:oceQh:MixedGeometry` for a differing signed
 axis). A missing mapping is never read as canonical, and no angle is converted.
 Matching storage-frame labels leave physical orientation unverified, because a
-historical result does not record its storage pattern.
+historical result does not record its storage pattern. A pool that mixes OCE
+projected and anterior arc-length speeds, or different arc parameters, is also
+rejected (`lamb:oceIntegration:IncompatibleSpatialCoordinate`).
 
 Successful preparation proves neither a valid request for every model nor an
 identifiable inverse problem. Keep OCE observations, order, masks and provenance

@@ -201,6 +201,30 @@ for k = 1:size(cases, 1)
 end
 end
 
+function testSpatialCoordinateIsKeptAndGuardsPooling(testCase)
+[sources, selection] = fixture();
+projected = prepareOceQhFitObservations(sources, selection);
+verifyFalse(testCase, isfield(projected.lineage(1).prepared.experimental.source, 'spatialCoordinate'));
+arc = sources;
+coordinate = struct('method', "anterior_arc_length", 'lateral_calibration', "not_verified", ...
+    'parameters', struct('method', "anterior_arc_length", 'profile_fit_length_mm', 2, ...
+    'maximum_gap_mm', .5, 'interpolation', "spline"));
+for row = 1:numel(arc)
+    arc(row).scientific_result.dispersion.spatial_coordinate = coordinate;
+end
+pooled = prepareOceQhFitObservations(arc, selection);
+verifyEqual(testCase, pooled.experimental, projected.experimental);
+verifyEqual(testCase, pooled.lineage(1).prepared.experimental.source.spatialCoordinate, coordinate);
+mixed = arc;
+mixed(2) = sources(2);
+verifyError(testCase, @() prepareOceQhFitObservations(mixed, selection), ...
+    'lamb:oceIntegration:IncompatibleSpatialCoordinate');
+mixed = arc;
+mixed(2).scientific_result.dispersion.spatial_coordinate.parameters.profile_fit_length_mm = 3;
+verifyError(testCase, @() prepareOceQhFitObservations(mixed, selection), ...
+    'lamb:oceIntegration:IncompatibleSpatialCoordinate');
+end
+
 function testExactConditionTypesAndAdjacentDoubles(testCase)
 [sources,selection]=fixture();
 value=1.2345678901234567;

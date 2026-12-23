@@ -26,7 +26,7 @@ For k-f, `selection.curve` is explicitly `"raw"` or `"smoothed"`:
 | `experimental.conditionId` | Explicit metadata, never derived from filename |
 | `experimental.directionId` | Scan-axis index plus literal signed `left`/`right` identity |
 | `experimental.integrationMetadata` | Unchanged caller metadata, including loading and repetition |
-| `experimental.source` | Estimator/curve, original masks/status, acquisition/direction/angle identity, `angularReference` (`canonical` when `acquisition.angular_mapping` is present, otherwise `storage_frame`), processing-run reference, target and passband |
+| `experimental.source` | Estimator/curve, original masks/status, acquisition/direction/angle identity, `angularReference` (`canonical` when `acquisition.angular_mapping` is present, otherwise `storage_frame`), processing-run reference, target and passband. `spatialCoordinate` is present only when OCE measured the speeds along the anterior arc length (`dispersion.spatial_coordinate`); its absence means the projected lateral axis |
 | `measuredThickness_m` | Selected current full directional thickness in mm multiplied by `1e-3` |
 
 Metadata requires `conditionId`, positive integer `repetitionId`, nonempty scalar
@@ -146,6 +146,10 @@ the assembler's existing `lamb:oceQh:MixedGeometry` check). Historical storage-f
 are never treated as canonical or converted; homogeneous historical and homogeneous canonical
 pools are unchanged. Matching storage-frame labels leave physical orientation unverified,
 because a historical result does not record its storage pattern.
+The same function rejects a pool that mixes projected and arc-length speeds, or arc-length
+speeds with different parameters (`lamb:oceIntegration:IncompatibleSpatialCoordinate`).
+Arc-length speeds already include the surface geometry: do not multiply them by the OCE
+inclination or curvature factors.
 Condition selectors must have the stored type: double values compare exactly
 without display-text conversion; text values compare literally (`001` differs
 from `1`). Numeric-looking text is not coerced into a numeric condition.
