@@ -65,6 +65,10 @@ for i = 1:numel(tokens)
     if contains(value, ["*", "<", ">", "|", " -> "]) || startsWith(value, "Results/")
         continue;
     end
+    if ~isempty(regexp(value, '^standards/.+\.md$', 'once'))
+        assertCentralDocument(repoRoot, documentPath, text, value);
+        continue;
+    end
     if value == "AGENTS.md"
         resolved = fullfile(repoRoot, value);
     elseif isempty(regexp(value, '^(?:app|docs|examples|integrations|src|studies|tests|visualization|workflows)/.+\.(?:m|md)$', 'once'))
@@ -76,6 +80,49 @@ for i = 1:numel(tokens)
         resolved = fullfile(repoRoot, value);
     end
     assert(isfile(resolved), 'Documented repository file does not exist in %s: %s', documentPath, value);
+end
+end
+
+function assertCentralDocument(repoRoot, documentPath, text, value)
+% standards/ belongs to the Research-Automation checkout, never to this repository.
+assert(contains(text, "Research-Automation"), ...
+    'Central document cited without naming Research-Automation in %s: %s', documentPath, value);
+assert(~isfile(fullfile(repoRoot, value)), ...
+    'Central document duplicated in this repository: %s', value);
+checkout = centralCheckout();
+if checkout == ""
+    fprintf('Not verified, no central checkout on this machine: %s\n', value);
+    return;
+end
+assert(isfile(fullfile(checkout, value)), ...
+    'Central document cited in %s does not exist in Research-Automation: %s', documentPath, value);
+end
+
+function checkout = centralCheckout()
+% research-auto owns the machine configuration described in root AGENTS.md and
+% reports its resolved paths. The gate also runs without it.
+checkout = "";
+config = string(getenv("RESEARCH_AUTOMATION_CONFIG"));
+if config == ""
+    config = fullfile(string(java.lang.System.getProperty("user.home")), ...
+        ".research-automation", "machine.toml");
+end
+if ~isfile(config)
+    return;
+end
+[status, output] = system('research-auto doctor');
+try
+    report = jsondecode(output);
+catch
+    assert(status ~= 0, 'research-auto doctor returned an unreadable report.');
+    fprintf('research-auto is not available on this machine.\n');
+    return;
+end
+assert(status == 0, 'research-auto rejected the machine configuration: %s', output);
+central = report.paths.research_automation_repo;
+if central.configured
+    checkout = string(central.path);
+    assert(central.exists, 'Configured Research-Automation checkout does not exist: %s', checkout);
 end
 end
 

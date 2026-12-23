@@ -23,6 +23,11 @@ time. For affected checks, `run_regression_tests("Groups", "quick_contracts")`
 selects a catalog group; normal delivery requires the full gate, including
 performance/benchmarks.
 
+The documentation test resolves cited `standards/` files in the central
+Research-Automation checkout that `research-auto doctor` reports, because they are
+not part of this repository. Without that command or its machine configuration it
+prints them as not verified.
+
 Scientific snapshots and their tolerances belong to their maintained tests,
 including `tests/models/test_lightweight_numerical_regression.m`. The gate has
 no baseline-update mode. Changes to snapshots, tolerances or performance presets
