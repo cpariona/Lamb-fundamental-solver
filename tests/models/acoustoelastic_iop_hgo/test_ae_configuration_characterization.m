@@ -1,5 +1,8 @@
 function test_ae_configuration_characterization()
 production = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
+assert(production.normalizeRows == false);
+explicitScaling = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions('normalizeRows', true);
+assert(explicitScaling.normalizeRows, 'Explicit row scaling must remain available.');
 assert(production.atlasNumYPoints == 1000);
 assert(production.atlasTopNMinima == 18);
 assert(production.refineLocalMinima == true);

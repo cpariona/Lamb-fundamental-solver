@@ -1,8 +1,9 @@
 function [objectiveValue, details] = aeObjectiveResidual(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState)
 %AEOBJECTIVERESIDUAL Objective for Li 2024 secular equation.
 %
-% The objective is log10 of the smallest singular value of the row-normalized
-% characteristic matrix. Modal signatures and matrix details are built only
+% The objective is log10 of the smallest singular value of the
+% characteristic matrix, row-normalized only when options.normalizeRows is
+% true. Modal signatures and matrix details are built only
 % when explicitly requested by the caller.
 
 if nargin < 10 || isempty(options)
