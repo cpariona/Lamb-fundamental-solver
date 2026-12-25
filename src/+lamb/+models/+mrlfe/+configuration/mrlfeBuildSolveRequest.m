@@ -32,6 +32,7 @@ if any(diff(frequency_Hz) <= 0)
 end
 
 defaults = lamb.models.mrlfe.mrlfeDefaultParameters();
+defaultOptions = lamb.models.mrlfe.mrlfeDefaultOptions();
 request = struct();
 request.branch = branchName;
 request.frequency_Hz = frequency_Hz;
@@ -49,7 +50,7 @@ request.fluid = struct( ...
         "fluidSoundSpeed", defaults.fluidSoundSpeed_mps, 'fluid sound speed'));
 request.numerics = struct('preset', numericalPreset(options));
 request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', terminationPolicy(branchName));
+request.termination = struct('policy', defaultOptions.termination.(branchName));
 request.fallback = struct('policy', "none");
 
 validatePhysicalScalars(request);
@@ -134,14 +135,6 @@ if isempty(idx)
         'Unsupported mRLFE execution profile "%s".', profile);
 end
 preset = presets(idx);
-end
-
-function policy = terminationPolicy(branchName)
-if branchName == "A0Like"
-    policy = "physicalTail";
-else
-    policy = "none";
-end
 end
 
 function validatePhysicalScalars(request)

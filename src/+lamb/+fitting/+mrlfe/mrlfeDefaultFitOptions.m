@@ -1,5 +1,7 @@
 function options = mrlfeDefaultFitOptions(branchName, varargin)
-%MRLFEDEFAULTFITOPTIONS Default model options for mRLFE fitting.
+%MRLFEDEFAULTFITOPTIONS Default Fast options for mRLFE fits, studies and apps.
+%
+% physicalTail is the only A0 policy. A0Policy is accepted for existing callers.
 
 p = inputParser;
 addRequired(p, 'branchName', @(x)ischar(x) || isstring(x));
@@ -19,15 +21,8 @@ options.executionProfile = "Fast";
 options.effectiveExecutionProfile = "Fast";
 options.robustness = "Fast";
 options.mrlfeNumericalPreset = "fast";
-options.mrlfeA0Policy = normalizeA0Policy(p.Results.A0Policy);
+options.mrlfeA0Policy = "physicalTail";
 options.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
 options.mrlfeParams.etaS = p.Results.EtaS;
 options.mrlfeParams.useComplexLambda = false;
-end
-
-function policy = normalizeA0Policy(policyIn)
-policy = string(policyIn);
-if policy ~= "physicalTail"
-    policy = "physicalTail";
-end
 end

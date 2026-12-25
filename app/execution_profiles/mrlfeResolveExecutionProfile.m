@@ -19,19 +19,11 @@ surface = lower(string(p.Results.Surface));
 effectiveProfile = requestedProfile;
 numericalPreset = profileToNumericalPreset(requestedProfile);
 
-switch surface
-    case {"gui", "main", "solver", "api"}
-        options = defaultAppSolveOptions(branchName, p.Results.EtaS, ...
-            normalizeA0Policy(p.Results.A0Policy));
-    case "fit"
-        options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, ...
-            'EtaS', p.Results.EtaS, ...
-            'A0Policy', normalizeA0Policy(p.Results.A0Policy));
-    otherwise
-        error('mrlfeResolveExecutionProfile:UnsupportedSurface', ...
-            'Unsupported mRLFE profile surface: %s.', surface);
+if ~any(surface == ["gui", "main", "solver", "api", "fit"])
+    error('mrlfeResolveExecutionProfile:UnsupportedSurface', ...
+        'Unsupported mRLFE profile surface: %s.', surface);
 end
-
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS);
 options.executionProfile = requestedProfile;
 options.effectiveExecutionProfile = effectiveProfile;
 options.robustness = requestedProfile;
@@ -45,7 +37,7 @@ metadata.internalSolverPreset = effectiveProfile;
 metadata.internalAtlasPreset = numericalPreset;
 metadata.profileOverrideApplied = false;
 metadata.profileOverrideReason = "";
-metadata.routePolicy = normalizeA0Policy(p.Results.A0Policy);
+metadata.routePolicy = options.mrlfeA0Policy;
 metadata.optimizerProfile = "";
 metadata.surface = surface;
 metadata.branchName = branchName;
@@ -53,20 +45,6 @@ metadata.etaS = p.Results.EtaS;
 metadata.supportedExecutionProfiles = guiExecutionProfileValues();
 metadata.profileSupportMode = "direct";
 metadata.surfaceDefaultExecutionProfile = string(p.Results.DefaultProfile);
-end
-
-function options = defaultAppSolveOptions(branchName, etaS, a0Policy)
-options = struct();
-options.modelFamily = "mrlfe";
-options.branchName = branchName;
-options.executionProfile = "Fast";
-options.effectiveExecutionProfile = "Fast";
-options.robustness = "Fast";
-options.mrlfeNumericalPreset = "fast";
-options.mrlfeA0Policy = a0Policy;
-options.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
-options.mrlfeParams.etaS = etaS;
-options.mrlfeParams.useComplexLambda = false;
 end
 
 function preset = profileToNumericalPreset(profile)
@@ -80,12 +58,5 @@ switch string(profile)
     otherwise
         error('mrlfeResolveExecutionProfile:UnsupportedProfile', ...
             'Unsupported execution profile "%s".', string(profile));
-end
-end
-
-function policy = normalizeA0Policy(policyIn)
-policy = string(policyIn);
-if policy ~= "physicalTail"
-    policy = "physicalTail";
 end
 end

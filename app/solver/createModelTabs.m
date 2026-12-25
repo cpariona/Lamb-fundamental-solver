@@ -39,12 +39,6 @@ h.mrlfe.computeRealK = uicheckbox(gM, 'Text', 'mRLFE real-k', 'Value', false, 'V
 h.mrlfe.computeRealK.Layout.Row = 2;
 h.mrlfe.computeRealK.Layout.Column = [1 4];
 
-% Compatibility aliases for older callbacks/tests. These aliases point to the
-% single maintained mRLFE real-k control; etaS selects the elastic limit or the
-% viscoelastic case.
-h.mrlfe.computeElasticRealK = h.mrlfe.computeRealK;
-h.mrlfe.computeViscoRealK = h.mrlfe.computeRealK;
-
 label = uilabel(gM, 'Text', 'Branches', 'FontWeight', 'bold', 'FontSize', 11);
 label.Layout.Row = 3;
 label.Layout.Column = [1 4];
@@ -85,10 +79,6 @@ h.mrlfe.etaS.Layout.Column = [3 4];
 note = uilabel(gM, 'Text', 'etaS = 0 gives the elastic fluid-loaded limit. etaS > 0 adds shear viscosity. A0Like uses the maintained physicalTail termination policy; S0Like uses no additional termination.', 'WordWrap', 'on', 'FontAngle', 'italic', 'FontSize', 9);
 note.Layout.Row = 8;
 note.Layout.Column = [1 4];
-
-h.mrlfe.computeComplexK = struct('Value', false);
-h.mrlfe.etaL = struct('Value', 0);
-h.mrlfe.useComplexLambda = struct('Value', false);
 
 tabAE = uitab(tg, 'Title', 'AE IOP/HGO');
 gAE = uigridlayout(tabAE, [7 4]);
