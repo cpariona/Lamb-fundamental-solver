@@ -57,6 +57,10 @@ for name = ["mu", "thickness", "R", "k1", "IOP"]
     ae = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, struct('freeParams', name));
     assertPenalized(ae.objectiveFunction(-ae.x0));
 end
+ae = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, struct('freeParams', "thickness"));
+assertPenalized(ae.objectiveFunction(realmin / 16));
+assertError(@() lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, ...
+    struct('freeParams', "mu", 'fixedParams', struct('k1', -1))), 'lamb:ae:InvalidParameters');
 
 %% Without the atlas fallback, a missing A0 branch is penalized while the fit runs.
 aeOptions = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitOptions("Fast");

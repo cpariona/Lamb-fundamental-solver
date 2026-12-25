@@ -53,6 +53,8 @@ freeParams = string(fitConfig.freeParams(:));
 
 bounds = lamb.fitting.getFitConfigValue(fitConfig, 'bounds', struct());
 [lowerBounds, upperBounds] = lamb.fitting.buildParameterBounds(bounds, freeParams);
+lamb.models.acoustoelastic_iop_hgo.configuration.aeValidateRequest( ...
+    baseParams, 'Context', "fitting", 'Frequency', frequency(admissible));
 
 solverOptions = lamb.fitting.getFitConfigValue(fitConfig, 'solverOptions', ...
     lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitOptions("Fast"));
