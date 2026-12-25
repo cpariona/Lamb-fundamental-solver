@@ -8,7 +8,7 @@ if nargin < 3
     previousState = struct();
 end
 
-family = findFamily(modelFamily);
+family = guiFindFitModelFamily(modelFamily);
 fitMask = [family.parameters.canFit];
 fitIds = string({family.parameters(fitMask).id});
 if strlength(string(freeParam)) == 0
@@ -49,20 +49,6 @@ state.modelFamily = string(family.id);
 state.familyLabel = string(family.label);
 state.freeParam = freeParam;
 state.parameters = rows;
-end
-
-function family = findFamily(modelFamily)
-registry = guiGetFitModelConfiguration();
-modelFamily = string(modelFamily);
-families = registry.modelFamilies;
-for i = 1:numel(families)
-    if string(families(i).id) == modelFamily
-        family = families(i);
-        return;
-    end
-end
-error('guiBuildFitParameterState:UnknownModelFamily', ...
-    'Unknown fitting model family: %s.', modelFamily);
 end
 
 function row = preservePreviousValues(row, previousState)

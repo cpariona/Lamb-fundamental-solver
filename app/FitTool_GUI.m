@@ -526,28 +526,11 @@ onFitModelChanged();
     end
 
     function family = getSelectedFamily()
-        modelFamily = getSelectedModelFamily();
-        families = fitControls.registry.modelFamilies;
-        for i = 1:numel(families)
-            if string(families(i).id) == modelFamily
-                family = families(i);
-                return;
-            end
-        end
-        error('Selected fitting family is not registered: %s.', modelFamily);
+        family = guiFindFitModelFamily(getSelectedModelFamily());
     end
 
     function params = defaultAEParams()
-        params = struct();
-        params.R = 7.8e-3;
-        params.thickness = 550e-6;
-        params.mu = 64e3;
-        params.k1 = 50e3;
-        params.k2 = 200;
-        params.rho = 1060;
-        params.rhoF = 1000;
-        params.fluidBulkModulus = 2.2e9;
-        params.IOP = 15 * 133.322;
+        params = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
         params.frequency = logspace(log10(300), log10(15e3), 35);
     end
 

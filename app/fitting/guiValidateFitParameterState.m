@@ -6,8 +6,7 @@ if ~isstruct(state) || ~isfield(state, 'modelFamily') || ~isfield(state, 'parame
         'Fit parameter state must contain modelFamily and parameters.');
 end
 
-registry = guiGetFitModelConfiguration();
-family = findFamily(registry, state.modelFamily);
+family = guiFindFitModelFamily(state.modelFamily);
 rows = state.parameters;
 if numel(rows) ~= numel(family.parameters)
     error('guiValidateFitParameterState:ParameterCountMismatch', ...
@@ -62,18 +61,6 @@ for i = 1:numel(rows)
         validateFinite(row.valueDisplay, row.id, 'fixed value');
     end
 end
-end
-
-function family = findFamily(registry, modelFamily)
-modelFamily = string(modelFamily);
-for i = 1:numel(registry.modelFamilies)
-    if string(registry.modelFamilies(i).id) == modelFamily
-        family = registry.modelFamilies(i);
-        return;
-    end
-end
-error('guiValidateFitParameterState:UnknownModelFamily', ...
-    'Unknown fitting model family: %s.', modelFamily);
 end
 
 function validateFinite(value, id, description)

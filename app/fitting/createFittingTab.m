@@ -1,8 +1,7 @@
 function h = createFittingTab(tabs, params0, callbacks)
 %CREATEFITTINGTAB Build experimental fitting controls.
 
-registry = guiGetFitModelConfiguration();
-families = registry.modelFamilies;
+families = guiGetFitModelConfiguration().modelFamilies;
 modelLabels = strings(1, numel(families));
 for i = 1:numel(families)
     modelLabels(i) = string(families(i).label);
@@ -21,7 +20,6 @@ g.RowSpacing = 3;
 g.ColumnSpacing = 8;
 
 h = struct();
-h.registry = registry;
 h.modelLabels = modelLabels;
 h.modelFamilyIds = strings(1, numel(families));
 for i = 1:numel(families)
