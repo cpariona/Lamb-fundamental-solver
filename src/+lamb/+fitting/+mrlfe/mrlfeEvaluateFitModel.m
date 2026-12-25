@@ -89,7 +89,7 @@ end
 names = fieldnames(inputOptions);
 for i = 1:numel(names)
     name = names{i};
-    if startsWith(name, 'mrlfeElasticReferenceResult') || strcmp(name, 'forwardModel')
+    if strcmp(name, 'forwardModel')
         options.(name) = inputOptions.(name);
     end
 end

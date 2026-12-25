@@ -100,7 +100,7 @@ entries = [ ...
     "extended_integration" "tests/fitting/rayleigh_lamb/test_fit_physical_qc_flat_rl.m"
     "extended_integration" "tests/fitting/rayleigh_lamb/test_fit_physical_qc_synthetic_pass.m"
     "extended_integration" "tests/fitting/rayleigh_lamb/test_rl_fit_rejects_prediction_fallback.m"
-    "extended_integration" "tests/fitting/mrlfe/test_mrlfe_etaS_fit_forward_cache.m"
+    "extended_integration" "tests/fitting/mrlfe/test_mrlfe_etaS_fit.m"
     "extended_integration" "tests/fitting/mrlfe/test_mrlfe_fit_fast_options_quality.m"
     "extended_integration" "tests/app/fitting/test_gui_mrlfe_fixed_etaS_fit_contract.m"
     "extended_integration" "tests/app/fitting/test_gui_mrlfe_fit_route_policy_contract.m"

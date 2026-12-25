@@ -74,7 +74,13 @@ if ~isfield(fitOptions, 'useStandardErrorWeights')
     fitOptions.useStandardErrorWeights = false;
 end
 
-[solverOptions, forwardCache] = localAttachForwardCacheIfUseful(solverOptions, baseParams, freeParams, branchName, frequency(admissible));
+% No solver reads an elastic reference, so none is computed. The field keeps the
+% values stored in saved fits, which are reused only when the problem is equal.
+forwardCache = struct('enabled', false, 'kind', "none", ...
+    'reason', "free_parameter_not_etaS_only");
+if isequal(freeParams, "etaS")
+    forwardCache.reason = "not_used_by_solver";
+end
 
 problem = struct();
 problem.modelFamily = "mrlfe";
@@ -122,89 +128,9 @@ CpModel_mps = problem.evaluateModel(params);
 residuals = lamb.fitting.computeDispersionFitResiduals(CpModel_mps, problem.experimental, problem.fitOptions);
 end
 
-function [solverOptions, forwardCache] = localAttachForwardCacheIfUseful(solverOptions, baseParams, freeParams, branchName, frequency_Hz)
-forwardCache = struct();
-forwardCache.enabled = false;
-forwardCache.kind = "none";
-forwardCache.reason = "not_applicable";
-
-if isfield(solverOptions, 'mrlfeDisableForwardCache') && solverOptions.mrlfeDisableForwardCache
-    forwardCache.reason = "disabled_by_option";
-    return;
-end
-
-if ~(isscalar(freeParams) && freeParams(1) == "etaS")
-    forwardCache.reason = "free_parameter_not_etaS_only";
-    return;
-end
-
-if isfield(solverOptions, 'mrlfeElasticReferenceResult') && ~isempty(solverOptions.mrlfeElasticReferenceResult)
-    forwardCache.enabled = true;
-    forwardCache.kind = "provided_elastic_reference";
-    forwardCache.reason = "caller_provided_reference";
-    return;
-end
-
-referenceOptions = solverOptions;
-if ~isfield(referenceOptions, 'mrlfeParams') || isempty(referenceOptions.mrlfeParams)
-    referenceOptions.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
-end
-referenceOptions.mrlfeParams.etaS = 0;
-referenceOptions.mrlfeParams.etaL = 0;
-referenceOptions.mrlfeParams.solveComplexK = false;
-referenceOptions.mrlfeParams.useComplexLambda = false;
-
-% Build the reference with the maintained elastic settings rather than the fast
-% elastic fitting preset. This keeps the cached reference equivalent to the
-% reference that the viscous path would otherwise compute internally.
-referenceOptions.mrlfeUseFitPerformanceDefaults = false;
-
-referenceParams = baseParams;
-referenceParams.etaS = 0;
-
-try
-    [~, rawReference] = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(referenceParams, frequency_Hz, branchName, referenceOptions);
-    if isfield(rawReference, 'elasticReferenceResult') && isstruct(rawReference.elasticReferenceResult)
-        solverOptions.mrlfeElasticReferenceResult = rawReference.elasticReferenceResult;
-        forwardCache.enabled = true;
-        forwardCache.kind = "etaS_elastic_reference";
-        forwardCache.reason = "precomputed_elastic_reference";
-        forwardCache.frequency_Hz = rawReference.frequencySolve_Hz;
-        forwardCache.branchName = branchName;
-        forwardCache.referenceParams = referenceParams;
-        forwardCache.referenceOptions = localSummarizeReferenceOptions(referenceOptions);
-    else
-        forwardCache.reason = "reference_missing_mRLFEElasticRealK";
-    end
-catch exception
-    forwardCache.enabled = false;
-    forwardCache.kind = "none";
-    forwardCache.reason = "reference_precompute_failed";
-    forwardCache.errorIdentifier = string(exception.identifier);
-    forwardCache.errorMessage = string(exception.message);
-end
-end
-
-function summary = localSummarizeReferenceOptions(options)
-summary = struct();
-summary.mrlfeUseFitPerformanceDefaults = getOption(options, 'mrlfeUseFitPerformanceDefaults', []);
-summary.mrlfeUseInternalTrackingGrid = getOption(options, 'mrlfeUseInternalTrackingGrid', []);
-summary.mrlfeInternalTrackingMinPoints = getOption(options, 'mrlfeInternalTrackingMinPoints', []);
-summary.mrlfeInternalTrackingPointFactor = getOption(options, 'mrlfeInternalTrackingPointFactor', []);
-summary.trackerCpScanPoints = getOption(options, 'trackerCpScanPoints', []);
-end
-
 function etaS = localEtaSFromOptions(options)
 etaS = 0;
 if isstruct(options) && isfield(options, 'mrlfeParams') && isfield(options.mrlfeParams, 'etaS')
     etaS = options.mrlfeParams.etaS;
-end
-end
-
-function value = getOption(options, fieldName, defaultValue)
-if isstruct(options) && isfield(options, fieldName) && ~isempty(options.(fieldName))
-    value = options.(fieldName);
-else
-    value = defaultValue;
 end
 end

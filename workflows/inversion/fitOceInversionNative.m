@@ -32,7 +32,7 @@ if ~isempty(existing)&&~isempty(existingAssembly)
     same=isequal(recordedFiles,string(sourceFiles(:)));
     if family~="Plate"
         % Exact native request, including the unchanged observations and fixed mask.
-        % The builders validate without optimizing (mRLFE may precompute its own cache).
+        % The builders validate without optimizing.
         if family=="RayleighLamb"
             nativeProblem=lamb.fitting.rayleigh_lamb.rlBuildFitProblem(experimental,physics);
             modelFamily="rayleigh_lamb";
