@@ -7,7 +7,7 @@ function options = aeDefaultOptions(varargin)
 
 options = struct();
 options.M54_variant = "corrected";
-options.normalizeRows = true;
+options.normalizeRows = false; % The atlas policy is qualified on the raw matrix.
 
 options.atlasBranchPolicy = "atlasA0";
 options.invalidateAtlasFallbackOutput = true;

@@ -121,7 +121,6 @@ aeParams.IOP = 15 * 133.322;
 
 aeOptions = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
 aeOptions.M54_variant = "corrected";
-aeOptions.normalizeRows = false;
 aeOptions.atlasNumYPoints = 300;
 aeOptions.atlasTopNMinima = 12;
 aeOptions.atlasBranchPolicy = "atlasA0";
