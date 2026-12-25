@@ -40,6 +40,43 @@ assert(isfinite(partialObjective) && partialObjective > 1e100, ...
 assert(abs(fullObjective - 0.03) < 1e-12, ...
     'Complete model coverage must retain the ordinary SSE objective.');
 
+%% A code error is not an inadmissible parameter and must stop the fit.
+problem.residualFunction = @(x) functionThatDoesNotExist(x);
+assertError(@() lamb.fitting.evaluateBoundedObjective(1, problem), ...
+    'MATLAB:UndefinedFunction');
+
+%% Every model penalizes values outside its physical domain.
+domain = struct('frequency_Hz', [1000; 2000], 'Cp_mps', [2; 3], 'validMask', true(2,1));
+for name = ["mu", "thickness", "rho"]
+    rl = lamb.fitting.rayleigh_lamb.rlBuildFitProblem(domain, struct('freeParams', name));
+    mrlfe = lamb.fitting.mrlfe.mrlfeBuildFitProblem(domain, struct('freeParams', name));
+    assertPenalized(rl.objectiveFunction(-rl.x0));
+    assertPenalized(mrlfe.objectiveFunction(-mrlfe.x0));
+end
+for name = ["mu", "thickness", "R", "k1", "IOP"]
+    ae = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, struct('freeParams', name));
+    assertPenalized(ae.objectiveFunction(-ae.x0));
+end
+ae = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, struct('freeParams', "thickness"));
+assertPenalized(ae.objectiveFunction(realmin / 16));
+assertError(@() lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, ...
+    struct('freeParams', "mu", 'fixedParams', struct('k1', -1))), 'lamb:ae:InvalidParameters');
+
+%% Without the atlas fallback, a missing A0 branch is penalized while the fit runs.
+aeOptions = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitOptions("Fast");
+aeOptions.atlasFallbackToUnfilteredSelection = false;
+aeOptions.atlasMaxStartY = 0;
+ae = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(domain, ...
+    struct('freeParams', "mu", 'solverOptions', aeOptions));
+assertPenalized(ae.objectiveFunction(ae.x0));
+assertError(@() ae.evaluateModel(ae.baseParams), 'lamb:ae:NoAdmissibleA0Branch');
+
+%% A perturbation without an admissible solution leaves its sensitivity unavailable.
+[S, sensitivityInfo] = lamb.fitting.estimateLocalSensitivity(@localInadmissibleModel, ...
+    struct('a', 1), "a", struct('frequency_Hz', [1; 2; 3], 'Cp_mps', [1; 2; 3], ...
+    'validMask', true(3,1)));
+assert(all(isnan(S)) && ~sensitivityInfo.parameterCoverageAccepted);
+
 %% Local sensitivity must not shrink its mask when a perturbation loses coverage.
 sensitivityExperimental = struct('frequency_Hz', [1; 2; 3], ...
     'Cp_mps', [1; 2; 3], 'validMask', true(3,1));
@@ -96,6 +133,18 @@ CpModel = params.a .* [1; 2; 3];
 if params.a < 1
     CpModel(2) = NaN;
 end
+end
+
+function CpModel = localInadmissibleModel(params)
+if params.a < 1
+    error('lamb:ae:NoAdmissibleA0Branch', 'No branch.');
+end
+CpModel = params.a .* [1; 2; 3];
+end
+
+function assertPenalized(value)
+assert(isfinite(value) && value > 1e100, ...
+    'Parameters without an admissible solution must receive the objective penalty.');
 end
 
 function assertError(fcn, expectedIdentifier)

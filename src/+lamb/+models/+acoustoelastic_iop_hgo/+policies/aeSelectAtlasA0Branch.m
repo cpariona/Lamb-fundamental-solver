@@ -20,7 +20,8 @@ if ~any(selectionMask)
         selectionMask = true(height(branchTable), 1);
         fallbackUsed = true;
     else
-        error('No atlas branch satisfies the hard A0-like start filters, including the internal initialization anchor when enabled.');
+        error('lamb:ae:NoAdmissibleA0Branch', ...
+            'No atlas branch satisfies the hard A0-like start filters, including the internal initialization anchor when enabled.');
     end
 end
 
