@@ -9,11 +9,11 @@ for i = 1:numel(requiredFields)
 end
 
 if params.rho <= 0
-    error('rho must be positive.');
+    error('lamb:rl:InvalidMaterial', 'rho must be positive.');
 end
 
 if params.thickness <= 0
-    error('thickness must be positive.');
+    error('lamb:rl:InvalidGeometry', 'thickness must be positive.');
 end
 
 if params.fmin <= 0 || params.fmax <= 0
@@ -52,7 +52,7 @@ switch modelType
         end
 
         if params.mu <= 0
-            error('mu must be positive.');
+            error('lamb:rl:InvalidMaterial', 'mu must be positive.');
         end
         if ~isnumeric(params.nu) || ~isscalar(params.nu) || ~isfinite(params.nu) || params.nu < 0.49 || params.nu >= 0.5
             error('lamb:rl:UnsupportedPoissonRatio', 'Production Rayleigh-Lamb requires 0.49 <= nu < 0.5; supplied nu is not supported.');
@@ -67,10 +67,10 @@ switch modelType
         end
 
         if params.lambda < 0
-            error('lambda must be non-negative.');
+            error('lamb:rl:InvalidMaterial', 'lambda must be non-negative.');
         end
         if params.mu <= 0
-            error('mu must be positive.');
+            error('lamb:rl:InvalidMaterial', 'mu must be positive.');
         end
 
     otherwise

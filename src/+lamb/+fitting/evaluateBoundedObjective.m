@@ -1,8 +1,8 @@
 function value = evaluateBoundedObjective(x, problem)
 %EVALUATEBOUNDEDOBJECTIVE Evaluate a fit objective with bound penalties.
 %
-% Parameters outside the bounds, or whose model curve does not cover every
-% selected observation, receive a penalty. Any other error stops the fit.
+% Parameters outside the bounds or without an admissible model solution
+% receive a penalty. Any other error stops the fit.
 
 if any(x(:) < problem.lowerBounds(:)) || any(x(:) > problem.upperBounds(:))
     lowerViolation = max(problem.lowerBounds(:) - x(:), 0);
@@ -18,7 +18,7 @@ try
         value = realmax('double') / 1e6;
     end
 catch ME
-    if ~strcmp(ME.identifier, 'lamb:fitting:IncompleteModelCoverage')
+    if ~lamb.fitting.isInadmissibleParameterError(ME)
         rethrow(ME);
     end
     value = realmax('double') / 1e6;

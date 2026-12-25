@@ -70,7 +70,7 @@ for j = 1:numel(freeParams)
         CpPlus = evaluateFcn(paramsPlus);
         CpMinus = evaluateFcn(paramsMinus);
     catch ME
-        if any(strcmp(ME.identifier, {'lamb:rl:UnsupportedPoissonRatio', 'mrlfe:UnsupportedPoissonRatio'}))
+        if lamb.fitting.isInadmissibleParameterError(ME)
             parameterCoverageAccepted(j) = false;
             coverageFailureReason(j) = "perturbation outside model support: " + string(ME.message);
             continue;

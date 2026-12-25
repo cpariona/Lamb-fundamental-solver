@@ -3,6 +3,10 @@ function [objectiveMap, yGrid, cGrid, cShear] = aeBuildAtlas(params, options)
 
 frequency = params.frequency(:).';
 cShear = sqrt(params.alpha / params.rho);
+if ~all(isfinite([params.alpha, params.beta, params.gamma, cShear]))
+    error('lamb:ae:NonfiniteMaterialState', ...
+        'The material parameters do not give finite elastic coefficients and shear speed.');
+end
 yGrid = logspace(log10(options.atlasYMin), log10(options.atlasYMax), options.atlasNumYPoints);
 cGrid = yGrid(:) * cShear;
 
