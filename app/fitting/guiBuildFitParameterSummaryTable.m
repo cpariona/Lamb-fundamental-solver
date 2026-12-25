@@ -1,8 +1,7 @@
 function parameterSummaryTable = guiBuildFitParameterSummaryTable(fitResult, request)
 %GUIBUILDFITPARAMETERSUMMARYTABLE Build per-parameter fit summary rows.
 
-registry = guiGetFitModelConfiguration();
-family = localFindFamily(registry, fitResult.modelFamily);
+family = guiFindFitModelFamily(fitResult.modelFamily);
 n = numel(family.parameters);
 
 Parameter = strings(n, 1);
@@ -52,16 +51,4 @@ end
 
 parameterSummaryTable = table(Parameter, Role, Value, Unit, Initial, Lower, Upper, ...
     StandardError, ConfidenceLower, ConfidenceUpper);
-end
-
-function family = localFindFamily(registry, modelFamily)
-modelFamily = string(modelFamily);
-for i = 1:numel(registry.modelFamilies)
-    if string(registry.modelFamilies(i).id) == modelFamily
-        family = registry.modelFamilies(i);
-        return;
-    end
-end
-error('guiBuildFitParameterSummaryTable:UnknownModelFamily', ...
-    'Unknown fitting model family: %s.', modelFamily);
 end
