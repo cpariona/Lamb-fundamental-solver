@@ -53,8 +53,7 @@ end
 summary.conditionNumber = cond(Sscaled.' * Sscaled);
 summary.correlationMatrix = localColumnCorrelation(Sfinite);
 summary.maxAbsOffDiagonalCorrelation = localMaxAbsOffDiagonal(summary.correlationMatrix);
-if nargin >= 4 && summary.rank == summary.numParameters && ...
-        summary.numValidRows > summary.numParameters
+if nargin >= 4 && summary.numValidRows > summary.numParameters
     summary.relativeStandardError = localRelativeStandardError(Sfinite, parameterValues, ...
         residualInfo.weights(finiteRows), residualInfo.weightedResiduals(finiteRows));
     summary.highUncertaintyParams = freeParams( ...
@@ -95,6 +94,10 @@ end
 
 function value = localRelativeStandardError(S, parameterValues, weights, weightedResiduals)
 [scaled, columnNorm] = localUnitColumns(S .* weights);
+if rank(scaled) < size(S, 2)
+    value = NaN(size(S, 2), 1);
+    return;
+end
 [~, R] = qr(scaled, 0);
 variance = sum(weightedResiduals.^2) / (size(S, 1) - size(S, 2));
 standardError = sqrt(variance * sum(inv(R).^2, 2)) ./ columnNorm(:);

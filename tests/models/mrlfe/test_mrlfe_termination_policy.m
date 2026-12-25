@@ -45,6 +45,18 @@ for result = [adaptiveOnly, both]
         'The rejected index must refer to the requested frequencies.');
     assert(termination.firstRejectedFrequency_Hz > result.frequency_Hz(lastValid));
 end
+
+% A gap just before the physical-tail cut moves the first rejected request.
+configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(request);
+problem = lamb.models.mrlfe.core.mrlfeBuildProblem(configuration);
+branch = both.debug.solverResult.branchSolve;
+gap = branch.physicalCorridor.FirstCutIndex + (-6:-1);
+branch.Cp(gap) = NaN;
+branch.validCp(gap) = false;
+raw = lamb.models.mrlfe.results.mrlfeBuildInternalBranchResult(problem, configuration, branch, "test", "test");
+gapped = lamb.models.mrlfe.results.mrlfeBuildResult(configuration, raw, 0);
+assert(gapped.termination.firstRejectedIndex == find(gapped.validMask, 1, 'last') + 1);
+assert(gapped.termination.firstRejectedIndex < both.termination.firstRejectedIndex);
 end
 
 function request = localRequest(branch, etaS, terminationPolicy)

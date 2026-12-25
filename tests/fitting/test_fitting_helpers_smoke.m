@@ -104,6 +104,18 @@ insensitive = lamb.fitting.assessFitIdentifiability(1e-3 * S(:, 1), "c", 1, info
 assert(insensitive.classification == "insensitive" && insensitive.highUncertaintyParams == "c");
 assert(contains(insensitive.message, "provisional indicator"));
 
+% Weights enter the standard error, which is withheld when they leave the
+% parameters numerically unresolved.
+weights = [1; 2; 0.5; 4];
+weighted = lamb.fitting.assessFitIdentifiability(S, ["a", "b"], theta, ...
+    struct('weights', weights, 'weightedResiduals', residual));
+covariance = sum(residual.^2) / 2 * inv(S.' * diag(weights.^2) * S);
+assertNumericClose(weighted.relativeStandardError, sqrt(diag(covariance)) ./ theta, 1e-12, ...
+    'Unexpected weighted relative standard error.');
+unresolved = lamb.fitting.assessFitIdentifiability(S, ["a", "b"], theta, ...
+    struct('weights', [1; 1e-20; 1e-20; 1e-20], 'weightedResiduals', residual));
+assert(all(isnan(unresolved.relativeStandardError)) && isempty(unresolved.highUncertaintyParams));
+
 % Without spare observations there is no residual variance to report.
 exact = lamb.fitting.assessFitIdentifiability(S(1:2, :), ["a", "b"], theta, ...
     struct('weights', ones(2, 1), 'weightedResiduals', residual(1:2)));

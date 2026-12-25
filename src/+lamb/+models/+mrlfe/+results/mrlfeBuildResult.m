@@ -58,11 +58,16 @@ termination.firstRejectedFrequency_Hz = NaN;
 termination.cuts = struct('policy', {}, 'reason', {}, ...
     'firstRejectedIndex', {}, 'firstRejectedFrequency_Hz', {});
 
-for name = ["physicalCorridor", "adaptiveCut"]
-    if isfield(rawResult.branchSolve, name) && ...
-            isfinite(rawResult.branchSolve.(name).FirstCutIndex)
-        termination.cuts(end+1, 1) = describeCut(rawResult.branchSolve.(name), rawResult);
-    end
+branch = rawResult.branchSolve;
+if isfield(branch, 'physicalCorridor') && isfinite(branch.physicalCorridor.FirstCutIndex)
+    % This cut may follow points that the tracker had already rejected.
+    lastKept = find(isfinite(branch.Cp(1:branch.physicalCorridor.FirstCutIndex - 1)), 1, 'last');
+    termination.cuts(end+1, 1) = describeCut(branch.physicalCorridor, lastKept, rawResult);
+end
+if isfield(branch, 'adaptiveCut') && isfinite(branch.adaptiveCut.FirstCutIndex)
+    % The tracker cuts at the first rejection after an accepted point.
+    lastKept = branch.adaptiveCut.FirstCutIndex - 1;
+    termination.cuts(end+1, 1) = describeCut(branch.adaptiveCut, lastKept, rawResult);
 end
 if isempty(termination.cuts)
     return;
@@ -75,14 +80,11 @@ termination.firstRejectedIndex = termination.cuts(1).firstRejectedIndex;
 termination.firstRejectedFrequency_Hz = termination.cuts(1).firstRejectedFrequency_Hz;
 end
 
-function entry = describeCut(cut, rawResult)
+function entry = describeCut(cut, lastKept, rawResult)
 % The frequency is the solver point where the cut starts. The index refers to
 % the requested grid: its first point above the last solver point that is kept.
-requestedIndex = 1;
-if cut.FirstCutIndex > 1
-    lastKept_Hz = rawResult.frequencySolve_Hz(cut.FirstCutIndex - 1);
-    requestedIndex = find(rawResult.frequency_Hz > lastKept_Hz, 1, 'first');
-end
+requestedIndex = find(rawResult.frequency_Hz > ...
+    rawResult.frequencySolve_Hz(lastKept), 1, 'first');
 if isempty(requestedIndex)
     requestedIndex = NaN;
 end
