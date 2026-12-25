@@ -7,6 +7,12 @@ function qc = assessFitPhysicalQuality(fitResult)
 % not captured by RMSE alone, such as nearly-flat experimental data, physical
 % model not improving over a constant-speed baseline, low model dispersion,
 % boundary hits, and low local sensitivity.
+%
+% SensitivityScore is the smallest relative sensitivity of the free parameters:
+% |x_j| * rms(dCp/dx_j) / mean(|Cp|). A value of 1e-3 means that a 1% change of
+% that parameter changes Cp by about 0.001%. It has no units. A parameter fitted
+% at zero has no relative sensitivity; if there is no other parameter, the score
+% is NaN and gives no warning.
 
 experimental = struct();
 experimental.frequency_Hz = fitResult.frequency_Hz(:);
@@ -37,7 +43,7 @@ reasons = strings(0, 1);
 flatExpThreshold = 0.015;
 weakModelDispersionThreshold = 0.015;
 constantCompetitiveThreshold = 0.10;
-lowSensitivityThreshold = 1e-3;
+lowSensitivityThreshold = 1e-3; % provisional
 
 if expRangeRatio < flatExpThreshold
     reasons(end+1, 1) = "near-flat experimental curve"; %#ok<AGROW>
@@ -133,16 +139,14 @@ if ~isfield(fitResult, 'sensitivityMatrix') || isempty(fitResult.sensitivityMatr
     return;
 end
 S = fitResult.sensitivityMatrix;
-S = S(isfinite(S));
-if isempty(S)
-    return;
-end
 Cp = fitResult.Cp_fit_mps(:);
 Cp = Cp(isfinite(Cp));
 if isempty(Cp)
     return;
 end
 cpScale = max(mean(abs(Cp)), eps);
-paramScale = max(abs(fitResult.xBest(:)), 1);
-score = norm(S(:) .* mean(paramScale), 2) / cpScale;
+x = abs(fitResult.xBest(:)).';
+x(x == 0) = NaN;
+relativeSensitivity = x .* sqrt(mean(S.^2, 1, 'omitnan')) / cpScale;
+score = min(relativeSensitivity, [], 'omitnan');
 end
