@@ -16,8 +16,35 @@ assert(~isfield(s0PhysicalTail.debug.solverResult.branchSolve, 'physicalCorridor
     'S0 must not apply A0 physical-tail policy.');
 assert(none.termination.policy == "none", 'Termination metadata should preserve requested none policy.');
 assert(none.fallback.applied == false, 'Termination policy must not apply fallback.');
+assert(~physicalTail.termination.applied && isempty(physicalTail.termination.cuts), ...
+    'A complete curve must not report a cut.');
+assertReportedCuts();
 
 fprintf('mRLFE termination policy test passed.\n');
+end
+
+function assertReportedCuts()
+% The tracker cut alone, and a physical-tail cut that precedes a tracker cut.
+request = localRequest("A0Like", 0.3, "physicalTail");
+request.frequency_Hz = linspace(300, 3000, 25).';
+request.material.mu_Pa = 8e3;
+request.geometry.thickness_m = 2e-3;
+adaptiveOnly = lamb.models.mrlfe.mrlfeSolve(request);
+request.material.mu_Pa = 3e3;
+request.material.etaS_Pas = 0.02;
+both = lamb.models.mrlfe.mrlfeSolve(request);
+
+assert(isequal([adaptiveOnly.termination.cuts.policy], "adaptiveContinuationCut"));
+assert(isequal([both.termination.cuts.policy], ...
+    ["guideRatioConditionalTailCut", "adaptiveContinuationCut"]));
+for result = [adaptiveOnly, both]
+    termination = result.termination;
+    lastValid = find(result.validMask, 1, 'last');
+    assert(termination.applied && termination.reason == termination.cuts(1).reason);
+    assert(termination.firstRejectedIndex == lastValid + 1, ...
+        'The rejected index must refer to the requested frequencies.');
+    assert(termination.firstRejectedFrequency_Hz > result.frequency_Hz(lastValid));
+end
 end
 
 function request = localRequest(branch, etaS, terminationPolicy)

@@ -10,7 +10,9 @@ function result = mrlfeSolve(request)
 %
 %   RESULT exposes branch, frequency_Hz, phaseVelocity_mps,
 %   wavenumber_radpm, validMask, quality, termination, fallback, execution,
-%   diagnostics, and requested/effective configuration. Invalid phase speed
+%   diagnostics, and requested/effective configuration. termination reports
+%   the first cut along frequency and lists every cut in termination.cuts;
+%   firstRejectedIndex refers to the requested frequencies. Invalid phase speed
 %   is NaN. The maintained route selects A0Like/S0Like through adaptive
 %   tracking and does not substitute a fallback curve.
 

@@ -47,57 +47,46 @@ summary = struct( ...
 end
 
 function termination = buildTermination(configuration, rawResult)
+% The first cut along frequency defines the reported termination; cuts keeps
+% every cut that rejected solver points, in that order.
 termination = struct();
 termination.applied = false;
 termination.policy = configuration.terminationPolicy;
 termination.reason = "none";
 termination.firstRejectedIndex = NaN;
 termination.firstRejectedFrequency_Hz = NaN;
+termination.cuts = struct('policy', {}, 'reason', {}, ...
+    'firstRejectedIndex', {}, 'firstRejectedFrequency_Hz', {});
 
-if ~isfield(rawResult, 'branch') || ~isstruct(rawResult.branch)
+for name = ["physicalCorridor", "adaptiveCut"]
+    if isfield(rawResult.branchSolve, name) && ...
+            isfinite(rawResult.branchSolve.(name).FirstCutIndex)
+        termination.cuts(end+1, 1) = describeCut(rawResult.branchSolve.(name), rawResult);
+    end
+end
+if isempty(termination.cuts)
     return;
 end
-branch = rawResult.branch;
-if isfield(branch, 'physicalCorridor')
-    cut = branch.physicalCorridor;
-    termination = applyCut(termination, cut, 'FirstCutIndex', 'FirstCutFrequency', 'CutReason');
-elseif isfield(branch, 'adaptiveCut')
-    cut = branch.adaptiveCut;
-    termination = applyCut(termination, cut, 'FirstCutIndex', 'FirstCutFrequency', 'CutReason');
-elseif isfield(branch, 'delayedViscoModalCut')
-    cut = branch.delayedViscoModalCut;
-    termination = applyCut(termination, cut, 'FirstCutIndex', 'FirstCutFrequency', 'CutReason');
-elseif isfield(branch, 'firstMissingModalMinimumIndex') && isfinite(branch.firstMissingModalMinimumIndex)
-    termination.applied = true;
-    termination.reason = getStringField(branch, 'modalCutReason', "missing_modal_minimum");
-    termination.firstRejectedIndex = branch.firstMissingModalMinimumIndex;
-    termination.firstRejectedFrequency_Hz = getNumericField(branch, 'firstMissingModalMinimumFrequency', NaN);
-end
+[~, order] = sort([termination.cuts.firstRejectedFrequency_Hz]);
+termination.cuts = termination.cuts(order);
+termination.applied = true;
+termination.reason = termination.cuts(1).reason;
+termination.firstRejectedIndex = termination.cuts(1).firstRejectedIndex;
+termination.firstRejectedFrequency_Hz = termination.cuts(1).firstRejectedFrequency_Hz;
 end
 
-function termination = applyCut(termination, cut, indexField, frequencyField, reasonField)
-idx = getNumericField(cut, indexField, NaN);
-freq = getNumericField(cut, frequencyField, NaN);
-if isfinite(idx) || isfinite(freq)
-    termination.applied = true;
-    termination.firstRejectedIndex = idx;
-    termination.firstRejectedFrequency_Hz = freq;
-    termination.reason = getStringField(cut, reasonField, "cut_applied");
+function entry = describeCut(cut, rawResult)
+% The frequency is the solver point where the cut starts. The index refers to
+% the requested grid: its first point above the last solver point that is kept.
+requestedIndex = 1;
+if cut.FirstCutIndex > 1
+    lastKept_Hz = rawResult.frequencySolve_Hz(cut.FirstCutIndex - 1);
+    requestedIndex = find(rawResult.frequency_Hz > lastKept_Hz, 1, 'first');
 end
+if isempty(requestedIndex)
+    requestedIndex = NaN;
 end
-
-function value = getNumericField(s, fieldName, defaultValue)
-if isstruct(s) && isfield(s, fieldName) && ~isempty(s.(fieldName))
-    value = s.(fieldName);
-else
-    value = defaultValue;
-end
-end
-
-function value = getStringField(s, fieldName, defaultValue)
-if isstruct(s) && isfield(s, fieldName) && ~isempty(s.(fieldName))
-    value = string(s.(fieldName));
-else
-    value = defaultValue;
-end
+entry = struct('policy', string(cut.PolicyName), 'reason', string(cut.CutReason), ...
+    'firstRejectedIndex', requestedIndex, ...
+    'firstRejectedFrequency_Hz', cut.FirstCutFrequency);
 end
