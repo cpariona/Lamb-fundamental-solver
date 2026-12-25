@@ -129,9 +129,15 @@ experimental fixed mask -> family adapter -> canonical public model
 
 The shared nonlinear fit reporting reuses its final Cp prediction for the base
 coverage check in local sensitivity. The same complete-coverage validator and
-fixed objective mask apply; central-difference perturbations and identifiability
-are unchanged. Standalone sensitivity calls still evaluate the base prediction
-when it is not supplied. This is caller-scoped reuse, with no persistent cache.
+fixed objective mask apply. Standalone sensitivity calls still evaluate the base
+prediction when it is not supplied. This is caller-scoped reuse, with no
+persistent cache.
+
+A family adapter sets its derivative step in `problem.sensitivityOptions`; AE uses
+a relative step of 1e-2 and the others keep the shared default. Identifiability
+uses unit-norm sensitivity columns, so rank, condition number and class do not
+depend on parameter units. `insensitive` marks a relative standard error above
+50%. That threshold is provisional and informative; no class rejects a fit.
 
 Acoustoelastic prestressed plate (current A0 support):
 
