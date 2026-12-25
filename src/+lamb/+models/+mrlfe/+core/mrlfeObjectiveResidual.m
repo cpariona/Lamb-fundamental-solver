@@ -1,4 +1,4 @@
-function residual = mrlfeObjectiveResidual(k, omega, material, geometry, mrlfeParams, varargin)
+function residual = mrlfeObjectiveResidual(k, omega, material, geometry, mrlfeParams, options)
 %MRLFEOBJECTIVERESIDUAL Evaluate the scalar objective used by mRLFE tracking.
 %
 % residual = lamb.models.mrlfe.core.mrlfeObjectiveResidual(k, omega, material, geometry, mrlfeParams)
@@ -16,10 +16,14 @@ function residual = mrlfeObjectiveResidual(k, omega, material, geometry, mrlfePa
 %
 % The determinant method is not the recommended tracker default.
 
-p = inputParser;
-addParameter(p, 'Method', "minSingularValueRatio", @(x)ischar(x) || isstring(x));
-parse(p, varargin{:});
-method = string(p.Results.Method);
+arguments
+    k
+    omega
+    material
+    geometry
+    mrlfeParams
+    options.Method (1,1) string = "minSingularValueRatio"
+end
 
 M = lamb.models.mrlfe.core.mrlfeMatrix(k, omega, material, geometry, mrlfeParams);
 if any(~isfinite(M(:)))
@@ -27,14 +31,14 @@ if any(~isfinite(M(:)))
     return;
 end
 
-switch method
+switch options.Method
     case "minSingularValueRatio"
         residual = singularValueRatioObjective(M);
     case "determinant"
         residual = normalizedDeterminantObjective(M);
     otherwise
         error('mrlfeObjectiveResidual:UnknownMethod', ...
-            'Unknown mRLFE residual method "%s". Use "minSingularValueRatio" or "determinant".', method);
+            'Unknown mRLFE residual method "%s". Use "minSingularValueRatio" or "determinant".', options.Method);
 end
 end
 
