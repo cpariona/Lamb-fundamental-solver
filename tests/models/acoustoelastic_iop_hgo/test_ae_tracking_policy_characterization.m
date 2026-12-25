@@ -92,6 +92,16 @@ for j = 1:numel(params.frequency)
     assert(objective < discrete.objective(j), ...
         'Continuous refinement must improve the true SVD objective.');
 end
+atlasParams = params;
+[atlasParams.alpha, atlasParams.beta, atlasParams.gamma] = deal(a, b, g);
+[atlas, ~, atlasCp] = lamb.models.acoustoelastic_iop_hgo.solvers.aeBuildAtlas(atlasParams, options);
+for row = 1:25:numel(atlasCp)
+    objective = lamb.models.acoustoelastic_iop_hgo.core.aeObjectiveResidual(a,b,g,params.thickness, ...
+        params.rho,params.rhoF,params.fluidBulkModulus,params.frequency(end), ...
+        atlasCp(row),options);
+    assert(isequal(atlas(row,end), objective), ...
+        'The atlas must contain the exact pointwise objective.');
+end
 options.refineLocalMinima = true;
 options.selectedBranchRefinementTolLogCp = 1e-10;
 options.selectedBranchRefinementMaxFunEvals = 100;
