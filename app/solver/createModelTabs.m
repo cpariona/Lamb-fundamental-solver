@@ -20,7 +20,7 @@ gRL.RowSpacing = 2;
 uilabel(gRL, 'Text', 'Fundamental modes', 'FontWeight', 'bold', 'FontSize', 11);
 h.rl.computeA0 = uicheckbox(gRL, 'Text', 'A0', 'Value', opts0.computeA0, 'ValueChangedFcn', callbacks.markDirty);
 h.rl.computeS0 = uicheckbox(gRL, 'Text', 'S0', 'Value', opts0.computeS0, 'ValueChangedFcn', callbacks.markDirty);
-uilabel(gRL, 'Text', 'mRLFE computes the Rayleigh-Lamb seed branches required internally by the selected A0-like/S0-like branches, but those seed branches are not exposed as mRLFE plot results.', 'WordWrap', 'on', 'FontAngle', 'italic', 'FontSize', 9);
+uilabel(gRL, 'Text', 'Not used while mRLFE or AE is selected. mRLFE computes the Rayleigh-Lamb seed branches required internally by the selected A0-like/S0-like branches, but those seed branches are not exposed as mRLFE plot results.', 'WordWrap', 'on', 'FontAngle', 'italic', 'FontSize', 9);
 
 tabMRLFE = uitab(tg, 'Title', 'mRLFE');
 mrlfePhysicalDefaults = lamb.models.mrlfe.mrlfeDefaultParameters();
@@ -35,7 +35,7 @@ label = uilabel(gM, 'Text', 'Fluid-loaded model', 'FontWeight', 'bold', 'FontSiz
 label.Layout.Row = 1;
 label.Layout.Column = [1 4];
 
-h.mrlfe.computeRealK = uicheckbox(gM, 'Text', 'mRLFE real-k', 'Value', false, 'ValueChangedFcn', callbacks.markDirty);
+h.mrlfe.computeRealK = uicheckbox(gM, 'Text', 'mRLFE real-k', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
 h.mrlfe.computeRealK.Layout.Row = 2;
 h.mrlfe.computeRealK.Layout.Column = [1 4];
 
@@ -92,7 +92,7 @@ label = uilabel(gAE, 'Text', 'Acoustoelastic A0-like setup', 'FontWeight', 'bold
 label.Layout.Row = 1;
 label.Layout.Column = [1 4];
 
-h.ae.computeAtlasA0 = uicheckbox(gAE, 'Text', 'Compute AE A0-like', 'Value', false, 'ValueChangedFcn', callbacks.markDirty);
+h.ae.computeAtlasA0 = uicheckbox(gAE, 'Text', 'Compute AE A0-like', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
 h.ae.computeAtlasA0.Layout.Row = 2;
 h.ae.computeAtlasA0.Layout.Column = [1 4];
 

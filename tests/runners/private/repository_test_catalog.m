@@ -34,6 +34,7 @@ entries = [ ...
     "quick_contracts" "tests/app/fitting/test_gui_read_experimental_fit_file.m"
     "quick_contracts" "tests/app/fitting/test_gui_prepare_experimental_fit_data.m"
     "quick_smoke" "tests/app/solver/test_main_gui_curve_gaps.m"
+    "quick_smoke" "tests/app/solver/test_main_gui_model_selection.m"
     "quick_smoke" "tests/app/fitting/test_fit_plot_legend.m"
     "quick_smoke" "tests/visualization/test_plate_inverse_visualization.m"
     "quick_smoke" "tests/visualization/test_rl_inverse_visualization.m"

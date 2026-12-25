@@ -31,6 +31,7 @@ callbacks = struct();
 callbacks.markDirty = @(~,~)markDirty();
 callbacks.onPrimaryMaterialChanged = @(~,~)onPrimaryMaterialChanged();
 callbacks.onMaterialModelChanged = @(~,~)onMaterialModelChanged();
+callbacks.onModelSelectionChanged = @(~,~)onModelSelectionChanged();
 callbacks.refreshPlotOnly = @(~,~)refreshPlotOnly();
 callbacks.onAutoAxesChanged = @(~,~)onAutoAxesChanged();
 callbacks.resetAxes = @(~,~)resetAxes();
@@ -71,12 +72,18 @@ catch
 end
 
 updateMaterialInputState();
+updateRayleighLambModeState();
 updateDerivedMaterialFields();
 updateAxisFieldState();
 
     function onMaterialModelChanged()
         updateMaterialInputState();
         updateDerivedMaterialFields();
+        markDirty();
+    end
+
+    function onModelSelectionChanged()
+        updateRayleighLambModeState();
         markDirty();
     end
 
@@ -95,6 +102,13 @@ updateAxisFieldState();
         setup.K.Enable = 'off';
         setup.CT.Enable = 'off';
         setup.CL.Enable = 'off';
+    end
+
+    function updateRayleighLambModeState()
+        % mRLFE and AE replace the Rayleigh-Lamb run and ignore its mode boxes.
+        rlOn = ~modelControls.mrlfe.computeRealK.Value && ~modelControls.ae.computeAtlasA0.Value;
+        modelControls.rl.computeA0.Enable = onOff(rlOn);
+        modelControls.rl.computeS0.Enable = onOff(rlOn);
     end
 
     function updateDerivedMaterialFields()
