@@ -81,6 +81,9 @@ problem.optimizerOptions = struct( ...
         'MaxFunEvals', 55, 'TolX', 1e-4), ...
     'fminsearch', optimset('Display', 'off', 'MaxIter', 45, ...
         'MaxFunEvals', 120, 'TolX', 1e-4, 'TolFun', 1e-6));
+% The refined atlas roots carry numerical noise that dominates the central
+% difference at the default step of 1e-6. At 1e-2 the derivatives are converged.
+problem.sensitivityOptions = struct('relativeStep', 1e-2);
 if all(admissible)
     problem.evaluateModel = @(params) lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(params, frequency, branchName, solverOptions);
 else

@@ -57,11 +57,28 @@ assert(~isfield(fitResult.modelEvaluation.solverResult, 'identityA0') || ...
     string(fitResult.modelEvaluation.solverResult.options.atlasBranchPolicy) == "atlasA0", ...
     'AE fitting must not use identityA0Diagnostic as production output.');
 
+assert(fitResult.sensitivity.steps == 0.01 * fitResult.bestParams.mu, 'Unexpected AE derivative step.');
+assertSensitivityStepConverged(fitConfig, experimental, fitResult.allParams);
+
 fprintf('True mu: %.3f kPa\n', trueParams.mu / 1e3);
 fprintf('Fit  mu: %.3f kPa\n', fitResult.bestParams.mu / 1e3);
 fprintf('Relative mu error: %.6g\n', relativeMuError);
 assertFrequencySamplingInvariant();
 fprintf('\nAE IOP/HGO synthetic atlasA0 fitting test passed.\n');
+end
+
+function assertSensitivityStepConverged(fitConfig, experimental, params)
+problem = lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem(experimental, fitConfig);
+names = ["mu", "k1", "k2", "IOP", "thickness"];
+base = problem.evaluateModel(params);
+step = problem.sensitivityOptions.relativeStep;
+S = lamb.fitting.estimateLocalSensitivity(problem.evaluateModel, params, names, ...
+    problem.experimental, problem.sensitivityOptions, base);
+wide = lamb.fitting.estimateLocalSensitivity(problem.evaluateModel, params, names, ...
+    problem.experimental, struct('relativeStep', 3 * step), base);
+relativeChange = vecnorm(S - wide) ./ vecnorm(S);
+assert(all(relativeChange < 0.02), 'AE sensitivities are not converged at the maintained step.');
+fprintf('AE sensitivity step convergence passed (max change %.2g).\n', max(relativeChange));
 end
 
 function assertFrequencySamplingInvariant()
