@@ -15,7 +15,7 @@ branchName = string(p.Results.branchName);
 
 [sweepSpec, caseInfo] = mrlfeBuildSensitivitySpec(sweepName);
 baseParams = mrlfeSensitivityParameters();
-options = mrlfeSensitivityOptions(branchName, 'EtaS', caseInfo.fixedEtaS);
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', caseInfo.fixedEtaS);
 
 referenceMu_kPa = baseParams.mu / 1e3;
 referenceThickness_mm = baseParams.thickness * 1e3;

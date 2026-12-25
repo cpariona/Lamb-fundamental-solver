@@ -150,28 +150,31 @@ branch.note = "mRLFE branch tracked with adaptive local Cp windows.";
 end
 
 function tracker = buildAdaptiveOptions(options)
+% The resolved configuration sets the scan, windows, edge guard and residual
+% limits. mrlfeSolve overrides the optional settings for viscoelastic A0Like.
 tracker = struct();
-tracker.cpScanPoints = getOption(options, 'trackerCpScanPoints', 900);
-tracker.rescueCpScanPoints = getOption(options, 'trackerRescueCpScanPoints', tracker.cpScanPoints);
-tracker.edgeGuardPoints = getOption(options, 'trackerEdgeGuardPoints', 4);
-tracker.windows = getOption(options, 'trackerWindows', [0.12 0.20 0.35 0.50]);
-tracker.cpMinFloor = getOption(options, 'trackerCpMinFloor', 0.05);
-tracker.cpMaxCeiling = getOption(options, 'trackerCpMaxCeiling', 80);
-tracker.residualTolerance = getOption(options, 'residualTolerance', 1e-3);
-tracker.residualFloor = getOption(options, 'residualFloor', 1e-14);
+tracker.cpScanPoints = options.trackerCpScanPoints;
+tracker.rescueCpScanPoints = options.trackerRescueCpScanPoints;
+tracker.edgeGuardPoints = options.trackerEdgeGuardPoints;
+tracker.windows = options.trackerWindows;
+tracker.cpMinFloor = 0.05;
+tracker.cpMaxCeiling = 80;
+tracker.residualTolerance = options.residualTolerance;
+tracker.residualFloor = options.residualFloor;
 tracker.residualWeight = getOption(options, 'trackerResidualWeight', 0.35);
 tracker.predictionWeight = getOption(options, 'trackerPredictionWeight', 55.0);
 tracker.maxJumpRelative = getOption(options, 'trackerMaxJumpRelative', 0.18);
 tracker.maxPredictionError = getOption(options, 'trackerMaxPredictionError', 0.18);
-tracker.refineCandidates = getOption(options, 'trackerRefineCandidates', true);
-tracker.refineTolX = getOption(options, 'trackerRefinementTolerance', 1e-6);
-tracker.refineMaxIter = getOption(options, 'trackerRefinementMaxIterations', 24);
-tracker.refineMaxFunEvals = getOption(options, 'trackerRefinementMaxEvaluations', 60);
-tracker.cutAfterEstablishedLoss = getOption(options, 'trackerCutAfterEstablishedLoss', true);
-tracker.establishedMinValidRun = getOption(options, 'trackerEstablishedMinValidRun', 8);
+% Recorded in results. Only the selected candidate is refined.
+tracker.refineCandidates = options.trackerRefineCandidates;
+tracker.refineTolX = 1e-6;
+tracker.refineMaxIter = 24;
+tracker.refineMaxFunEvals = 60;
+tracker.cutAfterEstablishedLoss = true;
+tracker.establishedMinValidRun = 8;
 tracker.allowValleyFallback = getOption(options, 'trackerAllowValleyFallback', false);
 tracker.valleyFallbackRelativeWindow = getOption(options, 'trackerValleyFallbackRelativeWindow', 0.08);
-tracker.valleyFallbackResidualTolerance = getOption(options, 'trackerValleyFallbackResidualTolerance', tracker.residualTolerance);
+tracker.valleyFallbackResidualTolerance = tracker.residualTolerance;
 tracker.valleyFallbackPredictionWeight = getOption(options, 'trackerValleyFallbackPredictionWeight', tracker.predictionWeight);
 tracker.valleyFallbackResidualWeight = getOption(options, 'trackerValleyFallbackResidualWeight', tracker.residualWeight);
 end
@@ -237,7 +240,7 @@ end
 function best = evaluateCandidateScan(cpMin, cpMax, scanPoints, center, omega, material, geometry, mrlfeParams, tracker, branchEstablished)
 CpScan = linspace(cpMin, cpMax, scanPoints);
 residual = computeResidualVsCp(CpScan, omega, material, geometry, mrlfeParams);
-candidates = findCandidates(CpScan, residual, omega, material, geometry, mrlfeParams, tracker);
+candidates = findCandidates(CpScan, residual, tracker);
 if tracker.allowValleyFallback && branchEstablished
     candidates = appendValleyFallbackCandidate(candidates, CpScan, residual, center, tracker);
 end
@@ -246,9 +249,7 @@ if isempty(candidates.cp)
     return;
 end
 best = chooseBestCandidate(candidates, center, tracker);
-if ~tracker.refineCandidates
-    best = lamb.models.mrlfe.tracking.mrlfeRefineSelectedCandidate(best, CpScan, center, omega, material, geometry, mrlfeParams, tracker);
-end
+best = lamb.models.mrlfe.tracking.mrlfeRefineSelectedCandidate(best, CpScan, center, omega, material, geometry, mrlfeParams, tracker);
 best.numCandidates = numel(candidates.cp);
 end
 
@@ -262,7 +263,7 @@ for i = 1:numel(CpScan)
 end
 end
 
-function candidates = findCandidates(CpScan, residual, omega, material, geometry, mrlfeParams, tracker)
+function candidates = findCandidates(CpScan, residual, tracker)
 idx = [];
 firstAllowed = 1 + tracker.edgeGuardPoints;
 lastAllowed = numel(residual) - tracker.edgeGuardPoints;
@@ -279,12 +280,6 @@ end
 idx = idx(order);
 cp = CpScan(idx);
 res = residual(idx);
-if tracker.refineCandidates
-    [cp, res] = refineCandidates(CpScan, idx, omega, material, geometry, mrlfeParams, tracker);
-    [~, order] = sort(res, 'ascend');
-    cp = cp(order);
-    res = res(order);
-end
 candidates.cp = cp(:);
 candidates.residual = res(:);
 candidates.type = repmat("localMinimum", numel(candidates.cp), 1);
@@ -325,27 +320,6 @@ else
     candidates.cp(end+1,1) = cpCandidate;
     candidates.residual(end+1,1) = resCandidate;
     candidates.type(end+1,1) = "valleyFallback";
-end
-end
-
-function [cpRefined, residualRefined] = refineCandidates(CpScan, idx, omega, material, geometry, mrlfeParams, tracker)
-cpRefined = CpScan(idx);
-residualRefined = nan(size(cpRefined));
-opt = optimset('Display', 'off', 'TolX', tracker.refineTolX, ...
-    'MaxIter', tracker.refineMaxIter, 'MaxFunEvals', tracker.refineMaxFunEvals);
-for n = 1:numel(idx)
-    i = idx(n);
-    lower = CpScan(max(i-1,1));
-    upper = CpScan(min(i+1,numel(CpScan)));
-    objective = @(cp) lamb.models.mrlfe.core.mrlfeResidual(omega / cp, omega, material, geometry, mrlfeParams);
-    try
-        [cpBest, residualBest] = fminbnd(objective, lower, upper, opt);
-        cpRefined(n) = cpBest;
-        residualRefined(n) = residualBest;
-    catch
-        cpRefined(n) = CpScan(i);
-        residualRefined(n) = objective(cpRefined(n));
-    end
 end
 end
 

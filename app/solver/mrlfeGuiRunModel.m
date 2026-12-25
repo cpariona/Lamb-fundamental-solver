@@ -15,15 +15,14 @@ options.executionProfile = profile;
 options.effectiveExecutionProfile = profile;
 options.robustness = profile;
 options.mrlfeParams = mrlfeResolveParams(guiRequest, options);
-options.mrlfeA0Policy = mrlfeNormalizeA0Policy(guiGetStructField(options, 'mrlfeA0Policy', "physicalTail"));
+options.mrlfeA0Policy = "physicalTail";
 
 branchNames = mrlfeSelectedBranches(options);
 [resolvedProfileOptions, ~] = mrlfeResolveExecutionProfile(branchNames(1), profile, ...
     'Surface', "solver", ...
     'DefaultProfile', "Balanced", ...
     'DefaultSource', "model default", ...
-    'EtaS', options.mrlfeParams.etaS, ...
-    'A0Policy', options.mrlfeA0Policy);
+    'EtaS', options.mrlfeParams.etaS);
 options.mrlfeNumericalPreset = resolvedProfileOptions.mrlfeNumericalPreset;
 frequency_Hz = lamb.grids.buildFrequencyVector(params);
 [modelResults, requests, elapsedSeconds] = mrlfeSolveBranches(params, options, frequency_Hz, branchNames);
@@ -120,11 +119,4 @@ for i = 2:numel(modelResults)
     result.branches = [result.branches; view.branches]; %#ok<AGROW>
 end
 result.diagnostics.branchCount = numel(result.branches);
-end
-
-function policy = mrlfeNormalizeA0Policy(policy)
-policy = string(policy);
-if policy ~= "physicalTail"
-    policy = "physicalTail";
-end
 end

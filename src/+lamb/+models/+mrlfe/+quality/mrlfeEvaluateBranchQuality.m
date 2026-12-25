@@ -1,9 +1,6 @@
 function quality = mrlfeEvaluateBranchQuality(frequency_Hz, phaseVelocity_mps, validMask, options)
 %MRLFEEVALUATEBRANCHQUALITY Compute public mRLFE branch quality metadata.
 
-if nargin < 4 || isempty(options)
-    options = struct();
-end
 frequency_Hz = frequency_Hz(:);
 phaseVelocity_mps = phaseVelocity_mps(:);
 validMask = logical(validMask(:)) & isfinite(phaseVelocity_mps) & phaseVelocity_mps > 0;
@@ -23,8 +20,8 @@ else
 end
 quality.maxRelativeJump = maxRelativeJump(phaseVelocity_mps(validMask));
 
-minValidFraction = getOption(options, 'minValidFraction', 0.50);
-maxJump = getOption(options, 'maxRelativeJump', 0.25);
+minValidFraction = options.minValidFraction;
+maxJump = options.maxRelativeJump;
 quality.accepted = quality.validCount > 0 && ...
     quality.validFraction >= minValidFraction && ...
     quality.maxRelativeJump <= maxJump;
@@ -47,13 +44,5 @@ if numel(x) < 2
     value = 0;
 else
     value = max(abs(diff(x)) ./ max(abs(x(1:end-1)), eps));
-end
-end
-
-function value = getOption(options, fieldName, defaultValue)
-if isstruct(options) && isfield(options, fieldName) && ~isempty(options.(fieldName))
-    value = options.(fieldName);
-else
-    value = defaultValue;
 end
 end

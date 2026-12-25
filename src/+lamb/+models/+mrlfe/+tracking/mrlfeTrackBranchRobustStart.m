@@ -56,16 +56,10 @@ end
 function policy = resolvePolicy(configuration, options)
 policy = struct();
 policy.name = "robustStart";
-policy.enabled = configuration.branch == "A0Like" && ...
-    logical(getOption(options, 'robustStartEnabled', true));
-policy.candidateFrequencies_Hz = getOption(options, 'robustStartCandidateFrequencies_Hz', ...
-    [75 100 150 200 300 500 750 1000]);
-policy.candidateFrequencies_Hz = unique(double(policy.candidateFrequencies_Hz(:)), 'stable');
-policy.candidateFrequencies_Hz = policy.candidateFrequencies_Hz( ...
-    isfinite(policy.candidateFrequencies_Hz) & policy.candidateFrequencies_Hz > 0);
-policy.minValidRun = max(2, round(getOption(options, 'robustStartMinValidRun', ...
-    getOption(options, 'trackerEstablishedMinValidRun', 8))));
-policy.maxCandidates = max(1, round(getOption(options, 'robustStartMaxCandidates', 8)));
+policy.enabled = configuration.branch == "A0Like" && options.robustStartEnabled;
+policy.candidateFrequencies_Hz = options.robustStartCandidateFrequencies_Hz(:);
+policy.minValidRun = options.robustStartMinValidRun;
+policy.maxCandidates = options.robustStartMaxCandidates;
 end
 
 function indices = resolveCandidateIndices(frequency, candidateFrequencies_Hz, maxCandidates)
@@ -185,12 +179,4 @@ branch.robustStart = struct( ...
     'MaxCandidates', policy.maxCandidates, ...
     'ProbesAttempted', probesAttempted, ...
     'Reason', string(reason));
-end
-
-function value = getOption(options, fieldName, defaultValue)
-if isstruct(options) && isfield(options, fieldName) && ~isempty(options.(fieldName))
-    value = options.(fieldName);
-else
-    value = defaultValue;
-end
 end

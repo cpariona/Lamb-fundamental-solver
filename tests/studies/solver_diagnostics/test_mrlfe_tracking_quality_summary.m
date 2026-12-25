@@ -25,7 +25,7 @@ fprintf('test_mrlfe_tracking_quality_summary passed. Public results are summariz
 end
 
 function result = solveCase(params, frequency_Hz, etaS)
-options = mrlfeSensitivityOptions("A0Like", 'EtaS', etaS);
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'EtaS', etaS);
 request = lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params, frequency_Hz, "A0Like", options);
 result = lamb.models.mrlfe.mrlfeSolve(request);
 end

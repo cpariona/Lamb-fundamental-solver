@@ -1,21 +1,17 @@
-function branchOut = mrlfeEvaluatePhysicalTail(branchIn, guideCp, frequency, options)
+function branchOut = mrlfeEvaluatePhysicalTail(branchIn, guideCp, frequency)
 %MRLFEEVALUATEPHYSICALTAIL Apply the maintained A0 physical-tail cut.
-
-if nargin < 4
-    options = struct();
-end
 
 branchOut = branchIn;
 cp = branchIn.Cp(:);
 guideCp = guideCp(:);
 frequency = frequency(:);
 
-minRatio = getOption(options, 'minRatioToGuide', 0.70);
-maxRatio = getOption(options, 'maxRatioToGuide', inf);
-minFrequencyHz = getOption(options, 'minFrequencyHz', 1000);
-minValidRunBeforeCut = getOption(options, 'minValidRunBeforeCut', 8);
-maxLocalDropRelative = getOption(options, 'maxLocalDropRelative', 0.05);
-maxTwoStepDropRelative = getOption(options, 'maxTwoStepDropRelative', 0.10);
+minRatio = 0.70;
+maxRatio = inf;
+minFrequencyHz = 1000;
+minValidRunBeforeCut = 8;
+maxLocalDropRelative = 0.05;
+maxTwoStepDropRelative = 0.10;
 
 valid = isfinite(cp) & cp > 0 & isfinite(guideCp) & guideCp > 0;
 if isfield(branchIn, 'validCp')
@@ -114,13 +110,5 @@ if isfinite(cutIndex) && cutIndex >= 1 && cutIndex <= numel(frequency)
     f = frequency(cutIndex);
 else
     f = nan;
-end
-end
-
-function value = getOption(options, fieldName, defaultValue)
-if isstruct(options) && isfield(options, fieldName) && ~isempty(options.(fieldName))
-    value = options.(fieldName);
-else
-    value = defaultValue;
 end
 end
