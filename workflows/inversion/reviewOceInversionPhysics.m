@@ -77,8 +77,8 @@ elseif family=="mRLFE"
             "fitParameterJustification","modelAssumptionsJustification"]
         checkText(review,name);
     end
-    % Native preflight, without running the fit. It may precompute its own
-    % elastic-reference cache. The reviewed observations must not be repaired.
+    % Native preflight, without running the fit. The reviewed observations must
+    % not be repaired.
     problem=lamb.fitting.mrlfe.mrlfeBuildFitProblem( ...
         experimental,translateOceMrlfeConfig(physics));
     assert(isequal(problem.experimental.validMask(:),experimental.validMask(:))&& ...

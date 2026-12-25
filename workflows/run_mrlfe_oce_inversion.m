@@ -14,7 +14,7 @@ study.subexperimentId = "";
 study.sampleId = "";
 study.excitationMode = "Pulse";       % "Pulse" | "QH"
 study.period_us = "";       % Literal saved Pulse period; "" for QH
-study.repetitions = ["1"];  % Native mRLFE rejects duplicate frequencies: see section 5
+study.repetitions = ["1"];  % Repeated frequencies are accepted: see section 4
 study.conditionId = "";     % Reviewed condition label; not inferred from folder
 study.condition = struct(); % e.g. struct('added_mass_g', "9.053886") if stored as text
 study.scanAxisIndex = 1;
@@ -102,9 +102,9 @@ inputHashes=inputs.inputHashes;experimental=assembly.experimental;
 
 %% 4. REVIEW OBSERVATIONS (no fitting)
 % Keep DC, invalid/excluded rows and all repetitions in their original order.
-% The native mRLFE axis must be positive, finite and strictly ascending over
-% ALL rows: an excluded DC row, repeated frequencies (pooled repetitions) or an
-% unordered axis are rejected in section 5, never trimmed, sorted or averaged.
+% The mRLFE fit accepts repeated or unordered frequencies and excluded DC rows:
+% it solves the distinct positive frequencies and maps each prediction back to
+% its row, without averaging. Selected rows still need positive, finite values.
 assert(isequal(experimental.validMask,observationReview.validMask));
 disp(sourceMetadata);
 disp(observationReview);
