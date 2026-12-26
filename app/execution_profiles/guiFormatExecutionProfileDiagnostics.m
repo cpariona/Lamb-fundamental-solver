@@ -3,14 +3,6 @@ function lines = guiFormatExecutionProfileDiagnostics(metadata, varargin)
 %
 % This helper formats already-resolved metadata into stable text lines.
 
-try
-    callerLines = evalin('caller', 'lines');
-    if isstring(callerLines)
-        assignin('caller', 'lines', callerLines(:));
-    end
-catch
-end
-
 p = inputParser;
 addRequired(p, 'metadata', @(x)isstruct(x) || isempty(x));
 addParameter(p, 'Surface', "", @(x)ischar(x) || isstring(x));

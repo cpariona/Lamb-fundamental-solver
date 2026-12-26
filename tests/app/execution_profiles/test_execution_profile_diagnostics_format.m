@@ -25,6 +25,12 @@ assertContains(rlLines, "route policy: direct");
 assertNotContains(rlLines, "atlas preset:");
 assertNoRequestedEffectiveSlash(rlLines);
 
+%% Formatting leaves a row variable named lines in the caller unchanged.
+lines = ["first", "second"];
+guiFormatExecutionProfileDiagnostics(rlMetadata);
+assert(isequal(lines, ["first", "second"]), ...
+    'The formatter must not modify variables of its caller.');
+
 %% AE diagnostics expose atlas density and route policy, not a fake solver preset.
 [~, aeMetadata] = aeResolveExecutionProfile("Balanced", ...
     'DefaultProfile', "Balanced", 'DefaultSource', "Main GUI default", ...

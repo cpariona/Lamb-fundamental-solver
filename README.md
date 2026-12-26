@@ -42,7 +42,7 @@ The [human RL workflow](workflows/run_rl_oce_inversion.m) uses native A0/S0 opti
 own physical configuration. Both workflows share original-observation selection,
 current-input provenance, separate fitting/graphic masks and FIG/300-dpi TIF export.
 They support QH targets and Pulse broadband observations without averaging.
-See the [operational study contract](docs/oce_study_contract.md#maintained-manual-rl-study).
+See the [operational study contract](docs/oce_study_contract.md#maintained-human-rayleigh-lamb-inversion-workflow).
 Plate is not integrated into the fitting GUI. See the
 [prestressed-plate contract and usage](docs/models/acoustoelastic_prestressed_plate.md) for its
 assumptions, fixed observation mask, units and identification limits.

@@ -544,10 +544,9 @@ onFitModelChanged();
     function updateStatusFromFitOutput(fitOutput)
         normalized = fitOutput.normalized;
         pathText = getEvaluationPathText(fitOutput);
-        curveText = getFullCurveStatusText(normalized);
-        header = string(sprintf('Fit status: done | %s %s | RMSE %.4g m/s | %s%s%s', ...
+        header = string(sprintf('Fit status: done | %s %s | RMSE %.4g m/s | %s%s', ...
             normalized.modelName, normalized.branchName, normalized.metrics.RMSE, ...
-            string(normalized.identifiability.classification), pathText, curveText));
+            string(normalized.identifiability.classification), pathText));
         elapsedLines = [
             "fit elapsed: " + formatSeconds(getFitElapsedSeconds(fitOutput))
             "fitted-curve elapsed: " + formatSeconds(getFullCurveElapsedSeconds(normalized))
@@ -611,27 +610,6 @@ onFitModelChanged();
                 isfield(fitOutput.fitResult.modelEvaluation, 'evaluationPath') && ...
                 isfield(fitOutput.fitResult.modelEvaluation.evaluationPath, 'path')
             pathText = " | path " + string(fitOutput.fitResult.modelEvaluation.evaluationPath.path);
-        end
-    end
-
-    function curveText = getFullCurveStatusText(normalized)
-        curveText = "";
-        if ~isfield(normalized, 'fullCurve') || ~isstruct(normalized.fullCurve)
-            return;
-        end
-        if isfield(normalized.fullCurve, 'note')
-            note = string(normalized.fullCurve.note);
-            if contains(note, "in-band curve interpolates", 'IgnoreCase', true)
-                curveText = curveText + " | curve in-band interpolation";
-            elseif contains(note, "dense", 'IgnoreCase', true)
-                curveText = curveText + " | curve dense solver";
-            end
-        end
-        if isfield(normalized.fullCurve, 'denseSolver') && isstruct(normalized.fullCurve.denseSolver) && ...
-                isfield(normalized.fullCurve.denseSolver, 'hasGridMismatch') && ...
-                logical(normalized.fullCurve.denseSolver.hasGridMismatch)
-            mismatch = normalized.fullCurve.denseSolver.maxAbsDenseMinusFit_mps;
-            curveText = curveText + sprintf(' | dense/grid mismatch %.3g m/s', mismatch);
         end
     end
 

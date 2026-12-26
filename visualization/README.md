@@ -1,10 +1,10 @@
 # Native inverse-result visualization
 
 This visualization owner presents already-computed inverse results without GUI initialization,
-OCE I/O, fitting calls or scientific eligibility decisions. Plate A0 establishes
-the first model-specific renderer; native RL diagnostics reuse the same domain.
-Neither defines a common result schema,
-dispatcher or acceptance policy for RL, mRLFE or IOP/HGO.
+OCE I/O, fitting calls or scientific eligibility decisions. The model-specific
+renderers are `plotAePlateFitDiagnostics`, `plotRlFitDiagnostics`,
+`plotMrlfeFitDiagnostics` and `plotAeIopHgoFitDiagnostics`.
+None defines a common result schema, dispatcher or acceptance policy.
 
 ## Plate diagnostics and observation selection
 
@@ -127,7 +127,7 @@ same retained result.
 
 Use the [Plate study](../workflows/run_ae_plate_oce_inversion.m), the
 [RL study](../workflows/run_rl_oce_inversion.m) and their
-[configuration contract](../docs/oce_study_contract.md#maintained-manual-plate-study)
+[configuration contract](../docs/oce_study_contract.md#maintained-human-plate-inversion-workflow)
 for QH and Pulse. Scientific input is recovered individual OCE products, never FIG
 contents, summary means or comparison statistics.
 Both studies export through `saveInverseFigure`: editable FIG and full-canvas

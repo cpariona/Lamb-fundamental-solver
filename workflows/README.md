@@ -10,6 +10,8 @@ intentionally does not add workflows to the path.
 | [run_rl_oce_inversion.m](run_rl_oce_inversion.m) | Rayleigh–Lamb A0/S0, native nonlinear fitting |
 | [run_mrlfe_oce_inversion.m](run_mrlfe_oce_inversion.m) | Fluid-loaded mRLFE A0Like/S0Like, native nonlinear fitting |
 | [run_ae_plate_oce_inversion.m](run_ae_plate_oce_inversion.m) | Prestressed Plate A0, native linear SVD fitting |
+| [run_ae_iop_hgo_oce_inversion.m](run_ae_iop_hgo_oce_inversion.m) | Acoustoelastic IOP/HGO `atlasA0`, native nonlinear fitting |
+| [run_experiment_inversion.m](run_experiment_inversion.m) | Experiment-wide batch of the selected families, each with its native fitting |
 
 ## Run Section procedure
 
@@ -135,7 +137,8 @@ case must use a new reviewed `study.outputTag` to avoid collisions. A caller or
 agent can supply `study.outputRelativeFolder` to redirect output anywhere
 **inside the active output root**. Both custom fields are optional and not
 needed in the MATLAB Editor's user configuration section. For a nonstandard
-summary location use `study.summaryRelativeFile`; absolute summary/output
+summary location use `study.summaryRelativeFile`, always relative to the
+experiment root; absolute summary/output
 overrides and parent-directory traversal are rejected. Generated outputs are
 never overwritten. Updating `study.subexperimentId` recomputes default paths
 instead of keeping destinations from the preceding study.
@@ -143,8 +146,9 @@ instead of keeping destinations from the preceding study.
 Inversions never relocate or edit OCE `Results` inputs. Set `inversions_root`
 (human Editor workflow), `plan.inversionsRoot` (programmatic batch) or
 `study.inversionsRoot` (single study) to an **absolute** `OCE_Inversions`
-destination if desired.
-This default applies only when `experimentRoot` is directly inside
+destination if desired. All three name the external root above the experiment
+folders; the default layout appends `<experiment>`, so do not include it.
+The default root applies only when `experimentRoot` is directly inside
 `OCE_Experiments`; it uses
 `fullfile(fileparts(fileparts(experimentRoot)),"OCE_Inversions")`.
 For any other directory layout, a batch requires an explicit absolute
@@ -378,24 +382,14 @@ protected even when the MAT is reusable: select `plan.exportFigure=false` to
 reuse without exporting, or use a new reviewed output tag for new figures.
 Historic MAT selection fields are normalized only in the returned in-memory
 record; their on-disk bytes and original field names are preserved.
-An archived MAT saved under `OCE_Inversions` retains source-file hashes relative to
-`experimentRoot`, while `studyRecord.selection.outputBase="inversionsRoot"`
-and `outputRelativeFolder` resolve the destination relative to the
-configured external root. `inversion_failure.mat` uses the same output
-location and marks its relative native reference with `nativeResultBase`.
-No machine-specific output root is written to the MAT.
 
 The default full MATLAB figure export
 is hidden during batch execution; it saves FIG and TIF and closes the GUI.
- `plan.continueOnError=true` optionally collects failures rather than stopping
-on the first exception. When saving is enabled, a failed attempted case records
-`inversion_failure.mat` (reviewed request, error and portable source location)
-without overwriting any previous output. A failure before fitting has no
-native result. If fitting completes but saving or presentation fails, the
-case has status `partial`: its native result and metrics remain in `results`
-and the report. The failure record includes `completedThrough` and a relative
-reference to any successfully saved inversion MAT. With `continueOnError=false`,
-the original exception is still raised after recording the failure.
+`plan.continueOnError=true` optionally collects failures rather than stopping
+on the first exception; `continueOnError=false` (default) rethrows the original
+exception. The
+[study contract](../docs/oce_study_contract.md#programmable-one-case-and-batch-execution-reviewed-inputs-only)
+owns the failure records and the `partial` status.
 
 Each batch case **must** supply `fitFrequencySelection="interval"` with two Hz
 bounds, or `"explicit"` with its reviewed original target requests. The
