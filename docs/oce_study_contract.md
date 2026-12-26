@@ -227,8 +227,6 @@ The ordinary Lamb `startup` intentionally excludes `workflows/`.
 | --- | --- |
 | `experimentRoot`, `summaryFile` | OCE root and persisted MAT containing `experiment`; OCE owns recovery. |
 | `experimentId`, `subexperimentId`, `sampleId`, `conditionId`, `condition` | Explicit identities and scalar mechanical condition entries: literal text for stored text, exact doubles for stored doubles. No folder-name inference or cross-type coercion. |
-
-OCE's maintained `loadExperimentalLog` imports workbook columns as text before saving `AcquisitionParams_*.mat`. Therefore a numeric XLSX `added_mass_g` may be persisted as text: configure `study.condition` with the **stored MATLAB type and exact value**, e.g. `struct('added_mass_g', "9.053886")` for a text column, not a guessed `double`. Historical MAT tables with numeric columns still require exact double selectors. Inspect `sourceMetadata` or the persisted `acquisition_table` when preparing a study; do not convert historical MAT files to reconcile selector types.
 | `excitationMode`, `period_us`, `repetitions`, `scanAxisIndex`, `direction`, `curve` | QH/Pulse, literal Pulse period, repetition labels, signed direction and an existing raw/smoothed curve. |
 | `fitFrequencySelection`, `fitFrequency_Hz`, `fullBandReviewed` | `all` requires an explicit `fullBandReviewed=true` acknowledgement in both manual and batch workflows; `interval=[low high]` and `explicit` select reviewed observed/nominal Hz. This acknowledgement does not validate any source-quality row. No nearest-valid repair or interpolation. |
 | `physical`, `review` | Native Plate density and explicit A0/thickness/density/support review; default direction-matched OCE current full thickness per original row, optional reviewed scalar alternative. |
@@ -238,6 +236,8 @@ OCE's maintained `loadExperimentalLog` imports workbook columns as text before s
 | `showFigure`, `displayLabel`, `displaySubtitle` | One diagnostic with the approved fixed typography and renderer. |
 | `saveResult`, `exportFigure` | Opt-in persistence; defaults create no files. Existing destinations are never overwritten. |
 | `resultFile`, `figureFolder`, `figureName` | Resolved outputs, not configuration: assigned values are replaced. The resolved output directory supplies both paths; the figure basename is fixed at `inversion`. |
+
+OCE's maintained `loadExperimentalLog` imports workbook columns as text before saving `AcquisitionParams_*.mat`. Therefore a numeric XLSX `added_mass_g` may be persisted as text: configure `study.condition` with the **stored MATLAB type and exact value**, e.g. `struct('added_mass_g', "9.053886")` for a text column, not a guessed `double`. Historical MAT tables with numeric columns still require exact double selectors. Inspect `sourceMetadata` or the persisted `acquisition_table` when preparing a study; do not convert historical MAT files to reconcile selector types.
 
 For `explicit`, `fitFrequency_Hz` contains researcher-requested nominal frequencies.
 QH matches the registered physical excitation values and retains the existing
@@ -329,9 +329,6 @@ When `saveResult=true`, the existing result MAT additionally contains
   products, never case selections, masks, reviewed geometry or native results.
   Each case derives these independently. The existing final persistence check
   remains mandatory. Single studies need not request or retain shared recovery.
-- Pending efficiency review: hashing follows the complete summary recovery index,
-  not only the selected condition. A future reduction must preserve recovery and
-  provenance guarantees; it is not part of the current implementation.
 - `numericallyReused`, `provenanceScope` and
   `historicalProcessingContentVerified=false`: the hash evidence applies to the
   current study inputs, never retroactively to historical processing.
@@ -364,35 +361,10 @@ diagnostics and figures can still be interpreted from the stored payload;
 fresh OCE recovery and current source authentication still require the original
 experiment inputs.
 
-Measurement against baseline `b778fa7462421675c193813473cc9e144d5050d6`
-used MATLAB R2024b with one computational thread and temporary output folders.
-All 288 archived QH inversions from PML01, PML02 and PML03 were read without
-modification, saved as temporary v7 copies and compared with `isequaln` across
-every variable. Total storage changed from 1,524,930,168 to 346,729,376 bytes
-(1.4202 to 0.3229 GiB; 77.26% less). This is a measured lossless-copy comparison,
-not a migration of existing results or a projection from a single case.
-
-For one Plate and one RL case per experiment, the baseline persistence owner
-and the new owner received identical inputs/configuration in the same session,
-with five repetitions and alternating execution order. Medians across the six
-case medians were: persistence 1.8050 to 1.4964 s, whole-MAT read 0.6655 to
-0.2054 s, and strict reuse 2.0113 to 1.2899 s. Persistence includes current source
-SHA-256 and Git provenance; reuse includes native request comparison and the
-existing persistence verification. Reads were warm-cache measurements. These
-are workload measurements, not universal timing thresholds.
-
-Isolated component saves identified `assembly` as the dominant storage cost:
-the representative PML01 Plate assembly occupied 5,028,056 bytes in v7.3 versus
-1,188,723 in v7; the native result occupied 35,016 versus 2,507 bytes, and
-`studyRecord` 74,656 versus 5,425 bytes. Component files include their own format
-overhead and are not additive. Loaded payload workspace sizes remained about
-2.62--2.70 MB for the six cases; peak process memory was not characterized.
-Both owners' complete loaded payloads, six figure diagnostic/graphics snapshots
-and six rendered PNG pixel arrays were equal, using identical presentation
-provenance labels/references for the figure comparison. A synthetic 2-GiB variable also
-round-tripped exactly through the v7.3 fallback. The maintained persistence
-regression covers QH/Pulse and RL/Plate with new v7 and historical v7.3 reuse,
-including byte-for-byte preservation of existing files and changed-observation
+The change preserved every variable of 288 archived QH inversions;
+[PR #177](https://github.com/cpariona/Lamb-fundamental-solver/pull/177) records
+the measurements. The maintained persistence regression covers QH/Pulse and
+RL/Plate with new v7 and historical v7.3 reuse, including byte-for-byte preservation of existing files and changed-observation
 rejection. Pulse coverage is synthetic; the 288 real archives are QH.
 
 The existing `nativeResult.experimental`, `nativeResult.options`, `physical`,
@@ -585,8 +557,8 @@ The source-of-truth for human and batch coordination is
 (`fitOceInversionNative`), provenance persistence and pure result rendering.
 The manual Editor drivers retain their section boundaries, delegating to the
 same owners. The maintained programmable entry point is
-`runOceInversionBatch(plan,family)`, with `family="RayleighLamb"` or
-`family="Plate"`, avoiding redundant forwarding wrappers.
+`runOceInversionBatch(plan,family)`, with `family="RayleighLamb"`, `"mRLFE"`,
+`"Plate"` or `"AcoustoelasticIOPHGO"`, avoiding redundant forwarding wrappers.
 
 `buildOceInversionPlans(config)` is the shared discovery and plan-construction
 owner for the experiment-wide human workflow and programmatic callers. Its
@@ -623,26 +595,8 @@ are accepted at a read-only provenance boundary, not rewritten into older MATs.
 The derived `review` must remain separate from editable `study.review` so
 manual MATLAB Editor review sections can be repeated without inconsistent state.
 
-Single-study and batch runs default to an external `OCE_Inversions` output root,
-`fullfile(fileparts(fileparts(experimentRoot)),"OCE_Inversions")`, only when
-`experimentRoot` is directly under `OCE_Experiments`. Both directories are
-siblings under a user-chosen parent of any name. For other input layouts a
-batch must provide an explicit absolute `inversions_root` or
-`plan.inversionsRoot`, while a single study without `study.inversionsRoot`
-writes to `Results/<subexperiment>/Inversions/<RayleighLamb|Plate>/<case>/` under
-`experimentRoot`. The external output layout is:
-`<experiment>/<subexperiment>/<RayleighLamb|Plate>/<case>/inversion.{mat,fig,tif}`.
-The human batch workflow exposes optional `inversions_root`; the programmable
-batch accepts optional `plan.inversionsRoot`, and a single study accepts
-`study.inversionsRoot`. All point to the absolute external output root, not to
-an individual experiment output directory.
-`experimentRoot` continues to anchor OCE source recovery and source hashes.
-`outputRelativeFolder`, `outputTag` and `summaryRelativeFile` remain
-optional: output overrides are root-relative to the active output base, and
-summary overrides are always relative to `experimentRoot`. No absolute
-per-case output override or parent traversal is supported, and existing
-outputs are never replaced. `outputTag` distinguishes independent fit
-reviews with the same physical case identity.
+The [workflow guide](../workflows/README.md#default-storage-and-relative-overrides)
+owns the default output root, the output layout and the overrides.
 `studyRecord.selection.outputBase="inversionsRoot"` explicitly
 identifies how to interpret `selection.outputRelativeFolder` without saving
 machine-specific paths. A selection without `outputBase` refers to
@@ -650,13 +604,14 @@ machine-specific paths. A selection without `outputBase` refers to
 input hashes relative to `experimentRoot`; the original native OCE payload
 and mechanical review remain alongside it.
 Batch failures with `saveResult=true` create a separate
-`inversion_failure.mat`, retaining the reviewed request, error identifier,
-portable stack-location names and UTC time; an earlier failure file is never
+`inversion_failure.mat` in the case output folder, retaining the reviewed
+request, error identifier, portable stack-location names and UTC time; an earlier failure file is never
 replaced. `saveResult=false` leaves the failure in the returned batch report
 only. A failure before fitting is **not** a fitted result or physical finding.
 If native fitting succeeds but persistence or presentation fails, the batch
 reports `partial` and retains the native result and metrics in memory. Its
-failure record distinguishes the completed stage and references any saved
+failure record distinguishes the completed stage (`completedThrough`) and
+references any saved
 native MAT by a path relative to the batch `inversionsRoot`, with
 a `nativeResultBase` marker. A one-output call to
 `executeOceInversionStudy` still raises downstream errors; its optional second

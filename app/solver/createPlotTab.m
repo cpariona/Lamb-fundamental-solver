@@ -33,11 +33,6 @@ h.showMRLFES0 = uicheckbox(g, 'Text', 'mRLFE S0-like', 'Value', true, 'ValueChan
 h.showMRLFES0.Layout.Row = 4;
 h.showMRLFES0.Layout.Column = [3 4];
 
-h.showMRLFEElasticA0 = h.showMRLFEA0;
-h.showMRLFEElasticS0 = h.showMRLFES0;
-h.showMRLFEViscoA0 = h.showMRLFEA0;
-h.showMRLFEViscoS0 = h.showMRLFES0;
-
 header = uilabel(g, 'Text', 'Acoustoelastic IOP/HGO', 'FontWeight', 'bold', 'VerticalAlignment', 'center');
 header.Layout.Row = 5;
 header.Layout.Column = [1 4];
@@ -69,8 +64,6 @@ h.xaxis = uidropdown(g, 'Items', {'frequency', 'angularFrequency', 'wavenumber',
     'Value', 'frequency', 'ValueChangedFcn', callbacks.refreshPlotOnly);
 h.xaxis.Layout.Row = 10;
 h.xaxis.Layout.Column = [2 4];
-
-h.yaxis = struct('Value', 'Cp');
 
 h.autoAxes = uicheckbox(g, 'Text', 'auto axes', 'Value', true, 'ValueChangedFcn', callbacks.onAutoAxesChanged);
 h.autoAxes.Layout.Row = 11;

@@ -77,18 +77,19 @@ every family. Native Rayleigh-Lamb fitting preserves excluded DC/nonfinite rows,
 evaluates only positive finite frequencies and reconstructs predictions in the
 original order, with unavailable predictions explicit. Invalid selected data are
 rejected without repairing the fitting mask. Its direct model evaluator still
-requires positive finite frequencies. Other nonlinear evaluators can require
-full-axis support even for excluded rows; mRLFE validates full-axis frequency support
-and requires selected frequencies in ascending order. AE IOP/HGO keeps its atlas
+requires positive finite frequencies. The study contract states how mRLFE
+[fitting maps the original rows](../../docs/oce_study_contract.md#shared-preparation-explicit-model-choice)
+and which axis its [public forward solver requires](../../docs/oce_study_contract.md#model-specific-contracts).
+AE IOP/HGO keeps its atlas
 support restrictions. The direct plate fit supports A0 only and requires explicit
 current thickness/density and its physical assumptions. Errors/rejections must stay
 visible. This change does not trim/regrid arrays or modify inverse algorithms to
 make an unsupported request fit. No universal cross-family support is claimed.
 
-For PML01–PML03, preparation still requires validated per-acquisition OCE products,
+Preparation requires validated per-acquisition OCE products,
 reviewed estimator/mask selection, condition/repetition matching and signed geometry.
 Experimental fitting additionally needs density, calibrated current physical thickness
-and explicit model/modal support evidence. Missing Pulse processing belongs to OCE.
+and explicit model/modal support evidence. Pulse processing belongs to OCE.
 QH target grouping follows the explicit policy below. Pulse full-dispersion
 selection remains a separate workflow and can reuse `prepareOceFitObservations`;
 a Pulse period or filter center cannot replace the measured dispersion axis.

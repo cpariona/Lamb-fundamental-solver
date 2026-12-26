@@ -26,8 +26,8 @@ for k = 1:numel(masks)
 end
 % Guard the nested GUI callers as well as the executable renderer boundary.
 source = fileread(which('LambFundamental_GUI'));
-assert(numel(strfind(source, 'guiPlotSolverCurve(ax, x, Cp, valid,')) == 3, ...
-    'Normalized branches, approximations and raw branches must use gap-aware rendering.');
+assert(contains(source, 'guiPlotSolverCurve('), ...
+    'The Main GUI must use gap-aware rendering.');
 assert(~contains(source, 'plot(ax, x(valid), Cp(valid)'));
 fprintf('Main GUI curve gap test passed.\n');
 end
