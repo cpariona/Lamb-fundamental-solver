@@ -104,10 +104,6 @@ if modelKey == "mrlfe"
     extra = appendPolicySummary(extra, "termination", getField(metadata, 'termination', struct()), "policy");
     extra = appendPolicySummary(extra, "fallback", getField(metadata, 'fallback', struct()), "policy");
     extra = appendQualitySummary(extra, getField(metadata, 'quality', struct()));
-    a0Policy = getField(metadata.executionProfile, 'a0Policy', "");
-    if strlength(string(a0Policy)) > 0
-        extra(end+1) = "A0 policy: " + string(a0Policy);
-    end
 end
 
 [visibleBranch, validCount, totalCount] = firstVisibleBranchSummary(guiResult);
@@ -350,8 +346,6 @@ branches = getField(options, 'branchNames', getField(requestedOptions, 'branchNa
 if ~isempty(branches)
     lines(end+1) = "  requested branches: " + strjoin(string(branches), ", ");
 end
-lines(end+1) = "  A0Like termination policy: physicalTail";
-lines(end+1) = "  S0Like termination policy: none";
 if isfield(params, 'solveComplexK')
     lines(end+1) = "  solveComplexK: " + string(logical(params.solveComplexK));
 end

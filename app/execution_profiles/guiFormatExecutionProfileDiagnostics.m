@@ -172,7 +172,7 @@ end
 if isfield(metadata, 'useUnifiedAtlasRoute')
     settings(end+1) = "useUnifiedAtlasRoute = " + string(logical(metadata.useUnifiedAtlasRoute));
 end
-if isfield(metadata, 'a0Policy')
-    settings(end+1) = "A0 policy = " + string(metadata.a0Policy);
+if isfield(metadata, 'terminationPolicies') && ~isempty(metadata.terminationPolicies)
+    settings(end+1) = "termination policies = " + strjoin(metadata.terminationPolicies, ", ");
 end
 end

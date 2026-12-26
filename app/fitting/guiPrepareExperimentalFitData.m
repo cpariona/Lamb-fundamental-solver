@@ -3,9 +3,11 @@ function prepared = guiPrepareExperimentalFitData(imported, varargin)
 %   Frequency is converted to Hz and phase speed to m/s. Nonfinite or
 %   nonpositive rows are removed, at least two valid rows are required, and
 %   output is sorted by ascending frequency. Duplicate frequencies use the
-%   selected policy (mean by default); duplicate logical Use values combine
-%   with any. The returned provenance retains source, column, unit, duplicate,
-%   removal, and output-row evidence.
+%   selected policy (mean by default). The mean policy applies exclusions
+%   before averaging: a frequency with any included row is included with the
+%   mean of its included rows only; a frequency whose rows are all excluded
+%   stays excluded with the mean of those rows. The returned provenance
+%   retains source, column, unit, duplicate, removal, and output-row evidence.
 
 p = inputParser;
 addRequired(p, 'imported', @isstruct);
@@ -87,8 +89,10 @@ policy = lower(string(p.Results.DuplicatePolicy));
 if duplicateCount > 0
     switch policy
         case "mean"
-            phaseSpeed = accumarray(group, phaseSpeed, [], @mean);
-            requestedUse = accumarray(group, requestedUse, [], @any);
+            groupUse = accumarray(group, requestedUse, [], @any);
+            averagedRows = requestedUse | ~groupUse(group);
+            phaseSpeed = accumarray(group(averagedRows), phaseSpeed(averagedRows), [], @mean);
+            requestedUse = groupUse;
             frequency = uniqueFrequency;
         case "first"
             firstIndex = accumarray(group, (1:numel(group))', [], @min);

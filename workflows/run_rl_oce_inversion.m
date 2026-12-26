@@ -46,14 +46,11 @@ study.reuseOnly = true;      % false explicitly enables a new native fit
 study.saveResult = false;
 study.showFigure = false;
 study.exportFigure = false;
-study.resultFile = "";
 study.existingNativeResult = [];
 study.existingAssembly = [];
 study.plotTargetFrequency_Hz = []; % Pulse plot only; not fitting mask
 study.displayLabel = "";
 study.displaySubtitle = "";
-study.figureFolder = "";
-study.figureName = "";
 
 %% 2. INITIALIZE LAMB AND OCE (MATLAB Editor Run Section)
 % Run Section may use a temporary MATLAB file; never use mfilename here.

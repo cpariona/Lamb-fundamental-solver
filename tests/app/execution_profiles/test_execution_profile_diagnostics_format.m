@@ -61,7 +61,7 @@ mrlfeLines = guiFormatExecutionProfileDiagnostics(mrlfeMetadata, ...
     'TotalCount', 10, ...
     'ElapsedSeconds', 7.5, ...
     'Fallback', false, ...
-    'ExtraLines', ["A0 policy: physicalTail"]);
+    'ExtraLines', ["termination policy: physicalTail"]);
 assertContains(mrlfeLines, "requested: Balanced");
 assertContains(mrlfeLines, "effective: Balanced");
 assertContains(mrlfeLines, "support mode: direct");
@@ -69,7 +69,21 @@ assertContains(mrlfeLines, "solver preset: Balanced");
 assertContains(mrlfeLines, "numerical preset: balanced");
 assertNotContains(mrlfeLines, "atlas preset:");
 assertContains(mrlfeLines, "actual route: elastic_adaptive");
-assertContains(mrlfeLines, "A0 policy: physicalTail");
+assertContains(mrlfeLines, "termination policy: physicalTail");
+
+%% mRLFE diagnostics report the solved termination policy of each branch.
+quality = struct('accepted', true, 'reason', "accepted");
+a0Result = struct('termination', struct('policy', "physicalTail"), 'quality', quality);
+s0Result = struct('termination', struct('policy', "none"), 'quality', quality);
+a0Lines = guiFormatExecutionProfileDiagnostics( ...
+    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, a0Result, 'A0Policy', "physicalTail"), ...
+    'Model', "mRLFE");
+s0Lines = guiFormatExecutionProfileDiagnostics( ...
+    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, s0Result, 'A0Policy', "physicalTail"), ...
+    'Model', "mRLFE");
+assertContains(a0Lines, "termination policies = physicalTail");
+assertContains(s0Lines, "termination policies = none");
+assertNotContains(s0Lines, "physicalTail");
 fitToolSource = fileread(which('FitTool_GUI'));
 assert(contains(fitToolSource, '"fit numerical preset: "'));
 assert(~contains(fitToolSource, '"fit atlas preset: "'));

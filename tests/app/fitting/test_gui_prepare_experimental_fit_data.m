@@ -15,11 +15,22 @@ prepared = guiPrepareExperimentalFitData(imported, ...
     'FrequencyUnit', "kHz", 'DuplicatePolicy', "mean");
 
 verifyEqual(testCase, prepared.frequency_Hz, [1000; 3000; 5000]);
-verifyEqual(testCase, prepared.Cp_mps, [8; 12; 12], 'AbsTol', 1e-12);
+verifyEqual(testCase, prepared.Cp_mps, [8; 14; 12], 'AbsTol', 1e-12);
 verifyEqual(testCase, prepared.validMask, [true; true; true]);
 verifyEqual(testCase, prepared.metadata.removedInvalidRows, 2);
 verifyEqual(testCase, prepared.metadata.duplicateRowsCollapsed, 1);
 verifyEqual(testCase, prepared.metadata.sourceType, "experimental_file");
+end
+
+function testMeanPolicyWithoutMixedExclusions(testCase)
+imported = struct('numericData', [1 4 0; 1 6 0; 2 10 1; 2 14 1], ...
+    'columnNames', ["f", "Cp", "Use"]);
+
+prepared = guiPrepareExperimentalFitData(imported, 'UseColumn', 3);
+
+verifyEqual(testCase, prepared.frequency_Hz, [1; 2]);
+verifyEqual(testCase, prepared.Cp_mps, [5; 12], 'AbsTol', 1e-12);
+verifyEqual(testCase, prepared.validMask, [false; true]);
 end
 
 function testRejectSameColumns(testCase)

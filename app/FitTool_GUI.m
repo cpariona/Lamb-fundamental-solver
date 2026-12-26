@@ -645,8 +645,7 @@ onFitModelChanged();
                 'VisibleBranch', string(branchName), ...
                 'ValidCount', validCount, ...
                 'TotalCount', totalCount, ...
-                'ElapsedSeconds', elapsedSeconds, ...
-                'ExtraLines', syntheticExtraLines(modelFamily, parts))];
+                'ElapsedSeconds', elapsedSeconds)];
     end
 
     function metadata = syntheticExecutionProfileMetadata(modelFamily, branchName, parts)
@@ -662,6 +661,8 @@ onFitModelChanged();
                     'DefaultSource', "FitTool synthetic default", ...
                     'EtaS', etaS, ...
                     'A0Policy', string(getControlField(parts.controls, 'mrlfeA0Policy', "physicalTail")));
+                % The resolver reports the A0 policy as route, also for S0Like.
+                metadata.routePolicy = "lamb.models.mrlfe.mrlfeSolve";
             case "acoustoelastic_iop_hgo"
                 [~, metadata] = aeResolveExecutionProfile(parts.controls, ...
                     'DefaultProfile', "Fast", ...
@@ -672,22 +673,14 @@ onFitModelChanged();
         end
     end
 
-    function extra = syntheticExtraLines(modelFamily, parts)
-        extra = strings(0, 1);
-        if string(modelFamily) == "mrlfe"
-            extra(end+1) = "A0 policy: " + string(getControlField(parts.controls, 'mrlfeA0Policy', "physicalTail"));
-        end
-        extra = extra(:);
-    end
-
     function extra = fitExtraLines(fitOutput)
         extra = strings(0, 1);
         if isfield(fitOutput, 'routePolicy')
             if isfield(fitOutput.routePolicy, 'actualPath')
                 extra(end+1) = "actual route: " + string(fitOutput.routePolicy.actualPath);
             end
-            if isfield(fitOutput.routePolicy, 'mrlfeA0Policy')
-                extra(end+1) = "A0 policy: " + string(fitOutput.routePolicy.mrlfeA0Policy);
+            if isfield(fitOutput.routePolicy, 'terminationPolicy')
+                extra(end+1) = "termination policy: " + string(fitOutput.routePolicy.terminationPolicy);
             end
         end
         if isfield(fitOutput, 'fitResult') && isfield(fitOutput.fitResult, 'modelEvaluation') && ...
