@@ -131,22 +131,6 @@ publishWithoutOverwrite(staging,study.resultFile);
 end
 
 
-function publishWithoutOverwrite(staging,destination)
-% Same-folder move without REPLACE_EXISTING: a destination that appeared after
-% the preflight check is refused, never replaced. Requires the MATLAB JVM; without
-% it this errors rather than risk overwriting.
-noOptions=javaArray('java.nio.file.CopyOption',0);
-from=java.nio.file.Paths.get(char(staging),javaArray('java.lang.String',0));
-to=java.nio.file.Paths.get(char(destination),javaArray('java.lang.String',0));
-try
-    java.nio.file.Files.move(from,to,noOptions);
-catch exception
-    assert(~isfile(destination),'lamb:study:OutputExists', ...
-        'Refusing to overwrite an existing inversion MAT.');
-    rethrow(exception);
-end
-end
-
 function deleteIfPresent(file)
 if isfile(file),delete(file);end
 end

@@ -625,8 +625,6 @@ verifyEqual(testCase,string({dir(fullfile(folder,'*.mat')).name}),"inversion.mat
 end
 
 function [args,study,folder,cleanup]=stagedSaveFixture(competing)
-% A shadowing save double either fails after writing partial bytes or, to model
-% a race, creates the final destination while the staging file is being saved.
 root=tempname;mkdir(root);oldPath=path;
 cleanup=onCleanup(@()cleanupProvenanceFixture(oldPath,root));
 source=fullfile(root,"Results","Stretch_1p00000","summary.mat");
@@ -645,17 +643,28 @@ nativeResult=struct('experimental',experimental,'sourceReference',string(source)
 review=struct('modelBranch',"A0",'modelAssumptionsJustification',"Synthetic");
 args={study,inputs,nativeResult,struct('density_kgpm3',1050,'thickness_m',.0005), ...
     review,false,projectRoot,"Plate"};
+if competing
+    mkdir(folder);shadowSave(root,study.resultFile);
+else
+    shadowSave(root,"");
+end
+end
+
+function shadowSave(root,competingFile)
+% The double writes partial bytes to its target and fails. With COMPETINGFILE it
+% instead creates that file while the save is in progress, then succeeds.
 mock=fullfile(root,'mock');mkdir(mock);
 writeFixtureFunction(fullfile(mock,'save.m'),[ ...
     "function save(varargin)", ...
-    "fid=fopen(varargin{1},'w');fwrite(fid,'partial');fclose(fid);", ...
-    "if isfile(fullfile(fileparts(mfilename('fullpath')),'race.txt'))", ...
-    "    fid=fopen(strtrim(fileread(fullfile(fileparts(mfilename('fullpath')),'race.txt'))),'w');", ...
-    "    fwrite(fid,'competing');fclose(fid);return", ...
+    "race=fullfile(fileparts(mfilename('fullpath')),'race.txt');", ...
+    "if isfile(race)", ...
+    "    fid=fopen(strtrim(fileread(race)),'w');fwrite(fid,'competing');fclose(fid);", ...
     "end", ...
-    "error('lamb:test:SaveFailed','Injected save failure.');","end"]);
-if competing
-    mkdir(folder);writeFixtureFunction(fullfile(mock,'race.txt'),string(study.resultFile));
+    "fid=fopen(varargin{1},'w');fwrite(fid,'partial');fclose(fid);", ...
+    "if ~isfile(race),error('lamb:test:SaveFailed','Injected save failure.');end", ...
+    "end"]);
+if competingFile~=""
+    writeFixtureFunction(fullfile(mock,'race.txt'),string(competingFile));
 end
 addpath(mock,'-begin');
 end
@@ -729,6 +738,43 @@ verifyFalse(testCase,isfield(saved.failureRecord.request,'experimentRoot'));
 verifyFalse(testCase,contains(string(saved.failureRecord.errorMessage),string(root)));
 verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
     'lamb:study:OutputExists');
+end
+
+function testFailureRecordNeverReplacesOrLeavesPartialFile(testCase)
+for competing=[false true]
+    checkFailureRecordPublication(testCase,competing);
+end
+end
+
+function checkFailureRecordPublication(testCase,competing)
+root=tempname;mkdir(root);oldPath=path;
+cleanup=onCleanup(@()cleanupProvenanceFixture(oldPath,root)); %#ok<NASGU>
+c=baseCase(root,"Stretch_1p00000");
+plan=struct('experimentRoot',string(root), ...
+    'oceRepositoryRoot',"missing_OCE_checkout",'cases',c, ...
+    'execute',false,'exportFigure',false,'saveResult',true, ...
+    'continueOnError',true,'inversionsRoot',fullfile(root,'OCE_Inversions'));
+preview=runOceInversionBatch(plan,"Plate");
+folder=preview.cases{1}.figureFolder;
+record=fullfile(folder,"inversion_failure.mat");
+if competing
+    shadowSave(root,record);
+else
+    shadowSave(root,"");
+end
+plan.execute=true;
+batch=verifyWarning(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+    'lamb:batch:FailurePersistence');
+verifyEqual(testCase,batch.report.status,"failed");
+verifyEqual(testCase,batch.report.failureRecordFile,"");
+if competing
+    verifyEqual(testCase,fileread(record),'competing');
+    verifyEqual(testCase,string({dir(fullfile(folder,'*.mat')).name}), ...
+        "inversion_failure.mat");
+else
+    verifyFalse(testCase,isfile(record));
+    verifyEmpty(testCase,dir(fullfile(folder,'*.mat')));
+end
 end
 
 function testUnreviewedAllFrequenciesAreNotAutomated(testCase)
