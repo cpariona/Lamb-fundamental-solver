@@ -274,5 +274,12 @@ if ~isempty(result)
 end
 folder=fileparts(path);
 if ~isfolder(folder),mkdir(folder);end
-save(path,'failureRecord','-v7.3');
+staging=[tempname(char(folder)) '.mat'];
+discardStaging=onCleanup(@()deleteIfPresent(staging)); %#ok<NASGU>
+save(staging,'failureRecord','-v7.3');
+publishWithoutOverwrite(staging,path);
+end
+
+function deleteIfPresent(file)
+if isfile(file),delete(file);end
 end
