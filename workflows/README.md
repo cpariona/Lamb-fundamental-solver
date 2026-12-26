@@ -146,8 +146,9 @@ instead of keeping destinations from the preceding study.
 Inversions never relocate or edit OCE `Results` inputs. Set `inversions_root`
 (human Editor workflow), `plan.inversionsRoot` (programmatic batch) or
 `study.inversionsRoot` (single study) to an **absolute** `OCE_Inversions`
-destination if desired.
-This default applies only when `experimentRoot` is directly inside
+destination if desired. All three name the external root above the experiment
+folders; the default layout appends `<experiment>`, so do not include it.
+The default root applies only when `experimentRoot` is directly inside
 `OCE_Experiments`; it uses
 `fullfile(fileparts(fileparts(experimentRoot)),"OCE_Inversions")`.
 For any other directory layout, a batch requires an explicit absolute
@@ -385,8 +386,8 @@ record; their on-disk bytes and original field names are preserved.
 The default full MATLAB figure export
 is hidden during batch execution; it saves FIG and TIF and closes the GUI.
 `plan.continueOnError=true` optionally collects failures rather than stopping
-on the first exception. With `continueOnError=false`, the original exception is
-still raised after recording the failure. The
+on the first exception; `continueOnError=false` (default) rethrows the original
+exception. The
 [study contract](../docs/oce_study_contract.md#programmable-one-case-and-batch-execution-reviewed-inputs-only)
 owns the failure records and the `partial` status.
 

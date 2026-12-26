@@ -361,11 +361,12 @@ diagnostics and figures can still be interpreted from the stored payload;
 fresh OCE recovery and current source authentication still require the original
 experiment inputs.
 
-The change preserved every variable of 288 archived QH inversions;
+Temporary v7 copies preserved every variable of the 288 archived QH inversions,
+whose original files were not modified;
 [PR #177](https://github.com/cpariona/Lamb-fundamental-solver/pull/177) records
 the measurements. The maintained persistence regression covers QH/Pulse and
-RL/Plate with new v7 and historical v7.3 reuse, including byte-for-byte preservation of existing files and changed-observation
-rejection. Pulse coverage is synthetic; the 288 real archives are QH.
+RL/Plate with new v7 and historical v7.3 reuse, including byte-for-byte
+preservation of existing files and changed-observation rejection. Pulse coverage is synthetic; the 288 real archives are QH.
 
 The existing `nativeResult.experimental`, `nativeResult.options`, `physical`,
 `review`, `assembly`, `observationReview` and frequency-mapping tables retain the
@@ -609,10 +610,9 @@ request, error identifier, portable stack-location names and UTC time; an earlie
 replaced. `saveResult=false` leaves the failure in the returned batch report
 only. A failure before fitting is **not** a fitted result or physical finding.
 If native fitting succeeds but persistence or presentation fails, the batch
-reports `partial` and retains the native result and metrics in memory. Its
-failure record distinguishes the completed stage (`completedThrough`) and
-references any saved
-native MAT by a path relative to the batch `inversionsRoot`, with
+reports `partial` and retains the native result in the returned `results` and
+its metrics in the returned `report`. Its failure record distinguishes the
+completed stage (`completedThrough`) and references any saved native MAT by a path relative to the batch `inversionsRoot`, with
 a `nativeResultBase` marker. A one-output call to
 `executeOceInversionStudy` still raises downstream errors; its optional second
 output returns that error alongside the completed fit for batch coordination.
