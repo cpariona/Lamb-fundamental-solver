@@ -233,10 +233,11 @@ OCE's maintained `loadExperimentalLog` imports workbook columns as text before s
 | `fitFrequencySelection`, `fitFrequency_Hz`, `fullBandReviewed` | `all` requires an explicit `fullBandReviewed=true` acknowledgement in both manual and batch workflows; `interval=[low high]` and `explicit` select reviewed observed/nominal Hz. This acknowledgement does not validate any source-quality row. No nearest-valid repair or interpolation. |
 | `physical`, `review` | Native Plate density and explicit A0/thickness/density/support review; default direction-matched OCE current full thickness per original row, optional reviewed scalar alternative. |
 | `fitOptions` | Native options, forwarded unchanged. Empty options reuse a supplied result's effective settings; a new request otherwise uses native defaults. |
-| `existingNativeResult`, `existingAssembly`, `resultFile`, `reuseOnly` | Approved native objects or a MAT with `nativeResult` and `assembly`. Default `reuseOnly=true` rejects changed requests before fitting. |
+| `existingNativeResult`, `existingAssembly`, `reuseOnly` | Approved native objects; when empty, `nativeResult` and `assembly` are read from the resolved `resultFile` if it exists. Default `reuseOnly=true` rejects changed requests before fitting. |
 | `plotTargetFrequency_Hz` | Pulse graphic targets, independent of fitting selection; compatible OCE sampling is preferred. |
 | `showFigure`, `displayLabel`, `displaySubtitle` | One diagnostic with the approved fixed typography and renderer. |
-| `saveResult`, `exportFigure`, `figureFolder`, `figureName` | Opt-in persistence; defaults create no files. Existing destinations are never overwritten. |
+| `saveResult`, `exportFigure` | Opt-in persistence; defaults create no files. Existing destinations are never overwritten. |
+| `outputTag`, `outputRelativeFolder` | Optional; they determine the resolved outputs `resultFile`, `figureFolder` and `figureName`, which are not configuration: assigned values are replaced. |
 
 For `explicit`, `fitFrequency_Hz` contains researcher-requested nominal frequencies.
 QH matches the registered physical excitation values and retains the existing
@@ -545,7 +546,9 @@ differs, `reuseOnly=true` rejects before optimization. Native configuration or
 source changes never silently trigger a fit. Setting `reuseOnly=false` explicitly
 permits one call to `rlFitDispersionData`; repetitions are not averaged.
 
-`resultFile` can recover a saved `nativeResult` and `assembly` when saving is off.
+A saved `nativeResult` and `assembly` can be recovered when saving is off by
+setting `outputTag` or `outputRelativeFolder` so that the resolved `resultFile`
+is the saved MAT.
 Alternatively supply `existingNativeResult` and `existingAssembly` explicitly.
 Historical containers remain manually opened rather than decoded through a
 generic legacy loader. A new save requires a different, absent destination.

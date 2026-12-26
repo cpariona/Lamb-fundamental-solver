@@ -49,14 +49,11 @@ study.reuseOnly = true;      % false explicitly enables native fitting
 study.saveResult = false;
 study.showFigure = false;
 study.exportFigure = false;
-study.resultFile = "";
 study.existingNativeResult = [];
 study.existingAssembly = [];
 study.plotTargetFrequency_Hz = []; % Pulse presentation only
 study.displayLabel = "";
 study.displaySubtitle = "";
-study.figureFolder = "";
-study.figureName = "";
 
 %% 2. INITIALIZE LAMB AND OCE (MATLAB Editor Run Section)
 % MATLAB may run sections from Temp; resolve the real open Editor file.

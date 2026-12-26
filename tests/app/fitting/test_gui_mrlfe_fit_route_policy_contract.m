@@ -42,6 +42,7 @@ assert(isfield(etaSOutput, 'routePolicy'), 'mRLFE fit output must expose routePo
 assert(etaSOutput.routePolicy.routeFamily == "public_solver", 'A0Like etaS fitting should use public solver route.');
 assert(etaSOutput.routePolicy.expectedPath == "mrlfe_public_solver", 'Unexpected expected path family for A0Like etaS fitting.');
 assert(etaSOutput.routePolicy.actualPath == "viscoelastic_adaptive", 'A0Like etaS fitting did not use the viscoelastic adaptive engine.');
+assert(etaSOutput.routePolicy.terminationPolicy == "physicalTail", 'A0Like fitting should report the solved physicalTail termination.');
 
 %% A0Like mu fitting with fixed etaS: same atlas route family
 muRequest = guiBuildFitRequest("mrlfe", ...
@@ -95,6 +96,7 @@ s0Output = mrlfeGuiFitSolver(s0Request);
 assert(s0Output.routePolicy.routeFamily == "public_solver", 'S0Like etaS fitting should use public solver route.');
 assert(s0Output.routePolicy.expectedPath == "mrlfe_public_solver", 'Unexpected expected path family for S0Like etaS fitting.');
 assert(s0Output.routePolicy.actualPath == "viscoelastic_adaptive", 'S0Like etaS fitting did not use the viscoelastic adaptive engine.');
+assert(s0Output.routePolicy.terminationPolicy == "none", 'S0Like fitting should report the solved none termination.');
 
 fprintf('A0Like etaS route: expected %s | actual %s\n', etaSOutput.routePolicy.expectedPath, etaSOutput.routePolicy.actualPath);
 fprintf('A0Like mu route:   expected %s | actual %s\n', muOutput.routePolicy.expectedPath, muOutput.routePolicy.actualPath);

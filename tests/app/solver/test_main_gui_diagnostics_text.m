@@ -8,7 +8,12 @@ setup = struct('modelType', "ShearPoisson", 'rho', 1070, 'mu', 158e3, ...
     'lambda', 7.89842e8, 'K', 7.89947e8, 'CL', 859.34, 'CT', 12.1517);
 
 assertRlDiagnostics(setup);
-assertMrlfeDiagnostics(setup);
+assertMrlfeStatus();
+a0Text = assertMrlfeDiagnostics(setup, "A0Like", "physicalTail");
+assertContains(a0Text, "termination policies = physicalTail");
+s0Text = assertMrlfeDiagnostics(setup, "S0Like", "none");
+assertContains(s0Text, "termination policies = none");
+assertNotContains(s0Text, "physicalTail");
 assertAeDiagnostics(setup);
 
 fprintf('Main GUI diagnostics text test passed.\n');
@@ -31,22 +36,21 @@ assertContains(txt, "lambda_Lame");
 assertNotContains(txt, "Rayleigh-Lamb seed");
 end
 
-function assertMrlfeDiagnostics(setup)
-assertMrlfeStatus();
+function txt = assertMrlfeDiagnostics(setup, branchName, terminationPolicy)
 result = struct();
 result.model = "mrlfe";
-result.branch = "A0Like";
+result.branch = branchName;
 result.frequency_Hz = [300; 1000];
 result.phaseVelocity_mps = [2; 3];
 result.validMask = [true; true];
 result.quality = struct('accepted', true, 'reason', "accepted");
 result.execution = struct('internalEngine', "elastic_adaptive", ...
     'requestedPreset', "balanced", 'effectivePreset', "balanced");
-result.termination = struct('policy', "physicalTail", 'applied', false, ...
+result.termination = struct('policy', terminationPolicy, 'applied', false, ...
     'reason', "none", 'firstRejectedFrequency_Hz', nan);
 result.fallback = struct('policy', "none", 'applied', false, 'reason', "none");
 
-[~, profile] = mrlfeResolveExecutionProfile("A0Like", ...
+[~, profile] = mrlfeResolveExecutionProfile(branchName, ...
     struct('executionProfile', "Balanced"), ...
     'Surface', "solver", 'DefaultProfile', "Balanced", ...
     'DefaultSource', "Main GUI default", 'EtaS', 0, 'A0Policy', "physicalTail");
@@ -55,25 +59,23 @@ profile = mrlfeBuildSurfaceExecutionMetadata(profile, {result}, ...
     'RoutePolicy', "lamb.models.mrlfe.mrlfeSolve", ...
     'EtaS', 0, 'A0Policy', "physicalTail");
 
-view = makeView("mRLFERealK", "A0Like", result.phaseVelocity_mps, result.validMask, profile);
+view = makeView("mRLFERealK", branchName, result.phaseVelocity_mps, result.validMask, profile);
 view.metadata.modelResult = result;
-view.metadata.modelResults = struct('A0Like', result);
-view.metadata.execution = struct('A0Like', result.execution);
-view.metadata.termination = struct('A0Like', result.termination);
-view.metadata.fallback = struct('A0Like', result.fallback);
-view.metadata.quality = struct('A0Like', result.quality);
+view.metadata.modelResults = struct(branchName, result);
+view.metadata.execution = struct(branchName, result.execution);
+view.metadata.termination = struct(branchName, result.termination);
+view.metadata.fallback = struct(branchName, result.fallback);
+view.metadata.quality = struct(branchName, result.quality);
 params = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
 params.etaS = 0;
 view.metadata.options = struct('executionProfile', "Balanced", ...
-    'branchNames', "A0Like", 'mrlfeA0Policy', "physicalTail", 'mrlfeParams', params);
+    'branchNames', branchName, 'mrlfeA0Policy', "physicalTail", 'mrlfeParams', params);
 options = view.metadata.options;
 
 txt = guiBuildMainDiagnosticsText(view, result, options, setup);
 assertContains(txt, "mRLFE diagnostics");
 assertContains(txt, "numerical preset: balanced");
-assertContains(txt, "A0Like termination policy: physicalTail");
-assertContains(txt, "S0Like termination policy: none");
-assertContains(txt, "termination: physicalTail");
+assertContains(txt, "termination: " + terminationPolicy);
 assertNotContains(txt, "atlas preset:");
 end
 
