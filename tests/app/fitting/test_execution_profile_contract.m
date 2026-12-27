@@ -40,6 +40,13 @@ mrlfeOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'EtaS', reque
     'A0Policy', requestedRobustControls.mrlfeA0Policy);
 assert(mrlfeOptions.robustness == "Fast", ...
     'mRLFE default sweep options should select the public Fast profile.');
+try
+    lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'A0Policy', "none");
+    error('test:ExpectedRejection', 'Unsupported A0Policy was accepted.');
+catch exception
+    assert(strcmp(exception.identifier, 'MATLAB:InputParser:ArgumentFailedValidation'), ...
+        'Unexpected error: %s', exception.message);
+end
 
 %% mRLFE public fit route applies the fast preset by default.
 params = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();

@@ -63,5 +63,13 @@ for i = 1:numel(profiles)
     assert(fitMetadata.internalAtlasPreset == presets(i), 'mRLFE Fit internal preset metadata mismatch.');
 end
 
+try
+    mrlfeResolveExecutionProfile("A0Like", "Fast", 'A0Policy', "none");
+    error('test:ExpectedRejection', 'Unsupported A0Policy was accepted.');
+catch exception
+    assert(strcmp(exception.identifier, 'MATLAB:InputParser:ArgumentFailedValidation'), ...
+        'Unexpected error: %s', exception.message);
+end
+
 fprintf('Model execution profile resolver tests passed.\n');
 end
