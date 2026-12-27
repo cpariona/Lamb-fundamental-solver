@@ -23,7 +23,8 @@ if ~any(surface == ["gui", "main", "solver", "api", "fit"])
     error('mrlfeResolveExecutionProfile:UnsupportedSurface', ...
         'Unsupported mRLFE profile surface: %s.', surface);
 end
-options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS);
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS, ...
+    'A0Policy', p.Results.A0Policy);
 options.executionProfile = requestedProfile;
 options.effectiveExecutionProfile = effectiveProfile;
 options.robustness = requestedProfile;

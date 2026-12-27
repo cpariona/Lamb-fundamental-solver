@@ -90,6 +90,13 @@ s0Lines = guiFormatExecutionProfileDiagnostics( ...
 assertContains(a0Lines, "termination policies = physicalTail");
 assertContains(s0Lines, "termination policies = none");
 assertNotContains(s0Lines, "physicalTail");
+try
+    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, a0Result, 'A0Policy', "none");
+    error('test:ExpectedRejection', 'Unsupported A0Policy was accepted.');
+catch exception
+    assert(strcmp(exception.identifier, 'MATLAB:InputParser:ArgumentFailedValidation'), ...
+        'Unexpected error: %s', exception.message);
+end
 fitToolSource = fileread(which('FitTool_GUI'));
 assert(contains(fitToolSource, '"fit numerical preset: "'));
 assert(~contains(fitToolSource, '"fit atlas preset: "'));

@@ -1,12 +1,13 @@
 function options = mrlfeDefaultFitOptions(branchName, varargin)
 %MRLFEDEFAULTFITOPTIONS Default Fast options for mRLFE fits, studies and apps.
 %
-% physicalTail is the only A0 policy. A0Policy is accepted for existing callers.
+% physicalTail is the only A0 policy; A0Policy rejects any other value.
 
 p = inputParser;
 addRequired(p, 'branchName', @(x)ischar(x) || isstring(x));
 addParameter(p, 'EtaS', 0.05, @(x)isnumeric(x) && isscalar(x) && isfinite(x));
-addParameter(p, 'A0Policy', "physicalTail", @(x)ischar(x) || isstring(x));
+addParameter(p, 'A0Policy', "physicalTail", ...
+    @(x)(ischar(x) || isstring(x)) && isequal(string(x), "physicalTail"));
 parse(p, branchName, varargin{:});
 
 branchName = string(p.Results.branchName);
