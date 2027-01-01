@@ -44,14 +44,18 @@ kh = k*h;
 s1 = cpState.s1;
 s2 = cpState.s2;
 
-% The combinations have finite limits at s1 = 0 and s1 = s2. A separation of
-% 1e-7 evaluates them there with an error of that order.
-minSeparation = 1e-7;
-if abs(s1) < minSeparation
-    s1 = minSeparation;
+% The combinations have finite limits at s1 = s2 and s1 = 0, where they are
+% evaluated with a small separation. The roots of det(M) do not change when s1
+% and s2 are exchanged or when s1 changes sign, so a separation that keeps the
+% mean displaces them only to second order.
+separation = 1e-6;
+if abs(s2 - s1) < separation
+    meanRoot = (s1 + s2)/2;
+    s1 = meanRoot - separation/2;
+    s2 = meanRoot + separation/2;
 end
-if abs(s2 - s1) < minSeparation
-    s2 = s1 + minSeparation;
+if abs(s1) < separation
+    s1 = separation;
 end
 
 [p1, r1] = boundaryColumns(s1, s2, kh);
