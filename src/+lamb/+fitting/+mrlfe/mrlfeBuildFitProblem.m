@@ -48,6 +48,13 @@ branchName = string(branchName);
 solverOptions = lamb.fitting.getFitConfigValue(fitConfig, 'solverOptions', ...
     lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', 0.05));
 
+% An option that no code reads would be saved with the fit as if it had acted.
+unknown = setdiff(fieldnames(solverOptions), ...
+    [fieldnames(lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName)); {'numerics'; 'forwardModel'}]);
+if ~isempty(unknown)
+    error('mrlfe:UnknownSolverOption', 'Unknown mRLFE solver option: %s.', strjoin(unknown, ', '));
+end
+
 baseParams = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 baseParams.etaS = localEtaSFromOptions(solverOptions);
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...

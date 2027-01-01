@@ -49,6 +49,7 @@ branch = struct();
 branch.k = k;
 branch.Cp = omega ./ real(k);
 branch.attenuation = -imag(k);
+branch.attenuation(isnan(k)) = NaN; % An unsolved k is NaN only in its real part.
 branch.cutIndex = cutIndex;
 end
 
@@ -75,8 +76,8 @@ end
 
 function k = solveRoot(predicted, omega, fluidDensity, etaS, mrlfeParams, problem)
 % Secant iteration on det(M). Returns NaN unless it converges to a root less
-% than 0.2 % away from the prediction. Otherwise the caller shortens the step, so
-% that modes separated by more than that are not exchanged.
+% than 0.2 % away from the prediction. Otherwise the caller shortens the step. An
+% exchange of modes therefore needs two roots that are almost equal.
 mrlfeParams.fluidDensity = fluidDensity;
 mrlfeParams.etaS = etaS;
 matrix = @(k) lamb.models.mrlfe.core.mrlfeMatrix(k, omega, problem.material, problem.geometry, mrlfeParams);

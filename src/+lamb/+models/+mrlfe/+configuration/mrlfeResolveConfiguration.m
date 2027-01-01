@@ -11,7 +11,6 @@ end
 resolvedRequest = mergeRequestWithDefaults(request);
 lamb.models.mrlfe.configuration.mrlfeValidateRequest(resolvedRequest);
 
-defaultOptions = lamb.models.mrlfe.mrlfeDefaultOptions();
 preset = lamb.models.mrlfe.configuration.mrlfeGetNumericalPreset(resolvedRequest.numerics.preset);
 
 configuration = struct();
@@ -23,7 +22,7 @@ configuration.request = resolvedRequest;
 configuration.parameters = publicParametersFromRequest(resolvedRequest);
 configuration.solverParams = buildSolverParams(resolvedRequest);
 configuration.internalOptions = buildInternalOptions(resolvedRequest);
-configuration.qualityOptions = defaultOptions.quality;
+configuration.qualityOptions = struct('minValidFraction', 0.50, 'maxRelativeJump', 0.25);
 configuration.public = struct( ...
     'requested', struct( ...
         'parameters', requestedParametersFromRequest(request), ...

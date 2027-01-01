@@ -42,6 +42,9 @@ assertErrorId(@() lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params,
 assertErrorId(@() lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(setfield(params, 'mu', 0), frequency_Hz, "A0Like", options), 'mrlfe:InvalidMaterial'); %#ok<SFLD>
 assertErrorId(@() lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params, frequency_Hz, "A0Like", struct('mrlfeNumericalPreset', "unsupported")), 'mrlfe:InvalidNumericalPreset');
 
+assertErrorId(@() lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params, frequency_Hz, "A0Like", ...
+    struct('mrlfeParams', struct('useComplexLambda', true))), 'mrlfe:UnknownRequestField');
+
 fprintf('Model-owned mRLFE solve-request builder test passed.\n');
 end
 

@@ -9,11 +9,10 @@ params = guiMergeStructs(lamb.models.mrlfe.configuration.mrlfeDefaultWorkflowPar
     guiGetStructField(guiRequest, 'params', struct()));
 options = guiGetStructField(guiRequest, 'options', struct());
 [profile, profileMetadata] = guiNormalizeExecutionProfile(options, ...
-    'DefaultProfile', guiGetStructField(options, 'robustness', "Balanced"), ...
+    'DefaultProfile', "Balanced", ...
     'DefaultSource', "model default");
 options.executionProfile = profile;
 options.effectiveExecutionProfile = profile;
-options.robustness = profile;
 options.mrlfeParams = mrlfeResolveParams(guiRequest, options);
 
 branchNames = mrlfeSelectedBranches(options);

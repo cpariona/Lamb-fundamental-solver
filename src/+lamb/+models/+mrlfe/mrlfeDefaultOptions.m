@@ -5,7 +5,4 @@ function options = mrlfeDefaultOptions()
 
 options = struct();
 options.numerics = struct('preset', "fast");
-options.quality = struct( ...
-    'minValidFraction', 0.50, ...
-    'maxRelativeJump', 0.25);
 end

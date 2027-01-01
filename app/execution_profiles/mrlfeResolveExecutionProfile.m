@@ -25,7 +25,6 @@ end
 options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS);
 options.executionProfile = requestedProfile;
 options.effectiveExecutionProfile = effectiveProfile;
-options.robustness = requestedProfile;
 options.mrlfeNumericalPreset = numericalPreset;
 
 metadata.requestedExecutionProfile = requestedProfile;

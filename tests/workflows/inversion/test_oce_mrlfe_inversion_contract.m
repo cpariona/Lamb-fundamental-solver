@@ -59,6 +59,15 @@ for name=["thickness_m","fluidDensity_kgpm3","fluidSoundSpeed_mps"]
 end
 end
 
+function testUnknownSolverOptionIsRejectedBeforeFitting(testCase)
+[assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
+native=translateOceMrlfeConfig(reviewedConfig());
+native.solverOptions=lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like",'EtaS',5);
+native.solverOptions.terminationPolicy="physicalTail";
+verifyError(testCase,@()lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native), ...
+    'mrlfe:UnknownSolverOption');
+end
+
 function testReviewPreflightsWithoutFittingAndKeepsRows(testCase)
 mock=installNativeFitDouble(testCase);
 [assembly,obs]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);

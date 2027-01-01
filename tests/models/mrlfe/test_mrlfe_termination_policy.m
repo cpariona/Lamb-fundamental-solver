@@ -9,8 +9,17 @@ assert(all(complete.validMask) && ~complete.termination.applied && ...
     complete.termination.reason == "none", ...
     'A complete curve must not report a cut.');
 
-% No physical case is known in which the root is lost, so the cut is imposed on
-% a solved branch: first inside the grid, then at its first point.
+% A fluid slower than the plate wave has no bound S0 mode, so nothing is solved.
+slowFluid = request;
+slowFluid.branch = "S0Like";
+slowFluid.fluid.soundSpeed_mps = 16;
+lost = lamb.models.mrlfe.mrlfeSolve(slowFluid);
+assert(lost.termination.applied && ~any(lost.validMask) && ...
+    all(isnan(lost.phaseVelocity_mps)) && all(isnan(lost.attenuation_Npm)), ...
+    'A lost root must not publish speed or attenuation.');
+
+% No case is known in which the root is lost later, so the cut is imposed on a
+% solved branch: first inside the grid, then at its first point.
 configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(request);
 problem = lamb.models.mrlfe.core.mrlfeBuildProblem(configuration);
 for cutIndex = [40, 2, 1]

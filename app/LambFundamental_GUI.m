@@ -171,7 +171,6 @@ updateAxisFieldState();
             options.computeA0 = false;
             options.computeS0 = false;
             options.runMRLFE = false;
-            options.acoustoelasticOptions = aeGuiBuildOptions(options.executionProfile);
             return;
         end
 

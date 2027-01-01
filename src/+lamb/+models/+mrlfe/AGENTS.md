@@ -39,15 +39,18 @@ solvers or result builders must not create an alternate RL route.
   sound speed, also at the seed frequency, where S0 travels at about twice the
   shear speed. Leaky waves are not followed.
 - The names `A0Like` and `S0Like` describe the path from the Rayleigh-Lamb seed,
-  not which side of the plate moves. With a dense fluid such as water the two
-  modes stay apart: at high frequency `A0Like` moves the fluid side and `S0Like`
-  the free side.
+  not which side of the plate moves. In the plates studied with water the two
+  modes stay apart (14 % or more) and at high frequency `A0Like` moves mainly the
+  fluid side and `S0Like` the free side.
 - With a fluid much lighter than the plate, such as air, both modes move both
-  sides equally and their speeds converge. Above omega*thickness/cT of about 18
-  they differ by less than 0.2 %, and above about 40 the follower can exchange
-  them. Speed and attenuation stay right within that difference, but the name no
-  longer tells which side moves. Do not add a mechanism to separate them: a
-  measured speed cannot tell them apart.
+  sides about equally and converge. Above omega*thickness/cT of about 18, with
+  cT = sqrt(mu/rho), their complex wavenumbers differ by less than 0.2 %. Higher
+  up they localize, with viscosity on either side, and the follower can exchange
+  them. Production presets did so in one of the plates studied, from 43. Speed
+  stays right within that difference. Attenuation is only certain to within 0.2 %
+  of the wavenumber. Which side moves has to be checked with the mode shape.
+  Do not add a mechanism to separate the modes: a measured speed cannot tell
+  them apart.
 - With strong damping `-imag(k)` can exceed `real(k)`. The root is still correct,
   but its phase speed is hardly measurable.
 
