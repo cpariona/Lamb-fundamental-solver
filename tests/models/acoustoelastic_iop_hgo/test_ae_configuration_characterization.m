@@ -9,14 +9,6 @@ assert(production.refineLocalMinima == true);
 assert(production.atlasInitializationMinFrequency_Hz == 300);
 assert(production.atlasInitializationNumFrequencyPoints == 50);
 assert(production.atlasBranchPolicy == "atlasA0");
-for diagnosticField = ["trackingMethod", "numCpScanPoints", "usePhysicalCpWindow"]
-    assert(~isfield(production, diagnosticField), ...
-        'Public production defaults must not expose %s.', diagnosticField);
-end
-diagnostic = lamb.models.acoustoelastic_iop_hgo.configuration.aeDefaultDiagnosticOptions();
-assert(diagnostic.numCpScanPoints == 1400);
-assert(diagnostic.maxLocalCandidates == 12);
-assert(diagnostic.trackingMethod == "globalScan");
 
 profileNames = ["Fast", "Balanced", "Robust"];
 expectedY = [300, 600, 900];

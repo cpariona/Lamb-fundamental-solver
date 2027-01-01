@@ -67,9 +67,9 @@ real or a complex wavenumber.
 
 AE retains constitutive/prestress, residual physics, atlas construction,
 tracking/refinement, selection policy, result and quality boundaries. `solvers`
-owns the production atlas operations; `diagnostics` owns direct real-Cp solves
-and identity evidence. Diagnostic results do not replace official `atlasA0`
-arrays. The result owner is reused by atlas and requested-grid assembly.
+owns the production atlas operations; `diagnostics` owns identity evidence.
+Diagnostic results do not replace official `atlasA0` arrays. The result owner is
+reused by atlas and requested-grid assembly.
 
 The Acoustoelastic α–γ (AE-αγ) family owns the dimensionless physical A0
 curve, forward prediction and principal-state interpretation in

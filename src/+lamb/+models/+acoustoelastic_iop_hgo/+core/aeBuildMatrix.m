@@ -1,4 +1,4 @@
-function [M, aux] = aeBuildMatrix(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState)
+function M = aeBuildMatrix(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState)
 %AEBUILDMATRIX Build the 5x5 acoustoelastic matrix in a scaled exponential basis.
 %
 % The rows are the five boundary conditions of Appendix Eq. A17 of Li et al.
@@ -65,16 +65,6 @@ M = [p1, r1, (p2 - p1)/(s2 - s1), (r2 - r1)/(s2 - s1), fluid];
 
 if isfield(options, 'normalizeRows') && options.normalizeRows
     M = normalizeMatrixRows(M);
-end
-
-if nargout > 1
-    aux = struct();
-    aux.k = k;
-    aux.kh = kh;
-    aux.s1 = s1;
-    aux.s2 = s2;
-    aux.xi = cpState.xi;
-    aux.rootInfo = cpState.rootInfo;
 end
 end
 

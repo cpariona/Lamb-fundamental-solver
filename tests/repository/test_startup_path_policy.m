@@ -66,6 +66,6 @@ assert(isempty(which('test_rl_fit_synthetic_A0')), 'Test bodies leaked into star
 assert(isempty(which('mrlfeBenchmarkExecutionProfiles')), 'Benchmark leaked into startup.');
 assert(isempty(which('SweepTool_GUI')), 'Retired SweepTool GUI leaked into startup.');
 assert(isempty(which('aeRunSensitivity')), 'Studies leaked into startup.');
-assert(isempty(which('aeDiagnoseModalAtlas')), 'Solver diagnostics leaked into startup.');
+assert(isempty(which('aeAnalyzeSweepReliability')), 'Solver diagnostics leaked into startup.');
 fprintf('Startup path isolation and public API resolution passed.\n');
 end

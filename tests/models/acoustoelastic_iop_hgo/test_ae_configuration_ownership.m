@@ -12,7 +12,6 @@ end
 [production, productionMetadata] = lamb.models.acoustoelastic_iop_hgo.configuration.aeResolveConfiguration(struct());
 assert(production.atlasNumYPoints == 1000);
 assert(production.atlasTopNMinima == 18);
-assert(~isfield(production, 'trackingMethod'));
 assert(~isfield(productionMetadata, 'surface'));
 
 overrides = struct('atlasNumYPoints', 777, 'atlasTopNMinima', 9, ...
@@ -22,10 +21,6 @@ assert(effective.atlasNumYPoints == 777);
 assert(effective.atlasTopNMinima == 9);
 assert(effective.atlasBranchPolicy == "atlasA0");
 assert(metadata.profileOverrideApplied == true);
-
-diagnostic = lamb.models.acoustoelastic_iop_hgo.configuration.aeDefaultDiagnosticOptions(struct('numCpScanPoints', 555));
-assert(diagnostic.numCpScanPoints == 555);
-assert(diagnostic.trackingMethod == "globalScan");
 
 % A misspelt or retired option must not be ignored.
 assertErrorContains(@()lamb.models.acoustoelastic_iop_hgo.configuration.aeResolveConfiguration( ...

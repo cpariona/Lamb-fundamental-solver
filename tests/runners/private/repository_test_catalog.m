@@ -58,7 +58,6 @@ entries = [ ...
     "quick_smoke" "tests/studies/sensitivity/test_ae_sensitivity_study_contract.m"
     "quick_smoke" "tests/studies/sensitivity/test_sensitivity_plot_renderer_contract.m"
     "quick_smoke" "tests/models/acoustoelastic_iop_hgo/test_ae_identityA0_diagnostic_policy.m"
-    "quick_smoke" "tests/studies/test_ae_study_layout_contract.m"
     "quick_smoke" "tests/models/mrlfe/test_mrlfe_smoke.m"
     "quick_smoke" "tests/models/mrlfe/test_mrlfe_etaS_zero_limit.m"
     "quick_smoke" "tests/models/mrlfe/test_mrlfe_maintained_surface_contract.m"
