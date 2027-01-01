@@ -39,6 +39,9 @@ assert(isequal(branches.BranchID, [1; 2]));
 assert(isequal(branches.NumPoints, [3; 3]));
 assert(isequal(branches.FrequencyStart_Hz, [100; 100]));
 assert(isequal(branches.FrequencyEnd_Hz, [300; 300]));
+options.atlasMinBranchPoints = 4;
+[~, branches] = lamb.models.acoustoelastic_iop_hgo.tracking.aeLinkAtlasBranches(T, options);
+assert(isempty(branches), 'Branches with too few points must not be published.');
 end
 
 function assertSplitContract()
