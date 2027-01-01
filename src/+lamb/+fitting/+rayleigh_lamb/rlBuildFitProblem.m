@@ -24,6 +24,14 @@ function problem = rlBuildFitProblem(experimental, fitConfig)
 if nargin < 2 || ~isstruct(fitConfig)
     error('fitConfig must be provided as a structure.');
 end
+baseParams = lamb.models.rayleigh_lamb.rlDefaultParams();
+% Public fitting requests use unit-qualified SI names. Preserve the existing
+% model's rho/thickness/nu mathematics and legacy solver configurations.
+siNames = ["density_kgpm3", "thickness_m", "poisson_ratio", "mu_Pa", "lambda_Pa"];
+modelNames = ["rho", "thickness", "nu", "mu", "lambda"];
+% lambda is a valid parameter without a default.
+lamb.fitting.validateFitConfigNames(fitConfig, ...
+    [fieldnames(baseParams); cellstr(siNames(:)); {'lambda'}]);
 if ~isfield(fitConfig, 'freeParams') || isempty(fitConfig.freeParams)
     error('fitConfig.freeParams is required.');
 end
@@ -40,12 +48,7 @@ end
 branchName = lamb.fitting.getFitConfigValue(fitConfig, 'branchName', "A0");
 branchName = string(branchName);
 
-baseParams = lamb.models.rayleigh_lamb.rlDefaultParams();
 fixed = lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct());
-% Public fitting requests use unit-qualified SI names. Preserve the existing
-% model's rho/thickness/nu mathematics and legacy solver configurations.
-siNames = ["density_kgpm3", "thickness_m", "poisson_ratio", "mu_Pa", "lambda_Pa"];
-modelNames = ["rho", "thickness", "nu", "mu", "lambda"];
 for j = 1:numel(siNames)
     publicName = char(siNames(j)); modelName = char(modelNames(j));
     if isfield(fixed, publicName)
@@ -121,17 +124,15 @@ if any(lowerBounds(nuIndex) < 0.49 | upperBounds(nuIndex) >= 0.5 | ...
 end
 
 solverOptions = lamb.fitting.getFitConfigValue(fitConfig, 'solverOptions', lamb.models.rayleigh_lamb.rlDefaultOptions("Fast"));
+% The application records executionProfile; the solver does not read it.
+unknown = setdiff(fieldnames(solverOptions), ...
+    [fieldnames(lamb.models.rayleigh_lamb.rlDefaultOptions("Fast")); {'executionProfile'}]);
+if ~isempty(unknown)
+    error('lamb:rl:UnknownSolverOption', 'Unknown Rayleigh-Lamb solver option: %s.', strjoin(unknown, ', '));
+end
 fitOptions = lamb.fitting.getFitConfigValue(fitConfig, 'fitOptions', struct());
 if ~isfield(fitOptions, 'useStandardErrorWeights')
     fitOptions.useStandardErrorWeights = false;
-end
-if isfield(fitOptions, 'minValidFraction') && ~isempty(fitOptions.minValidFraction)
-    if ~isscalar(fitOptions.minValidFraction) || ~isfinite(fitOptions.minValidFraction) || fitOptions.minValidFraction ~= 1
-        error('lamb:fitting:PartialCoverageNotSupported', ...
-            ['Rayleigh-Lamb fitting no longer permits partial objective coverage. ' ...
-             'Remove fitOptions.minValidFraction or set it to 1.']);
-    end
-    fitOptions = rmfield(fitOptions, 'minValidFraction');
 end
 
 problem = struct();

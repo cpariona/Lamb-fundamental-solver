@@ -12,14 +12,14 @@ assert(isfolder(first) && isfolder(second) && first ~= second && ...
     'Every run must create its own folder under <root>/<model>/<task>.');
 
 repoRoot = testRepositoryRoot(mfilename('fullpath'));
-[parentFolder, name] = fileparts(repoRoot);
+[parentFolder, name, extension] = fileparts(repoRoot);
 try
-    resolveStudyOutputFolder(parentFolder, name, 'case_a');
+    resolveStudyOutputFolder(parentFolder, [name extension], 'case_a');
     error('test:NotRefused', 'A model folder led back into the repository.');
 catch exception
     assert(strcmp(exception.identifier, 'lamb:study:OutputRoot'), exception.message);
 end
-checkout = string(name);
+checkout = string([name extension]);
 if ispc, checkout = upper(checkout); end % Letter case does not separate folders there.
 for refused = [string(repoRoot), fullfile(repoRoot, "studies"), ...
         fullfile(repoRoot, "..", checkout), "Results"]

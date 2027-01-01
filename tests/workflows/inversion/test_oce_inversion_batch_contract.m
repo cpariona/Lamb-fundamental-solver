@@ -1227,6 +1227,70 @@ verifyEqual(testCase,count(string(fileread(fullfile(root,'recovery-calls.txt')))
 verifyFalse(testCase,isfield(alphaGamma,'recovery'));
 end
 
+function testMovedExperimentIsReusedOnlyWithIdenticalSources(testCase)
+for mode=["QH","Pulse"]
+    checkMovedExperimentReuse(testCase,mode);
+end
+end
+
+function checkMovedExperimentReuse(testCase,mode)
+[root,oceRoot,cases,cleanup]=sharedRecoveryFixture(mode); %#ok<ASGLU>
+parent=tempname;mkdir(parent);parentCleanup=onCleanup(@()rmdir(parent,'s')); %#ok<NASGU>
+families=["AEAlphaGamma","RayleighLamb"];
+plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), ...
+    'cases',cases(1),'execute',true,'exportFigure',false,'saveResult',true, ...
+    'inversionsRoot',fullfile(string(root),"Outputs"));
+for family=families
+    first.(family)=runOceInversionBatch(plan,family);
+end
+[~,name,suffix]=fileparts(root);
+moved=fullfile(string(parent),[name suffix]);copyfile(root,moved);
+% The producer double stores absolute paths; the real producer resolves them.
+file=fullfile(moved,"fixture-observations.mat");
+saved=load(file);observations=saved.observations;
+for k=1:numel(observations)
+    observations(k).result_file=replace(observations(k).result_file,string(root),moved);
+end
+save(file,'observations');
+sha256=@(file)oceInversionProvenance(file,"",false).inputFiles.sha256;
+plan.experimentRoot=moved;plan.inversionsRoot=fullfile(moved,"Outputs");plan.reuseOnly=true;
+for family=families
+    plan.saveResult=true;
+    again=runOceInversionBatch(plan,family);
+    original=first.(family);file=again.report.resultFile;
+    verifyTrue(testCase,startsWith(file,moved));
+    verifyTrue(testCase,again.results{1}.reusedResult);
+    verifyEqual(testCase,again.results{1}.nativeResult,original.results{1}.nativeResult);
+    verifyEqual(testCase,again.results{1}.studyRecord,original.results{1}.studyRecord);
+    verifyEqual(testCase,sha256(file),sha256(original.report.resultFile));
+    % Each altered copy differs from the reusable MAT in one thing.
+    payload=load(file);
+    source=endsWith(payload.studyRecord.inputFiles.path,"/r1/PhaseSpeed.mat");
+    verifyEqual(testCase,nnz(source),1);
+    altered=repmat({payload},7,1);
+    altered{1}.studyRecord.inputFiles.sha256(source)="different";
+    altered{2}.studyRecord.selection.experimentId="another";
+    altered{3}.studyRecord.inputFiles(source,:)=[];
+    altered{4}.studyRecord.inputFiles=payload.studyRecord.inputFiles([1:end,find(source)],:);
+    altered{5}=rmfield(payload,'studyRecord');
+    if family=="RayleighLamb"
+        altered{6}.nativeResult.problem.x0=2*payload.nativeResult.problem.x0;
+    else
+        altered{6}.nativeResult.physical.density_kgpm3=1051;
+    end
+    summary=endsWith(payload.studyRecord.inputFiles.path,"/summary.mat");
+    verifyEqual(testCase,nnz(summary),1);
+    altered{7}.studyRecord.inputFiles=payload.studyRecord.inputFiles([1:end,find(summary)],:);
+    plan.saveResult=false; % No failure record, so the same case can run again.
+    for k=1:numel(altered)
+        variables=altered{k};save(file,'-struct','variables');
+        lastwarn('');
+        verifyError(testCase,@()runOceInversionBatch(plan,family),'lamb:study:RequestMismatch');
+        verifyFalse(testCase,contains(string(lastwarn),"studyRecord"));
+    end
+end
+end
+
 function toggleLastByte(file)
 fid=fopen(file,'r+');cleanup=onCleanup(@()fclose(fid)); %#ok<NASGU>
 fseek(fid,-1,'eof');value=fread(fid,1,'*uint8');

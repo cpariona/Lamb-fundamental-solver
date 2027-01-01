@@ -289,10 +289,20 @@ Both reach the same unweighted `aeAlphaGammaFitDispersion`, one request per cond
 and signed direction. Pulse periods/repetitions are never spectral group IDs.
 
 Reuse requires identical observations/mask/IDs, physical inputs, effective options
-and source-result references. QH additionally compares the saved physical and
+and source-result files. QH additionally compares the saved physical and
 requested-frequency assembly, without duplicating grouping logic. Legacy outcome
 containers can be opened manually and their canonical `nativeResult`/`assembly`
 supplied explicitly. No generic legacy MAT decoder is added.
+
+**Source-file rule.** The source-result files are identical when their absolute
+paths are equal, in the same order. If the experiment folder moved, they are also
+identical when the `studyRecord` of the loaded `resultFile` has the same
+`experimentId` and, for each file in order, the same path relative to
+`experimentRoot` and the same SHA-256 as the current file. Anything else,
+including a missing or incomplete record, is a different source. Objects supplied
+through `existingNativeResult` have no record, so their absolute paths must be
+equal. Results of the opt-in `resolution_policy` also compare their whole
+`assembly`, which contains absolute paths, so they are not reused after a move.
 
 mRLFE and AE IOP/HGO problems also carry `solverRevision`, which changes when the
 solver gives different speeds for the same request. A result saved with another
@@ -300,9 +310,10 @@ revision, or without one, is never reused. It stays as it is: it is neither
 recalculated nor migrated.
 
 That reuse check establishes numerical request compatibility, not historical
-provenance equality. A compatible archived native result remains reusable even
-when it lacks input hashes. Matching `processing_run_id` alone never authenticates
-the bytes used during its historical OCE processing.
+provenance equality. At unchanged absolute source paths, a compatible archived
+native result remains reusable even when it lacks input hashes. Matching
+`processing_run_id` alone never authenticates the bytes used during its
+historical OCE processing.
 
 When `saveResult=true`, the existing result MAT additionally contains
 `studyRecord`, with no duplicate observation arrays:
@@ -475,8 +486,9 @@ fills a missing value and legacy native names are rejected. `executionProfile`
   below the native initialization anchor raise `lamb:fitting:AEObjectiveOutsideSupportedRange`.
   The workflow never trims or repairs observations.
   Review preflight builds the native problem and runs no forward solve.
-- Native reuse requires an identical native request, mask and source files. `fitConfig`
-  in `inversion.mat` stores the researcher SI inputs (`researcher`) and the native request (`native`).
+- Native reuse requires an identical native request and mask, and identical source files
+  under the source-file rule of the AE-αγ workflow section above. `fitConfig` in
+  `inversion.mat` stores the researcher SI inputs (`researcher`) and the native request (`native`).
 - Reports use the native phase-speed RMSE (m/s) over the fixed mask. It is a numerical
   residual, not a model-acceptance test or biomechanical validation.
 

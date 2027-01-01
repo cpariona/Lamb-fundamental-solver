@@ -123,6 +123,26 @@ verifyError(testCase,@()lamb.fitting.rayleigh_lamb.rlBuildFitProblem( ...
     experimental,bad),'lamb:rl:AmbiguousPhysicalInput');
 end
 
+function testLambdaAndSolverOptionNames(testCase)
+p = lamb.models.rayleigh_lamb.rlDefaultParams();
+ex = struct('frequency_Hz', [1000; 2000], 'Cp_mps', [3; 4], 'validMask', true(2, 1));
+lambda = 2 * p.mu * p.nu / (1 - 2 * p.nu);
+for name = ["lambda", "lambda_Pa"]
+    config = struct('freeParams', "mu", 'fixedParams', struct('modelType', "LameParameters"));
+    config.fixedParams.(name) = lambda;
+    problem = lamb.fitting.rayleigh_lamb.rlBuildFitProblem(ex, config);
+    verifyEqual(testCase, problem.baseParams.lambda, lambda);
+end
+% The application records executionProfile in the solver options.
+config = fitConfiguration(p, "A0");
+config.solverOptions.executionProfile = "Fast";
+problem = lamb.fitting.rayleigh_lamb.rlBuildFitProblem(ex, config);
+verifyEqual(testCase, problem.solverOptions, config.solverOptions);
+config.solverOptions.gridPointsTrackin = 300;
+verifyError(testCase, @() lamb.fitting.rayleigh_lamb.rlBuildFitProblem(ex, config), ...
+    'lamb:rl:UnknownSolverOption');
+end
+
 function testSelectedInvalidDataAreRejectedWithoutMaskRepair(testCase)
 p = lamb.models.rayleigh_lamb.rlDefaultParams();
 config = fitConfiguration(p, "A0");

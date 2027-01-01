@@ -15,10 +15,14 @@ function fitConfig = buildOceAeIopHgoFitConfig(ae)
 % No forward solve is run; native fixed-mask, frequency-axis and anchor
 % validation remain with aeBuildFitProblem at execution time. Thickness is
 % always fixed: it is reviewed geometry, never a fitted or OCE-derived value.
-assert(isstruct(ae)&&isscalar(ae)&&all(isfield(ae,["branchName","executionProfile", ...
-    "freeParams","fixedPhysical","initialGuess","bounds"])), ...
+fields={'branchName','executionProfile','freeParams','fixedPhysical','initialGuess','bounds'};
+assert(isstruct(ae)&&isscalar(ae)&&all(isfield(ae,fields)), ...
     'lamb:study:AEConfiguration', ...
     'Supply one complete AE IOP/HGO researcher configuration; no defaults are inferred.');
+unknown=setdiff(fieldnames(ae),fields);
+if ~isempty(unknown)
+    error('lamb:study:AEConfiguration','Unknown AE IOP/HGO configuration field: %s.',strjoin(unknown,', '));
+end
 branch=string(ae.branchName);
 assert(isscalar(branch)&&branch=="atlasA0",'lamb:study:AEBranch', ...
     'AE IOP/HGO inversion fits only the official atlasA0 curve; S0 and diagnostic branches are rejected.');

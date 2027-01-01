@@ -48,6 +48,9 @@ bad=base;bad.freeParams="thickness_m";
 verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
 bad=base;bad.initialGuess.mu_Pa=300e3;
 verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
+% An unknown field is not dropped silently.
+bad=base;bad.solverOptions=struct();
+verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
 % NaN placeholders are unapproved inputs.
 bad=base;bad.fixedPhysical.radius_m=NaN;
 failed=false;
@@ -185,6 +188,28 @@ verifyError(testCase,@()fitOceInversionNative(study,assembly,changed,physics,rev
 changedPhysics=physics;changedPhysics.native.initialGuess.mu=151e3;
 verifyError(testCase,@()fitOceInversionNative(study,assembly,experimental,changedPhysics, ...
     review,files,"AcoustoelasticIOPHGO"),'lamb:study:RequestMismatch');
+% After a move, the record identifies the sources and the revision still decides.
+root=tempname;cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
+source=fullfile(string(root),"Results","PhaseSpeed.mat");
+mkdir(fileparts(source));values=(1:5)';save(source,'values');
+inputFiles=oceInversionProvenance(source,"",false).inputFiles;
+inputFiles.path="Results/PhaseSpeed.mat";
+studyRecord=struct('selection',struct('experimentId',"synthetic"),'inputFiles',inputFiles);
+assembly.sourceResultFiles="Z:\earlier\Results\PhaseSpeed.mat";nativeResult=existing;
+moved=study;moved.existingNativeResult=[];moved.existingAssembly=[];
+moved.experimentRoot=string(root);moved.experimentId="synthetic";
+moved.resultFile=fullfile(string(root),"inversion.mat");
+request=@()fitOceInversionNative(moved,assembly,experimental,physics,review, ...
+    source,"AcoustoelasticIOPHGO");
+save(moved.resultFile,'nativeResult','assembly','studyRecord');
+[native,reused]=request();
+verifyTrue(testCase,reused);verifyEqual(testCase,native,existing);
+nativeResult.problem.solverRevision="earlier";
+save(moved.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
+nativeResult.problem=rmfield(nativeResult.problem,'solverRevision');
+save(moved.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
 end
 
 function testNativeFitPersistenceReuseAndFigureRetainTheOriginalRows(testCase)

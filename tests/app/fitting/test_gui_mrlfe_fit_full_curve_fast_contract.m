@@ -60,6 +60,18 @@ assert(isempty(normalized.fullCurve.denseSolver.rawResult), ...
 assert(contains(string(normalized.fullCurve.denseSolver.errorMessage), "skipped until requested"), ...
     'Dense-solver metadata must record that reevaluation is deferred.');
 
+%% The application moves fitOptions.forwardModel to the solver options.
+request.fitOptions = fitConfig.fitOptions;
+request.fitOptions.forwardModel = struct('maximumStep_Hz', 200);
+fitOutput = mrlfeGuiFitSolver(request);
+problem = fitOutput.fitResult.problem;
+assert(problem.solverOptions.forwardModel.maximumStep_Hz == 200, ...
+    'The requested forward-model policy must reach the solver options.');
+assert(isequal(problem.fitOptions, fitConfig.fitOptions), ...
+    'The forward-model policy must not be repeated in the fit options.');
+assert(isequal(fitOutput.request.fitOptions, request.fitOptions), ...
+    'The returned request must keep the fit options of the caller.');
+
 fprintf('Fit funcCount:  %d\n', fitResult.optimizer.output.funcCount);
 fprintf('Display source: %s\n', normalized.fullCurve.source);
 fprintf('Full curve:     %s\n', normalized.fullCurve.extension.errorMessage);

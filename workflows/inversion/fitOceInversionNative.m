@@ -29,7 +29,8 @@ if ~isempty(existing)&&~isempty(existingAssembly)
     else
         recordedFiles=string({existingAssembly.lineage.resultFile})';
     end
-    same=isequal(recordedFiles,string(sourceFiles(:)));
+    same=isequal(recordedFiles,string(sourceFiles(:)))|| ...
+        (isempty(study.existingNativeResult)&&sameMovedSources(study,recordedFiles,string(sourceFiles(:))));
     if family~="AEAlphaGamma"
         % Exact native request, including the unchanged observations and fixed mask.
         % The builders validate without optimizing.
@@ -100,6 +101,39 @@ if family~="AEAlphaGamma"
     assert(isequaln(nativeResult.frequency_Hz,experimental.frequency_Hz)&& ...
         isequaln(nativeResult.Cp_exp_mps,experimental.Cp_mps), ...
         'lamb:study:NativeRows','%s must retain the original observation rows.',family);
+end
+end
+
+function tf=sameMovedSources(study,recordedFiles,sourceFiles)
+% Moving an experiment changes only its absolute paths: the saved record must
+% prove the same experiment, relative paths and bytes, or the sources differ.
+% Persistence compares absolute paths for resolution_policy, so it is excluded.
+tf=false;
+if isfield(study,'fitFrequencySelection')&&study.fitFrequencySelection=="resolution_policy",return;end
+try
+    if ~ismember('studyRecord',who('-file',char(study.resultFile))),return;end
+    saved=load(study.resultFile,'studyRecord');
+    inputFiles=saved.studyRecord.inputFiles;
+    if ~isequal(string(saved.studyRecord.selection.experimentId),string(study.experimentId))|| ...
+            numel(recordedFiles)~=numel(sourceFiles)
+        return
+    end
+    root=strip(replace(string(study.experimentRoot),char(92),"/"),'right',"/")+"/";
+    recordedFiles=replace(recordedFiles,char(92),"/");
+    listedPaths=replace(string(inputFiles.path),char(92),"/");
+    if numel(unique(listedPaths))~=numel(listedPaths),return;end
+    for k=1:numel(sourceFiles)
+        current=replace(sourceFiles(k),char(92),"/");
+        if ~startsWith(current,root,'IgnoreCase',true),return;end
+        relative=extractAfter(current,strlength(root));
+        row=find(listedPaths==relative);
+        if ~isscalar(row)||~endsWith(recordedFiles(k),"/"+relative),return;end
+        hashed=oceInversionProvenance(sourceFiles(k),"",false);
+        if ~isequal(hashed.inputFiles.sha256,string(inputFiles.sha256(row))),return;end
+    end
+    tf=true;
+catch
+    % An unreadable record or source proves nothing.
 end
 end
 

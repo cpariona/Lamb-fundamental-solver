@@ -57,12 +57,33 @@ for name=["thickness_m","fluidDensity_kgpm3","fluidSoundSpeed_mps"]
     config.initialGuess=struct(char(name),1);config.bounds=struct(char(name),[.5 2]);
     verifyError(testCase,@()translateOceMrlfeConfig(config),'lamb:study:MrlfeConfig');
 end
+% An unknown field is not dropped silently.
+config=reviewedConfig();config.fitOption=struct('useStandardErrorWeights',true);
+verifyError(testCase,@()translateOceMrlfeConfig(config),'lamb:study:MrlfeConfig');
 end
 
 function testUnknownSolverOptionIsRejectedBeforeFitting(testCase)
 [assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
 native=translateOceMrlfeConfig(reviewedConfig());
 native.solverOptions=lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like",'EtaS',5);
+native.solverOptions.numerics=struct('preset',"fast");
+native.solverOptions.forwardModel=lamb.fitting.mrlfe.mrlfeDefaultFitGridPolicy();
+problem=lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native);
+verifyEqual(testCase,problem.solverOptions,native.solverOptions);
+verifyEqual(testCase,problem.baseParams.fluidDensity_kgm3,1000);
+verifyEqual(testCase,problem.baseParams.fluidSoundSpeed_mps,1500);
+for group=["numerics","forwardModel"]
+    bad=native;bad.solverOptions.(group).unreadKey=1;
+    message="";
+    try
+        lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,bad);
+    catch exception
+        verifyEqual(testCase,exception.identifier,'mrlfe:UnknownSolverOption');
+        message=string(exception.message);
+    end
+    verifySubstring(testCase,message,group);
+    verifySubstring(testCase,message,'unreadKey');
+end
 native.solverOptions.terminationPolicy="physicalTail";
 verifyError(testCase,@()lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native), ...
     'mrlfe:UnknownSolverOption');
@@ -215,6 +236,33 @@ verifyTrue(testCase,reused);
 moved=qhAssembly;moved.physicalFrequency_Hz(2)=2100;
 verifyError(testCase,@()fitOceInversionNative(qh,moved,experimental,config, ...
     struct(),"synthetic/PhaseSpeed.mat","mRLFE"),'lamb:study:RequestMismatch');
+end
+
+function testMovedResultNeedsTheCurrentSolverRevision(testCase)
+installNativeFitDouble(testCase);
+root=tempname;cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
+source=fullfile(string(root),"Results","PhaseSpeed.mat");
+mkdir(fileparts(source));values=(1:5)';save(source,'values');
+[assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
+assembly.sourceResultFiles="Z:\earlier\Results\PhaseSpeed.mat";
+experimental=assembly.experimental;config=reviewedConfig();
+nativeResult=lamb.fitting.mrlfe.mrlfeFitDispersionData(experimental,translateOceMrlfeConfig(config));
+inputFiles=oceInversionProvenance(source,"",false).inputFiles;
+inputFiles.path="Results/PhaseSpeed.mat";
+studyRecord=struct('selection',struct('experimentId',"synthetic"),'inputFiles',inputFiles);
+study=struct('existingNativeResult',[],'existingAssembly',[],'experimentRoot',string(root), ...
+    'experimentId',"synthetic",'resultFile',fullfile(string(root),"inversion.mat"), ...
+    'reuseOnly',true,'excitationMode',"Pulse",'estimator',"kf_ridge");
+request=@()fitOceInversionNative(study,assembly,experimental,config,struct(),source,"mRLFE");
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+[native,reused]=request();
+verifyTrue(testCase,reused);verifyEqual(testCase,native,nativeResult);
+nativeResult.problem.solverRevision="earlier";
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
+nativeResult.problem=rmfield(nativeResult.problem,'solverRevision');
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
 end
 
 function testBatchPlanningIsReadOnlyAndFamilyOutputsAreSeparate(testCase)
