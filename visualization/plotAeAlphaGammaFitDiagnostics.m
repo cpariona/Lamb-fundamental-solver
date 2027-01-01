@@ -1,6 +1,6 @@
-function [fig, evidence] = plotAePlateFitDiagnostics(result, provenance, varargin)
-%PLOTAEPLATEFITDIAGNOSTICS Present an unchanged native Plate A0 inverse result.
-%   RESULT is aePlateFitDispersion output, including rejected candidates.
+function [fig, evidence] = plotAeAlphaGammaFitDiagnostics(result, provenance, varargin)
+%PLOTAEALPHAGAMMAFITDIAGNOSTICS Present an unchanged native AE alpha-gamma A0 inverse result.
+%   RESULT is aeAlphaGammaFitDispersion output, including rejected candidates.
 %   A cell vector of independent repetition results uses matching provenance cells
 %   and shared physical inputs/limits; coefficients and residuals stay per result.
 %   DisplayFrequency_Hz optionally selects exact stored frequencies for glyphs
@@ -57,11 +57,11 @@ if iscell(result)
                         hz=unique(f(mask&h==groups(g)),'sorted');
                         if numel(hz)>1,hz=linspace(min(hz),max(hz),128)';end
                         physical.thickness_m=groups(g);
-                        forward=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(hz,physical);
+                        forward=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(hz,physical);
                         populations{k,1}=[populations{k,1};forward.phaseVelocity_mps];
                     end
                 else
-                    forward=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion( ...
+                    forward=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion( ...
                         linspace(min(f(mask)),max(f(mask)),128)',physical);
                     populations{k,1}=[populations{k,1};forward.phaseVelocity_mps];
                 end
@@ -82,8 +82,8 @@ if iscell(result)
     options=namedargs2cell(shared);repetitionEvidence=cell(size(result));
     outsideNotes={strings(0,1);strings(0,1);strings(0,1)};
     colors=inverseSeriesStyle(numel(result));
-    tags={'plate_dispersion','plate_regression','plate_residuals'};
-    [fig,repetitionEvidence{1}]=plotAePlateFitDiagnostics(result{1},provenance{1},options{:});
+    tags={'alpha_gamma_dispersion','alpha_gamma_regression','alpha_gamma_residuals'};
+    [fig,repetitionEvidence{1}]=plotAeAlphaGammaFitDiagnostics(result{1},provenance{1},options{:});
     repHandles=gobjects(numel(result),1);hasModel=false;
     alpha=strings(numel(result),1);rmse=alpha;support=alpha;
     try
@@ -91,7 +91,7 @@ if iscell(result)
             if k==1
                 source=fig;
             else
-                [source,repetitionEvidence{k}]=plotAePlateFitDiagnostics(result{k},provenance{k},options{:});
+                [source,repetitionEvidence{k}]=plotAeAlphaGammaFitDiagnostics(result{k},provenance{k},options{:});
             end
             for panel=1:3
                 from=findall(source,'Tag',tags{panel});to=findall(fig,'Tag',tags{panel});
@@ -102,7 +102,7 @@ if iscell(result)
                 for j=1:numel(objects)
                     h=objects(j);tag=string(h.Tag);
                     if ~any(tag==["included_observations","native_regression_observations", ...
-                            "native_regression_line","native_residual","plate_forward"])&&~startsWith(tag,"offscale_")
+                            "native_regression_line","native_residual","alpha_gamma_forward"])&&~startsWith(tag,"offscale_")
                         continue
                     end
                     if k>1,h=copyobj(h,to);end
@@ -112,7 +112,7 @@ if iscell(result)
                         h.MarkerSize=4;
                     end
                     if tag=="included_observations",repHandles(k)=h;end
-                    if tag=="plate_forward"
+                    if tag=="alpha_gamma_forward"
                         h.HandleVisibility='off';hasModel=true;
                     end
                 end
@@ -123,7 +123,7 @@ if iscell(result)
             support(k)=physicalSupport(result{k});
             if k>1,close(source);end
         end
-        ax=findall(fig,'Tag','plate_dispersion');
+        ax=findall(fig,'Tag','alpha_gamma_dispersion');
         legendNames=arrayfun(@(k)"Rep. "+string(provenance{k}.repetitionId(1)),1:numel(result))';
         if hasModel
             repHandles(end+1)=plot(ax,NaN,NaN,'-.','Color','#202020','DisplayName','Model','LineWidth',1.5);
@@ -133,9 +133,9 @@ if iscell(result)
             'Interpreter','none','Box','off','FontSize',8,'NumColumns',4);
         legendObject.Layout.Tile='south';
         title(ax,["A. Dispersion";outsideNotes{1}],'FontSize',9,'FontWeight','normal');
-        title(findall(fig,'Tag','plate_regression'),["B. Regression";"\alpha / \gamma [kPa]";alpha;outsideNotes{2}], ...
+        title(findall(fig,'Tag','alpha_gamma_regression'),["B. Regression";"\alpha / \gamma [kPa]";alpha;outsideNotes{2}], ...
             'FontSize',9,'FontWeight','normal');
-        title(findall(fig,'Tag','plate_residuals'),["C. Residuals";"RMSE [Pa]";rmse;outsideNotes{3}], ...
+        title(findall(fig,'Tag','alpha_gamma_residuals'),["C. Residuals";"RMSE [Pa]";rmse;outsideNotes{3}], ...
             'FontSize',9,'FontWeight','normal');
         layout=findall(fig,'-isa','matlab.graphics.layout.TiledChartLayout');
         if all(cellfun(@(r)r.diagnostics.physicalCandidate,result))
@@ -154,7 +154,7 @@ if iscell(result)
         end
         layout.XLabel.String={char(statement),geometryCaption};
         layout.XLabel.Interpreter='tex';layout.XLabel.FontSize=9;
-        countNote=findall(fig,'Tag','plate_observation_count');
+        countNote=findall(fig,'Tag','alpha_gamma_observation_count');
         countNote.String=sprintf('Fitted observations: %d / %d', ...
             sum(cellfun(@(r)nnz(r.validMask),result)), ...
             sum(cellfun(@(r)numel(r.validMask),result)));
@@ -170,7 +170,7 @@ if iscell(result)
 end
 provenance=normalizeInverseProvenance(provenance);
 if result.model~="acoustoelastic_prestressed_plate"
-    error('lamb:visualization:UnsupportedResult','Use the native prestressed-plate result.');
+    error('lamb:visualization:UnsupportedResult','Use a native AE alpha-gamma result.');
 end
 for name=["label","material","sourceReference","modelAssumptionsJustification"]
     value=string(provenance.(name));
@@ -222,7 +222,7 @@ excludedForEta=~included&positive&isfinite(rowThickness)&rowThickness>0;
 q=pi*rowThickness(excludedForEta).*f(excludedForEta)./cp(excludedForEta);
 indices=find(excludedForEta);indices=indices(isfinite(q)&q>0);q=q(isfinite(q)&q>0);
 if ~isempty(q)
-    curve=lamb.models.acoustoelastic_prestressed_plate.aePlateA0MasterCurve(q);
+    curve=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaA0MasterCurve(q);
     etaDisplay(indices)=curve.etaSquared;
 end
 forward=struct('frequency_Hz',zeros(0,1),'phaseVelocity_mps',zeros(0,1));
@@ -242,7 +242,7 @@ if result.diagnostics.physicalCandidate
                 frequencies=linspace(min(frequencies),max(frequencies),128)';
             end
             physical.thickness_m=groupThickness(groupIndex);
-            mode=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion( ...
+            mode=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion( ...
                 frequencies,physical);
             forwardByThickness(groupIndex)=struct('thickness_m',groupThickness(groupIndex), ...
                 'sourceRows',rows,'mode',mode);
@@ -252,7 +252,7 @@ if result.diagnostics.physicalCandidate
         forwardStatus="supported candidate; exact-thickness model groups (numerical acceptance separate)";
     else
         frequencies=linspace(min(f(included)),max(f(included)),128)';
-        forward=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(frequencies,physical);
+        forward=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(frequencies,physical);
         forwardStatus="supported candidate (numerical acceptance is reported separately)";
     end
 end
@@ -304,13 +304,13 @@ if isfield(provenance,'sourceMasks')
     evidence.sourceAvailability.interpolated=isfield(provenance.sourceMasks,'interpolated_mask');
     evidence.sourceAvailability.extrapolated=isfield(provenance.sourceMasks,'extrapolated_mask');
 end
-displayLabel=string(provenance.label);displaySubtitle="AE Plate inversion | A0 working hypothesis";
+displayLabel=string(provenance.label);displaySubtitle="AE-\alpha\gamma inversion | A0 working hypothesis";
 if isfield(provenance,'displayLabel'),displayLabel=string(provenance.displayLabel);end
 if isfield(provenance,'displaySubtitle'),displaySubtitle=string(provenance.displaySubtitle);end
 physicalStatement="Physical support: "+physicalSupport(result);
 regressionStatement="Regression not solvable";
 if solvable,regressionStatement="Regression solvable";end
-displayLabel=replace(displayLabel,"AE Plate inversion","Prestressed plate (A_{0}) inversion");
+displayLabel=replace(displayLabel,"AE alpha-gamma inversion","AE-\alpha\gamma (A_{0}) inversion");
 evidence.presentation=struct('regressionStatement',regressionStatement,'physicalStatement',physicalStatement);
 fig=figure('Color','w','Units','centimeters','Position',[2 2 17.8 18.5], ...
     'Visible',p.Results.Visible,'Name',char(displayLabel),'UserData',evidence);
@@ -342,12 +342,12 @@ try
                 if numel(one.frequency_Hz)==1,marker='.';end
                 lineHandle=plot(ax,one.frequency_Hz/1e3,one.phaseVelocity_mps, ...
                     '-.','Color','#202020','LineWidth',1.5,'Marker',marker, ...
-                    'DisplayName','Model','Tag','plate_forward');
+                    'DisplayName','Model','Tag','alpha_gamma_forward');
                 if j>1,lineHandle.HandleVisibility='off';end
             end
         else
             plot(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps,'-.','Color','#202020', ...
-                'LineWidth',1.5,'DisplayName','Model','Tag','plate_forward');
+                'LineWidth',1.5,'DisplayName','Model','Tag','alpha_gamma_forward');
         end
     end
     ylim(ax,limits);xlabel(ax,'Frequency [kHz]');ylabel(ax,'Phase speed [m/s]');
@@ -365,7 +365,7 @@ try
     title(ax,["A. Dispersion";outsideA],'FontSize',9,'FontWeight','normal');
     sharedLegend=legend(ax,'Orientation','horizontal','Interpreter','none', ...
         'Box','off','FontName','Arial','FontSize',8,'NumColumns',4);
-    sharedLegend.Layout.Tile='south';ax.Tag='plate_dispersion';
+    sharedLegend.Layout.Tile='south';ax.Tag='alpha_gamma_dispersion';
 
     ax=nexttile(layout,3);hold(ax,'on');
     visibleRegression=isfinite(etaDisplay)&isfinite(y);
@@ -399,7 +399,7 @@ try
     coefficients=string(sprintf('\\alpha = %.3g; \\gamma = %.3g [%s]', ...
         result.alpha_Pa/divisor,result.gamma_Pa/divisor,coefficientUnit));
     title(ax,["B. Regression";coefficients;outsideB], ...
-        'FontSize',9,'FontWeight','normal');ax.Tag='plate_regression';
+        'FontSize',9,'FontWeight','normal');ax.Tag='alpha_gamma_regression';
 
     ax=nexttile(layout,4);hold(ax,'on');
     residual=result.regressionResidual_Pa(:);
@@ -413,7 +413,7 @@ try
     xlabel(ax,'Frequency [kHz]');ylabel(ax,'Fitted minus observed [Pa]');
     outsideC=markOutside(ax,f/1e3,residual,included&isfinite(residual)&displayRows,residualLimits,"Pa","selected residual",observationColor);
     title(ax,["C. Residuals";string(sprintf('RMSE = %.3g Pa',result.regressionRMSE_Pa));outsideC], ...
-        'FontSize',9,'FontWeight','normal');ax.Tag='plate_residuals';
+        'FontSize',9,'FontWeight','normal');ax.Tag='alpha_gamma_residuals';
 
     support="\alpha \geq \gamma > 0";
     if ~result.diagnostics.physicalCandidate
@@ -439,10 +439,10 @@ try
     for k=1:numel(axesList)
         grid(axesList(k),'on');axesList(k).Title.FontSize=9;
     end
-    regressionAxes=findall(fig,'Tag','plate_regression');
+    regressionAxes=findall(fig,'Tag','alpha_gamma_regression');
     text(regressionAxes,.98,.98,sprintf('Fitted observations: %d / %d',nnz(included),n), ...
         'Units','normalized','HorizontalAlignment','right','VerticalAlignment','top', ...
-        'FontName','Arial','FontSize',9,'Tag','plate_observation_count');
+        'FontName','Arial','FontSize',9,'Tag','alpha_gamma_observation_count');
 catch exception
     close(fig);rethrow(exception);
 end

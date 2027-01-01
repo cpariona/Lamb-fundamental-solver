@@ -75,7 +75,7 @@ verifyError(testCase,@()runOceInversionBatch(bad,"AcoustoelasticIOPHGO"), ...
     'lamb:study:AEBranch');
 end
 
-function testBatchReportsNativePhaseSpeedMetricWithoutPlateAcceptance(testCase)
+function testBatchReportsNativePhaseSpeedMetricWithoutAlphaGammaAcceptance(testCase)
 root=tempname;mkdir(root);oldPath=path;
 cleanup=onCleanup(@()cleanupFixture(oldPath,root));
 mock=fullfile(root,'mock');mkdir(mock);
@@ -97,7 +97,7 @@ verifyEqual(testCase,batch.report.status,"completed");
 verifyEqual(testCase,batch.report.selectedObservations,2);
 verifyEqual(testCase,batch.report.nativeRMSE,1.25);
 verifyEqual(testCase,batch.report.nativeRMSEUnit,"m/s");
-verifyTrue(testCase,isnan(batch.report.plateNumericalAccepted));
+verifyTrue(testCase,isnan(batch.report.aeAlphaGammaNumericalAccepted));
 end
 
 function testReviewKeepsFullAxisAndFixedMaskAndEnforcesAnchor(testCase)

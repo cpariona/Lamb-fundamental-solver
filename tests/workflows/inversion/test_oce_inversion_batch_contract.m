@@ -73,8 +73,8 @@ for k=1:2
         else
             verifyEqual(testCase,c.physical,struct( ...
                 'density_kgpm3',config.material.density_kgpm3,'thickness_m',config.geometry.thickness_m));
-            verifyEqual(testCase,c.fitOptions,config.plate_fit_options);
-            verifyEqual(testCase,c.review.modelAssumptionsJustification,config.plate_model_assumptions_justification);
+            verifyEqual(testCase,c.fitOptions,config.ae_alpha_gamma_fit_options);
+            verifyEqual(testCase,c.review.modelAssumptionsJustification,config.ae_alpha_gamma_model_assumptions_justification);
             verifyTrue(testCase,isnan(c.thicknessReferenceSourceIndex));
             verifyFalse(testCase,isfield(c,'fitConfig'));
         end
@@ -90,7 +90,7 @@ end
 function testBuildPlansSelectionsAndLiteralConditions(testCase)
 [config,cleanup]=planningFixture("Pulse"); %#ok<ASGLU>
 config.subexperiments="Stretch_1p00000";
-config.families="Plate";config.repetitions="2";
+config.families="AEAlphaGamma";config.repetitions="2";
 config.scan_axes=1;config.directions="left";
 config.inversions_root="";
 % Recorded text remains literal, even when it looks numeric.
@@ -128,7 +128,7 @@ bad=config;bad.condition_keys="frequency_Hz";
 verifyError(testCase,@()buildOceInversionPlans(bad),'lamb:workflow:ConditionKeys');
 bad=config;bad.scan_axes=3;
 verifyError(testCase,@()buildOceInversionPlans(bad),'lamb:workflow:MissingDirection');
-bad=config;bad.families=["Plate" "Plate"];
+bad=config;bad.families=["AEAlphaGamma" "AEAlphaGamma"];
 verifyError(testCase,@()buildOceInversionPlans(bad),'lamb:workflow:Families');
 file=fullfile(config.experiment_root,'fixture-observations.mat');
 saved=load(file);observations=saved.observations;
@@ -140,7 +140,7 @@ end
 function testBuildPlansCarriesMrlfeRequestWithoutFitting(testCase)
 [config,cleanup]=planningFixture("QH"); %#ok<ASGLU>
 config.families="mRLFE";
-% mRLFE physics is never filled from the shared RL/Plate material fields.
+% mRLFE physics is never filled from the shared RL/AE alpha-gamma material fields.
 verifyError(testCase,@()buildOceInversionPlans(config),'lamb:workflow:MrlfeConfiguration');
 config.mrlfe_fit_config=struct('branchName',"A0Like",'freeParams',"mu_Pa", ...
     'fixedParams',struct('density_kgpm3',1050,'thickness_m',NaN,'poisson_ratio',.4999, ...
@@ -210,7 +210,7 @@ verifyEqual(testCase,string(which('oce.results.recoverSummaryObservations')), ..
 verifyError(testCase,@()buildOceInversionPlans(config), ...
     'lamb:workflow:OceRepositoryMismatch');
 verifyError(testCase,@()executeOceInversionStudy( ...
-    struct(),"Plate",config.oce_repository_root), ...
+    struct(),"AEAlphaGamma",config.oce_repository_root), ...
     'lamb:workflow:OceRepositoryMismatch');
 end
 
@@ -265,7 +265,7 @@ save(fullfile(root,'fixture-observations.mat'),'observations');
 fid=fopen(fullfile(root,'recovery-calls.txt'),'w');fclose(fid);
 config=struct('experiment_root',string(root),'inversions_root',fullfile(string(root),'Inversions'), ...
     'oce_repository_root',string(oceRoot),'subexperiments',"all", ...
-    'condition_keys',"strain_percent",'families',["RayleighLamb","Plate"], ...
+    'condition_keys',"strain_percent",'families',["RayleighLamb","AEAlphaGamma"], ...
     'repetitions',"all",'scan_axes',"all",'directions',"all",'curve',"smoothed", ...
     'fit_frequency_selection',"interval",'fit_frequency_hz',[700 1700], ...
     'full_band_reviewed',false,'plot_target_frequency_hz',[1000 1500], ...
@@ -276,8 +276,8 @@ config=struct('experiment_root',string(root),'inversions_root',fullfile(string(r
     'rl_mu_initial_guess_Pa',15000,'rl_mu_bounds_Pa',[1000 100000], ...
     'rl_fit_parameter_justification',"Synthetic mu", ...
     'rl_model_assumptions_justification',"Synthetic RL A0", ...
-    'plate_model_assumptions_justification',"Synthetic Plate A0", ...
-    'plate_fit_options',struct());
+    'ae_alpha_gamma_model_assumptions_justification',"Synthetic AE alpha-gamma A0", ...
+    'ae_alpha_gamma_fit_options',struct());
 end
 
 function testManualFullBandRequiresExplicitApproval(testCase)
@@ -353,21 +353,21 @@ container=fullfile(parent,"MyResearchData");mkdir(container);
 experimentsRoot=fullfile(container,"OCE_Experiments");mkdir(experimentsRoot);
 root=fullfile(experimentsRoot,"Experiment_A");mkdir(root);
 caseStudy=baseCase(root,"Stretch_1p00000");
-single=resolveOceInversionPaths(caseStudy,"Plate");
+single=resolveOceInversionPaths(caseStudy,"AEAlphaGamma");
 verifyEqual(testCase,single.resolvedOutputBase,"inversionsRoot");
 verifyEqual(testCase,single.summaryFile, ...
     fullfile(root,"Results","Stretch_1p00000","summary.mat"));
 % Changing the experiment must recompute the default output root.
 other=fullfile(parent,"Other","OCE_Experiments","Experiment_B.v2");mkdir(other);
 moved=single;moved.experimentRoot=string(other);
-moved=resolveOceInversionPaths(moved,"Plate");
+moved=resolveOceInversionPaths(moved,"AEAlphaGamma");
 verifyEqual(testCase,moved.resultFile,fullfile(parent,"Other", ...
-    "OCE_Inversions","Experiment_B.v2","Stretch_1p00000","Plate", ...
+    "OCE_Inversions","Experiment_B.v2","Stretch_1p00000","AEAlphaGamma", ...
     "Pulse_320.01us_initial_axis1_left","inversion.mat"));
 
 plan=struct('experimentRoot',string(root),'oceRepositoryRoot',"unused", ...
     'cases',caseStudy,'execute',false);
-for family=["RayleighLamb","Plate"]
+for family=["RayleighLamb","AEAlphaGamma"]
     batch=runOceInversionBatch(plan,family);
     expected=fullfile(container,"OCE_Inversions","Experiment_A", ...
         "Stretch_1p00000",family, ...
@@ -382,34 +382,34 @@ end
 % Never infer a default from an experiment outside OCE_Experiments.
 standalone=fullfile(parent,"StandaloneExperiment");mkdir(standalone);
 nonstandard=plan;nonstandard.experimentRoot=string(standalone);
-verifyError(testCase,@()runOceInversionBatch(nonstandard,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(nonstandard,"AEAlphaGamma"), ...
     'lamb:batch:InversionsRoot');
 nonstandard.inversionsRoot=fullfile(parent,"Reviewed_Inversions");
-explicit=runOceInversionBatch(nonstandard,"Plate");
+explicit=runOceInversionBatch(nonstandard,"AEAlphaGamma");
 verifyEqual(testCase,explicit.report.resultFile(1),string(fullfile( ...
     parent,"Reviewed_Inversions","StandaloneExperiment","Stretch_1p00000", ...
-    "Plate","Pulse_320.01us_initial_axis1_left","inversion.mat")));
+    "AEAlphaGamma","Pulse_320.01us_initial_axis1_left","inversion.mat")));
 % A supplied root changes only output storage; OCE inputs stay unchanged.
 plan.inversionsRoot=fullfile(parent,"Reviewed_Inversions");
 plan.cases.outputTag="band_1";
-custom=runOceInversionBatch(plan,"Plate");
+custom=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,custom.cases{1}.summaryFile, ...
     fullfile(root,"Results","Stretch_1p00000","summary.mat"));
 verifyEqual(testCase,custom.report.resultFile(1),string(fullfile( ...
     parent,"Reviewed_Inversions","Experiment_A", ...
-    "Stretch_1p00000","Plate","band_1","inversion.mat")));
+    "Stretch_1p00000","AEAlphaGamma","band_1","inversion.mat")));
 
-plan.cases.outputRelativeFolder=fullfile("Experiment_A","reviewed","Plate","custom");
-overridden=runOceInversionBatch(plan,"Plate");
+plan.cases.outputRelativeFolder=fullfile("Experiment_A","reviewed","AEAlphaGamma","custom");
+overridden=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,overridden.report.resultFile(1),string(fullfile( ...
     parent,"Reviewed_Inversions","Experiment_A","reviewed", ...
-    "Plate","custom","inversion.mat")));
+    "AEAlphaGamma","custom","inversion.mat")));
 plan.cases.outputRelativeFolder="../unsafe";
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:study:UnsafeOutputPath');
 
 plan.inversionsRoot="relative/path";
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:study:InversionsRoot');
 end
 
@@ -417,13 +417,13 @@ function testExplicitRelativeOverridesAndUnsafePaths(testCase)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s'));
 study=baseCase(root,"Stretch_1p00000");
 study.summaryRelativeFile=fullfile("Results","Reviewed","summary.mat");
-study.outputRelativeFolder=fullfile("Studies","agent01","Plate");
-one=resolveOceInversionPaths(study,"Plate");
+study.outputRelativeFolder=fullfile("Studies","agent01","AEAlphaGamma");
+one=resolveOceInversionPaths(study,"AEAlphaGamma");
 verifyEqual(testCase,one.summaryFile,fullfile(root,study.summaryRelativeFile));
 verifyEqual(testCase,one.resultFile,fullfile(root,study.outputRelativeFolder,"inversion.mat"));
 for unsafe=["../outside","C:/outside","/outside","a/../b"]
     bad=study;bad.outputRelativeFolder=unsafe;
-    verifyError(testCase,@()resolveOceInversionPaths(bad,"Plate"), ...
+    verifyError(testCase,@()resolveOceInversionPaths(bad,"AEAlphaGamma"), ...
         'lamb:study:UnsafeOutputPath');
 end
 end
@@ -445,8 +445,8 @@ plan.cases(2).outputTag="second_review";
 report=runOceInversionBatch(plan,"RayleighLamb");
 verifyEqual(testCase,height(report.report),2);
 verifyEqual(testCase,numel(unique(report.report.resultFile)),2);
-plate=runOceInversionBatch(plan,"Plate");
-verifyTrue(testCase,all(contains(plate.report.resultFile,"Plate")));
+alphaGamma=runOceInversionBatch(plan,"AEAlphaGamma");
+verifyTrue(testCase,all(contains(alphaGamma.report.resultFile,"AEAlphaGamma")));
 end
 
 function testLegacyRelativeSummarySurvivesBatchExecutionResolution(testCase)
@@ -514,7 +514,7 @@ changed=oceInversionProvenance(files,projectRoot,false);
 verifyEqual(testCase,string(fileread(queryLog)),queries);
 verifyEqual(testCase,changed.inputFiles.bytes,before.inputFiles.bytes);
 verifyNotEqual(testCase,changed.inputFiles.sha256,before.inputFiles.sha256);
-for family=["RayleighLamb","Plate"]
+for family=["RayleighLamb","AEAlphaGamma"]
     study=struct('saveResult',true,'resultFile',fullfile(root,family+".mat"));
     inputs=struct('inputHashes',before.inputFiles);
     verifyError(testCase,@()persistOceInversionStudy(study,inputs, ...
@@ -535,7 +535,7 @@ source=fullfile(root,"Results","Stretch_1p00000","summary.mat");
 mkdir(fileparts(source));values=(1:5)';save(source,'values');
 projectRoot=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 hashes=oceInversionProvenance(source,projectRoot);
-study=resolveOceInversionPaths(baseCase(root,"Stretch_1p00000"),"Plate");
+study=resolveOceInversionPaths(baseCase(root,"Stretch_1p00000"),"AEAlphaGamma");
 study.saveResult=true;study.showFigure=false;
 inputs=struct('inputHashes',hashes.inputFiles,'assembly', ...
     struct('experimental',struct('frequency_Hz',1000,'Cp_mps',3, ...
@@ -549,7 +549,7 @@ review=struct('modelBranch',"A0", ...
     'modelAssumptionsJustification',"Synthetic A0 review");
 study.fullBandReviewed=true;
 record=persistOceInversionStudy(study,inputs,nativeResult,physical, ...
-    review,false,projectRoot,"Plate");
+    review,false,projectRoot,"AEAlphaGamma");
 verifyEqual(testCase,replace(record.inputFiles.path,char(92),"/"), ...
     "Results/Stretch_1p00000/summary.mat");
 verifyEqual(testCase,record.pathBase,"experimentRoot");
@@ -558,25 +558,25 @@ verifyTrue(testCase,record.selection.fullBandReviewed);
 original=load(study.resultFile,'studyRecord','nativeResult');
 savedTime=dir(study.resultFile);
 reusedRecord=persistOceInversionStudy(study,inputs,nativeResult,physical, ...
-    review,true,projectRoot,"Plate");
+    review,true,projectRoot,"AEAlphaGamma");
 verifyEqual(testCase,reusedRecord,record);
 verifyEqual(testCase,load(study.resultFile,'studyRecord','nativeResult'),original);
 verifyEqual(testCase,dir(study.resultFile).bytes,savedTime.bytes);
 verifyError(testCase,@()persistOceInversionStudy(study,inputs,nativeResult,physical, ...
-    review,false,projectRoot,"Plate"),'lamb:study:OutputExists');
+    review,false,projectRoot,"AEAlphaGamma"),'lamb:study:OutputExists');
 changedNative=nativeResult;changedNative.unreviewedValue=42;
 verifyError(testCase,@()persistOceInversionStudy(study,inputs,changedNative,physical, ...
-    review,true,projectRoot,"Plate"),'lamb:study:HistoricalNativeMismatch');
+    review,true,projectRoot,"AEAlphaGamma"),'lamb:study:HistoricalNativeMismatch');
 % Native data are reusable, but new scientific claims cannot be attached to
 % the original MAT or to a new figure pointing to that MAT.
 changedReview=review;
 changedReview.modelAssumptionsJustification="Different experimental hypothesis";
 verifyError(testCase,@()persistOceInversionStudy(study,inputs,nativeResult,physical, ...
-    changedReview,true,projectRoot,"Plate"), ...
+    changedReview,true,projectRoot,"AEAlphaGamma"), ...
     'lamb:study:ScientificReviewMismatch');
 study.showFigure=true;
 verifyError(testCase,@()renderOceInversionStudy(study,struct(), ...
-    nativeResult,changedReview,"Plate"),'lamb:study:ScientificReviewMismatch');
+    nativeResult,changedReview,"AEAlphaGamma"),'lamb:study:ScientificReviewMismatch');
 verifyEqual(testCase,load(study.resultFile,'studyRecord','nativeResult'),original);
 verifyEqual(testCase,dir(study.resultFile).bytes,savedTime.bytes);
 % Different historic field names are accepted only when their meanings agree.
@@ -600,7 +600,7 @@ sel=rmfield(sel,{'fitFrequencySelection','fitFrequency_Hz'});
 studyRecord.selection=sel;
 save(study.resultFile,'studyRecord','-append');
 adapted=persistOceInversionStudy(study,inputs,nativeResult,physical, ...
-    review,true,projectRoot,"Plate");
+    review,true,projectRoot,"AEAlphaGamma");
 verifyEqual(testCase,adapted.selection.excitationMode,record.selection.excitationMode);
 verifyEqual(testCase,adapted.selection.fitFrequencySelection,record.selection.fitFrequencySelection);
 verifyEqual(testCase,adapted.selection.fitFrequency_Hz,record.selection.fitFrequency_Hz);
@@ -631,7 +631,7 @@ source=fullfile(root,"Results","Stretch_1p00000","summary.mat");
 mkdir(fileparts(source));values=(1:5)';save(source,'values');
 projectRoot=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 hashes=oceInversionProvenance(source,projectRoot);
-study=resolveOceInversionPaths(baseCase(root,"Stretch_1p00000"),"Plate");
+study=resolveOceInversionPaths(baseCase(root,"Stretch_1p00000"),"AEAlphaGamma");
 study.saveResult=true;study.showFigure=false;study.fullBandReviewed=true;
 folder=fileparts(study.resultFile);
 experimental=struct('frequency_Hz',1000,'Cp_mps',3,'validMask',true);
@@ -642,7 +642,7 @@ inputs=struct('inputHashes',hashes.inputFiles,'assembly', ...
 nativeResult=struct('experimental',experimental,'sourceReference',string(source));
 review=struct('modelBranch',"A0",'modelAssumptionsJustification',"Synthetic");
 args={study,inputs,nativeResult,struct('density_kgpm3',1050,'thickness_m',.0005), ...
-    review,false,projectRoot,"Plate"};
+    review,false,projectRoot,"AEAlphaGamma"};
 if competing
     mkdir(folder);shadowSave(root,study.resultFile);
 else
@@ -678,7 +678,7 @@ end
 function checkCompressedPersistence(testCase,mode)
 [root,oceRoot,cases,cleanup]=sharedRecoveryFixture(mode); %#ok<ASGLU>
 projectRoot=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
-for family=["Plate","RayleighLamb"]
+for family=["AEAlphaGamma","RayleighLamb"]
     c=cases(1);c.saveResult=true;
     c.existingNativeResult=[];c.existingAssembly=[];
     first=executeOceInversionStudy(c,family,oceRoot);
@@ -726,7 +726,7 @@ plan=struct('experimentRoot',string(root), ...
     'oceRepositoryRoot',"missing_OCE_checkout",'cases',c, ...
     'execute',true,'exportFigure',false,'saveResult',true, ...
     'continueOnError',true,'inversionsRoot',fullfile(root,'OCE_Inversions'));
-report=runOceInversionBatch(plan,"Plate");
+report=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,report.report.status,"failed");
 verifyTrue(testCase,isfile(report.report.failureRecordFile));
 saved=load(report.report.failureRecordFile,'failureRecord');
@@ -736,7 +736,7 @@ verifyFalse(testCase,isfield(saved.failureRecord.request,'inversionsRoot'));
 verifyEqual(testCase,saved.failureRecord.request.fitFrequency_Hz,c.fitFrequency_Hz);
 verifyFalse(testCase,isfield(saved.failureRecord.request,'experimentRoot'));
 verifyFalse(testCase,contains(string(saved.failureRecord.errorMessage),string(root)));
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:study:OutputExists');
 end
 
@@ -754,7 +754,7 @@ plan=struct('experimentRoot',string(root), ...
     'oceRepositoryRoot',"missing_OCE_checkout",'cases',c, ...
     'execute',false,'exportFigure',false,'saveResult',true, ...
     'continueOnError',true,'inversionsRoot',fullfile(root,'OCE_Inversions'));
-preview=runOceInversionBatch(plan,"Plate");
+preview=runOceInversionBatch(plan,"AEAlphaGamma");
 folder=preview.cases{1}.figureFolder;
 record=fullfile(folder,"inversion_failure.mat");
 if competing
@@ -763,7 +763,7 @@ else
     shadowSave(root,"");
 end
 plan.execute=true;
-batch=verifyWarning(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+batch=verifyWarning(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:batch:FailurePersistence');
 verifyEqual(testCase,batch.report.status,"failed");
 verifyEqual(testCase,batch.report.failureRecordFile,"");
@@ -791,7 +791,7 @@ planned=runOceInversionBatch(plan,"RayleighLamb");
 verifyEqual(testCase,planned.report.status,"planned");
 end
 
-function testRlSharedFitDoesNotRequirePlateOptions(testCase)
+function testRlSharedFitDoesNotRequireAlphaGammaOptions(testCase)
 p=lamb.models.rayleigh_lamb.rlDefaultParams();
 study=struct('existingNativeResult',[],'existingAssembly',[], ...
     'resultFile',string(tempname)+".mat",'reuseOnly',true,'excitationMode',"Pulse", ...
@@ -851,16 +851,16 @@ verifyError(testCase,@()oceInversionGraphicRows(observed, ...
     'lamb:study:GraphicMapping');
 end
 
-function testNativePlateReuseNeedsExactObservations(testCase)
+function testNativeAlphaGammaReuseNeedsExactObservations(testCase)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s'));
 physical=struct('density_kgpm3',1050,'thickness_m',.001);
 params=physical;params.alpha_Pa=300000;params.gamma_Pa=150000;
 frequencies=[1000;2000;3000;4000];
-model=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(frequencies,params);
+model=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(frequencies,params);
 experimental=struct('frequency_Hz',frequencies, ...
     'Cp_mps',model.phaseVelocity_mps,'validMask',true(4,1), ...
     'conditionId',"reviewed",'directionId',"axis1:left");
-nativeResult=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(experimental,physical);
+nativeResult=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(experimental,physical);
 assembly=struct('experimental',experimental, ...
     'sourceResultFiles',"synthetic/PhaseSpeed.mat");
 filename=fullfile(root,'inversion.mat');
@@ -869,12 +869,12 @@ study=struct('existingNativeResult',[],'existingAssembly',[], ...
     'resultFile',string(filename),'reuseOnly',true, ...
     'excitationMode',"Pulse",'fitOptions',struct());
 [out,reused]=fitOceInversionNative(study,assembly,experimental,physical, ...
-    struct(),"synthetic/PhaseSpeed.mat","Plate");
+    struct(),"synthetic/PhaseSpeed.mat","AEAlphaGamma");
 verifyTrue(testCase,reused);
 verifyEqual(testCase,out,nativeResult);
 changed=experimental;changed.validMask(1)=false;
 verifyError(testCase,@()fitOceInversionNative(study,assembly,changed,physical, ...
-    struct(),"synthetic/PhaseSpeed.mat","Plate"),'lamb:study:RequestMismatch');
+    struct(),"synthetic/PhaseSpeed.mat","AEAlphaGamma"),'lamb:study:RequestMismatch');
 end
 
 function testBatchReuseDoesNotOverwriteSavedResult(testCase)
@@ -891,19 +891,19 @@ plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), .
     'continueOnError',false,'reuseOnly',false, ...
     'inversionsRoot',externalRoot);
 plan.reuseOnly=true;
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:study:MissingReuseResult');
-preview=resolveOceInversionPaths(c,"Plate");
+preview=resolveOceInversionPaths(c,"AEAlphaGamma");
 verifyFalse(testCase,isfile(fullfile(preview.figureFolder,"inversion_failure.mat")));
 plan.reuseOnly=false;
-first=runOceInversionBatch(plan,"Plate");
+first=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,first.report.status,"completed");
 file=first.report.resultFile(1);
 verifyFalse(testCase,startsWith(file,string(root)+filesep), ...
     'Batch MAT must be saved outside the source experiment.');
 fid=fopen(file,'rb');before=fread(fid,inf,'*uint8');fclose(fid);
 plan.reuseOnly=true;
-second=runOceInversionBatch(plan,"Plate");
+second=runOceInversionBatch(plan,"AEAlphaGamma");
 fid=fopen(file,'rb');after=fread(fid,inf,'*uint8');fclose(fid);
 verifyEqual(testCase,second.report.status,"completed");
 verifyTrue(testCase,second.results{1}.reusedResult);
@@ -912,9 +912,29 @@ verifyEqual(testCase,second.results{1}.studyRecord,first.results{1}.studyRecord)
 verifyEqual(testCase,first.results{1}.studyRecord.selection.outputBase, ...
     "inversionsRoot");
 verifyFalse(testCase,isfield(first.results{1}.studyRecord.selection,'inversionsRoot'));
+% A case archived under the earlier folder name is reused there, unchanged,
+% while new products go to the current family folder.
+currentFolder=fileparts(char(file));
+archivedFolder=strrep(currentFolder,[filesep 'AEAlphaGamma' filesep],[filesep 'Plate' filesep]);
+mkdir(fileparts(archivedFolder));movefile(currentFolder,archivedFolder);
+third=runOceInversionBatch(plan,"AEAlphaGamma");
+archivedFile=fullfile(archivedFolder,'inversion.mat');
+fid=fopen(archivedFile,'rb');archived=fread(fid,inf,'*uint8');fclose(fid);
+verifyEqual(testCase,third.report.status,"completed");
+verifyTrue(testCase,third.results{1}.reusedResult);
+verifyEqual(testCase,third.report.resultFile,string(archivedFile));
+verifyEqual(testCase,archived,before);
+verifyEqual(testCase,string(third.cases{1}.figureFolder),string(currentFolder));
+verifyFalse(testCase,isfolder(currentFolder));
+plan.reuseOnly=false;
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:study:OutputExists');
+% Two cases may not send figures to one folder, even with different MAT paths.
+second=c;second.outputRelativeFolder=extractAfter(string(currentFolder),string(externalRoot)+filesep);
+plan.cases=[setfield(c,'outputRelativeFolder',""),second]; %#ok<SFLD>
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:batch:DuplicateOutput');
 end
 
-function testPlateUsesAllSelectedMeasuredThicknessRows(testCase)
+function testAlphaGammaUsesAllSelectedMeasuredThicknessRows(testCase)
 source=baseCase("unused","Stretch_1p00000");
 source.estimator="kf_ridge";
 source.thicknessPolicy="oce_directional_per_acquisition";
@@ -929,32 +949,32 @@ h=[.405;.406;NaN;.408]*1e-3;
 assembly=struct('experimental',data,'measuredThickness_m',h);
 obs=table([1;2;3;4],'VariableNames',{'sourceIndex'});
 duplicate=source;duplicate.review.modelBranch="S0";
-verifyError(testCase,@()reviewOceInversionPhysics(duplicate,assembly,obs,"Plate"), ...
+verifyError(testCase,@()reviewOceInversionPhysics(duplicate,assembly,obs,"AEAlphaGamma"), ...
     'lamb:study:DuplicatedReviewChoice');
 duplicate=source;duplicate.review.thicknessPolicy="explicit_constant_current_thickness";
-verifyError(testCase,@()reviewOceInversionPhysics(duplicate,assembly,obs,"Plate"), ...
+verifyError(testCase,@()reviewOceInversionPhysics(duplicate,assembly,obs,"AEAlphaGamma"), ...
     'lamb:study:DuplicatedReviewChoice');
-[exp,physical,review]=reviewOceInversionPhysics(source,assembly,obs,"Plate");
+[exp,physical,review]=reviewOceInversionPhysics(source,assembly,obs,"AEAlphaGamma");
 % MATLAB Editor Section 4 can be run repeatedly with the same reviewed input.
-[expAgain,physicalAgain,reviewAgain]=reviewOceInversionPhysics(source,assembly,obs,"Plate");
+[expAgain,physicalAgain,reviewAgain]=reviewOceInversionPhysics(source,assembly,obs,"AEAlphaGamma");
 verifyEqual(testCase,expAgain,exp);
 verifyEqual(testCase,physicalAgain,physical);
 verifyEqual(testCase,reviewAgain,review);
 verifyEqual(testCase,exp.observationThickness_m,h);
 verifyEqual(testCase,physical.thickness_m,h(1));
 verifyEqual(testCase,review.thicknessPolicy,"oce_directional_per_acquisition");
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     exp,physical);
 verifyEqual(testCase,native.experimental.observationThickness_m,h);
 verifyEqual(testCase,native.wavenumberThickness(data.validMask), ...
     pi*data.frequency_Hz(data.validMask).*h(data.validMask)./ ...
     data.Cp_mps(data.validMask),'RelTol',1e-12);
 assembly.measuredThickness_m(2)=NaN;
-verifyError(testCase,@()reviewOceInversionPhysics(source,assembly,obs,"Plate"), ...
+verifyError(testCase,@()reviewOceInversionPhysics(source,assembly,obs,"AEAlphaGamma"), ...
     'lamb:study:MissingThickness');
 end
 
-function testReviewedPlateReferenceIsOneDirectionMatchedMeasurement(testCase)
+function testReviewedAlphaGammaReferenceIsOneDirectionMatchedMeasurement(testCase)
 source=baseCase("unused","Stretch_1p00000");
 source.estimator="kf_ridge";
 source.thicknessPolicy="oce_reference_acquisition";
@@ -968,13 +988,13 @@ assembly=struct('experimental',struct('frequency_Hz',[1000;2000;3000], ...
     'conditionId',"state1",'directionId',"scan_axis_1:left"), ...
     'measuredThickness_m',[.405;.406;.407]*1e-3);
 obs=table([1;2;3],'VariableNames',{'sourceIndex'});
-[exp,physical,review]=reviewOceInversionPhysics(source,assembly,obs,"Plate");
+[exp,physical,review]=reviewOceInversionPhysics(source,assembly,obs,"AEAlphaGamma");
 verifyEqual(testCase,physical.thickness_m,assembly.measuredThickness_m(2));
 verifyEqual(testCase,exp,assembly.experimental);
 verifyEqual(testCase,review.thicknessPolicy,"explicit_constant_current_thickness");
 verifySubstring(testCase,review.thicknessSource,"source index 2");
 source.thicknessReferenceSourceIndex=4;
-verifyError(testCase,@()reviewOceInversionPhysics(source,assembly,obs,"Plate"), ...
+verifyError(testCase,@()reviewOceInversionPhysics(source,assembly,obs,"AEAlphaGamma"), ...
     'lamb:study:ThicknessReference');
 end
 
@@ -990,10 +1010,10 @@ function testWindowsTrailingDotAliasesAreRejected(testCase)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s'));
 c=baseCase(root,"Stretch_1p00000");
 c.outputTag="review.";
-verifyError(testCase,@()resolveOceInversionPaths(c,"Plate"), ...
+verifyError(testCase,@()resolveOceInversionPaths(c,"AEAlphaGamma"), ...
     'lamb:study:UnsafeOutputPath');
-c.outputTag="review";c.outputRelativeFolder="Results/review./Plate";
-verifyError(testCase,@()resolveOceInversionPaths(c,"Plate"), ...
+c.outputTag="review";c.outputRelativeFolder="Results/review./AEAlphaGamma";
+verifyError(testCase,@()resolveOceInversionPaths(c,"AEAlphaGamma"), ...
     'lamb:study:UnsafeOutputPath');
 end
 
@@ -1010,7 +1030,7 @@ plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), .
     'cases',[c,second],'execute',true,'exportFigure',true,'saveResult',true, ...
     'continueOnError',true, ...
     'inversionsRoot',fullfile(root,'OCE_Inversions'));
-batch=runOceInversionBatch(plan,"Plate");
+batch=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,batch.report.status,["partial";"completed"]);
 verifyEqual(testCase,batch.report.selectedObservations,[2;2]);
 verifyEqual(testCase,batch.report.nativeRMSE,[12;12]);
@@ -1025,14 +1045,14 @@ verifyEqual(testCase,failure.failureRecord.request.resolvedOutputBase,"inversion
 verifyEqual(testCase,failure.failureRecord.nativeResultRelativeFile, ...
     fullfile(batch.cases{1}.resolvedOutputRelativeFolder,"inversion.mat"));
 verifyEqual(testCase,failure.failureRecord.errorId,"lamb:test:ExportFailure");
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:study:OutputExists');
 % The ordinary one-output API and stop-on-error batch still throw the error.
 single=batch.cases{1};single.outputTag="single";
-verifyError(testCase,@()executeOceInversionStudy(single,"Plate",oceRoot), ...
+verifyError(testCase,@()executeOceInversionStudy(single,"AEAlphaGamma",oceRoot), ...
     'lamb:test:ExportFailure');
 plan.cases=c;plan.cases.outputTag="stop";plan.continueOnError=false;
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"), ...
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:test:ExportFailure');
 end
 
@@ -1045,7 +1065,7 @@ c.review=struct();
 plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), ...
     'cases',c,'execute',true,'exportFigure',false,'saveResult',true, ...
     'continueOnError',true,'inversionsRoot',fullfile(root,'OCE_Inversions'));
-batch=runOceInversionBatch(plan,"Plate");
+batch=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,batch.report.status,"partial");
 verifyEqual(testCase,batch.results{1}.completedThrough,"fit");
 verifyEqual(testCase,batch.report.nativeRMSE,12);
@@ -1067,13 +1087,13 @@ function checkSharedSelections(testCase,mode)
     for saveResult=[false true]
         recovery=[];
         for k=1:numel(cases)
-            study=resolveOceInversionPaths(cases(k),"Plate");
+            study=resolveOceInversionPaths(cases(k),"AEAlphaGamma");
             study.saveResult=saveResult;
             single=prepareOceInversionObservations(study);
             [shared,recovery]=prepareOceInversionObservations(study,recovery);
             verifyEqual(testCase,shared,single);
             [exp,physics]=reviewOceInversionPhysics(study,shared.assembly, ...
-                shared.observationReview,"Plate");
+                shared.observationReview,"AEAlphaGamma");
             verifyEqual(testCase,exp.validMask,shared.assembly.experimental.validMask);
             if k==1,firstThickness=physics.thickness_m;end
         end
@@ -1091,7 +1111,7 @@ end
 
 function testFingerprintingStartsAfterOwnerAcceptsSourceReferences(testCase)
 [root,~,cases,cleanup]=sharedRecoveryFixture("QH"); %#ok<ASGLU>
-study=resolveOceInversionPaths(cases(1),"Plate");
+study=resolveOceInversionPaths(cases(1),"AEAlphaGamma");
 saved=load(study.summaryFile,'experiment');
 experiment=saved.experiment;
 experiment.source.index.result_file(1)="NotResults/Stretch_1p00000/missing/PhaseSpeed.mat";
@@ -1108,7 +1128,7 @@ end
 
 function testSharedRecoveryRejectsChangedBytesAndRecoveryRaces(testCase)
 [root,oceRoot,cases,cleanup]=sharedRecoveryFixture("Pulse"); %#ok<ASGLU>
-study=resolveOceInversionPaths(cases(1),"Plate");
+study=resolveOceInversionPaths(cases(1),"AEAlphaGamma");
 [~,recovery]=prepareOceInversionObservations(study,[]);
 % Cover summary, an acquisition outside this case, and canonical metadata.
 for file=recovery.inputHashes.path'
@@ -1130,14 +1150,14 @@ function testBatchSharesRecoveryAcrossFamiliesAndStrictReuse(testCase)
 plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), ...
     'cases',cases,'execute',true,'exportFigure',false,'saveResult',true, ...
     'continueOnError',false,'inversionsRoot',fullfile(root,'Outputs'));
-[plate,recovery]=runOceInversionBatch(plan,"Plate");
+[alphaGamma,recovery]=runOceInversionBatch(plan,"AEAlphaGamma");
 [rl,recovery]=runOceInversionBatch(plan,"RayleighLamb",recovery);
-verifyTrue(testCase,all(plate.report.status=="completed"));
+verifyTrue(testCase,all(alphaGamma.report.status=="completed"));
 verifyTrue(testCase,all(rl.report.status=="completed"));
 verifyEqual(testCase,count(string(fileread(fullfile(root,'recovery-calls.txt'))),"recover"),1);
 plan.reuseOnly=true;
-for family=["Plate","RayleighLamb"]
-    first=plate;if family=="RayleighLamb",first=rl;end
+for family=["AEAlphaGamma","RayleighLamb"]
+    first=alphaGamma;if family=="RayleighLamb",first=rl;end
     original=cell(numel(cases),1);
     for k=1:numel(cases)
         fid=fopen(first.report.resultFile(k),'rb');
@@ -1154,7 +1174,7 @@ for family=["Plate","RayleighLamb"]
     end
 end
 verifyEqual(testCase,count(string(fileread(fullfile(root,'recovery-calls.txt'))),"recover"),1);
-verifyFalse(testCase,isfield(plate,'recovery'));
+verifyFalse(testCase,isfield(alphaGamma,'recovery'));
 end
 
 function toggleLastByte(file)
@@ -1198,28 +1218,28 @@ verifyEqual(testCase,which('oce.results.recoverSummaryObservations'), ...
 if fail,error('lamb:test:FixturePathFailure','Injected fixture scope failure.');end
 end
 
-function testPlatePolicyPlanDoesNotNeedBandApproval(testCase)
+function testAlphaGammaPolicyPlanDoesNotNeedBandApproval(testCase)
 [config,cleanup]=planningFixture("QH"); %#ok<ASGLU>
 config.fit_frequency_selection="resolution_policy";
 config.reduction="group_mean";
 config=rmfield(config,{'full_band_reviewed','fit_frequency_hz'});
-verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:PlatePolicy');
-config.families="Plate";
-verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:PlatePolicyCurve');
-verifyError(testCase,@()buildOceInversionPlans(rmfield(config,'curve')),'lamb:study:PlatePolicyCurve');
+verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:AlphaGammaPolicy');
+config.families="AEAlphaGamma";
+verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:AlphaGammaPolicyCurve');
+verifyError(testCase,@()buildOceInversionPlans(rmfield(config,'curve')),'lamb:study:AlphaGammaPolicyCurve');
 config.curve="raw";
 plans=buildOceInversionPlans(config);
-preview=runOceInversionBatch(plans{1},"Plate");
+preview=runOceInversionBatch(plans{1},"AEAlphaGamma");
 verifyFalse(testCase,preview.executed);
 verifyTrue(testCase,all(preview.directionSummary.status=="planned"));
 verifyTrue(testCase,all([plans{1}.cases.reduction]=="group_mean"));
 verifyTrue(testCase,all(isnan(preview.directionSummary.pooledAccepted)));
 plan=plans{1};plan.cases(1).curve="smoothed";
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"),'lamb:study:PlatePolicyCurve');
-verifyError(testCase,@()prepareOceInversionObservations(plan.cases(1)),'lamb:study:PlatePolicyCurve');
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:study:AlphaGammaPolicyCurve');
+verifyError(testCase,@()prepareOceInversionObservations(plan.cases(1)),'lamb:study:AlphaGammaPolicyCurve');
 end
 
-function testPlatePolicyPersistenceReuseAndDirections(testCase)
+function testAlphaGammaPolicyPersistenceReuseAndDirections(testCase)
 [root,oceRoot,cases,cleanup]=sharedRecoveryFixture("Pulse"); %#ok<ASGLU>
 c=cases(1);
 c.repetitions=["1","2"];c.fitFrequencySelection="resolution_policy";
@@ -1236,13 +1256,13 @@ for j=1:2
     observations(j).acquisition_metadata.material="fixture";
 end
 save(file,'observations');
-verifyError(testCase,@()runOceInversionBatch(plan,"Plate"),'lamb:study:MissingOceQuality');
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:study:MissingOceQuality');
 historical=observations(2).scientific_result;
 observations(2).scientific_result.acquisition.angular_mapping=struct( ...
     'pattern',"alternating",'axis_angles_deg',0,'canonical_to_stored_bmode',1,'reverse_lateral',true);
 observations(2).scientific_result.angular.source_direction_indices=[2 1];
 save(file,'observations');
-study=resolveOceInversionPaths(c,"Plate");
+study=resolveOceInversionPaths(c,"AEAlphaGamma");
 verifyError(testCase,@()prepareOceInversionObservations(study), ...
     'lamb:oceIntegration:IncompatibleAngularDirection');
 observations(2).scientific_result=historical;
@@ -1264,7 +1284,7 @@ for j=1:2
 end
 save(file,'observations');
 plan.cases(2)=c;plan.cases(2).direction="right";
-result=runOceInversionBatch(plan,"Plate");
+result=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,result.report.status,["completed";"completed"]);
 for j=1:2
     saved=load(result.report.resultFile(j));
@@ -1276,7 +1296,7 @@ for j=1:2
         repmat([false;false;false;true],2,1));
     verifyEqual(testCase,saved.assembly.groupMap.sourceRows,{[1;5];[2;6];[4;8]});
     verifyEqual(testCase,saved.nativeResult,r.nativeResult);
-    verifyEqual(testCase,result.directionSummary.plateNumericalAccepted(j),double(r.nativeResult.accepted));
+    verifyEqual(testCase,result.directionSummary.aeAlphaGammaNumericalAccepted(j),double(r.nativeResult.accepted));
     verifyEqual(testCase,result.directionSummary.pooledTheta_Pa(j),r.statisticalReport.theta_Pa);
     routes=r.statisticalReport.routes;
     verifyEqual(testCase,result.directionSummary.pooledAccepted(j),double(routes.accepted(routes.route=="group_mean")));
@@ -1287,12 +1307,12 @@ verifyEqual(testCase,pairs.rightMinusLeft_Pa,diff(result.directionSummary.pooled
 verifyEqual(testCase,pairs.leftInterval95_Pa,result.directionSummary.pooledInterval95_Pa(1,:));
 verifyEqual(testCase,pairs.rightInterval95_Pa,result.directionSummary.pooledInterval95_Pa(2,:));
 plan.reuseOnly=true;
-again=runOceInversionBatch(plan,"Plate");
+again=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyTrue(testCase,again.results{1}.reusedResult);
 verifyEqual(testCase,again.results{1}.statisticalReport,result.results{1}.statisticalReport);
 study=again.cases{1};
 study.saveResult=false;study.showFigure=true;study.plotTargetFrequency_Hz=1000;
-displayed=executeOceInversionStudy(study,"Plate",oceRoot);
+displayed=executeOceInversionStudy(study,"AEAlphaGamma",oceRoot);
 verifyEqual(testCase,displayed.figureEvidence.displayedObservationMask,[false;true;false]);
 verifyEqual(testCase,displayed.figureEvidence.observations.Cp_mps,displayed.nativeResult.experimental.Cp_mps);
 
@@ -1304,8 +1324,8 @@ end
 save(file,'observations');
 c.reduction="native_rows";c.outputTag="joint_scatter";
 plan.cases=c;plan.saveResult=false;plan.reuseOnly=false;
-joint=runOceInversionBatch(plan,"Plate");
-verifyEqual(testCase,joint.directionSummary.plateNumericalAccepted,0);
+joint=runOceInversionBatch(plan,"AEAlphaGamma");
+verifyEqual(testCase,joint.directionSummary.aeAlphaGammaNumericalAccepted,0);
 verifyEqual(testCase,joint.directionSummary.pooledAccepted,1);
 verifyEqual(testCase,joint.directionSummary.pooledTheta_Pa,joint.results{1}.statisticalReport.theta_Pa);
 native=joint.results{1}.nativeResult;
@@ -1327,9 +1347,9 @@ save(file,'observations');
 c=cases(1);c.fitFrequencySelection="resolution_policy";
 plan=struct('experimentRoot',root,'oceRepositoryRoot',oceRoot,'inversionsRoot',fullfile(root,'out'), ...
     'cases',c,'execute',true,'saveResult',false,'exportFigure',false);
-joint=runOceInversionBatch(plan,"Plate");
+joint=runOceInversionBatch(plan,"AEAlphaGamma");
 plan.cases.reduction="group_mean";
-grouped=runOceInversionBatch(plan,"Plate");
+grouped=runOceInversionBatch(plan,"AEAlphaGamma");
 r=grouped.results{1};
 verifyEqual(testCase,r.assembly.groupMap.physicalFrequency_Hz,[1000;2000]);
 verifyEqual(testCase,r.assembly.groupMap.observedFrequency_Hz,[1000;1000]);

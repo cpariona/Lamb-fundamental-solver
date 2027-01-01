@@ -4,10 +4,10 @@ function [fig, evidence] = plotRlFitDiagnostics(result, provenance, varargin)
 %   label, material, sourceReference and modelAssumptionsJustification. Optional
 %   repetitionId identifies every original row; displayLabel/displaySubtitle
 %   are text only. DisplayFrequency_Hz uses the same exact stored-bin glyph
-%   filter as Plate; the caller supplies reviewed original frequencies.
+%   filter as AE alpha-gamma; the caller supplies reviewed original frequencies.
 %   No OCE I/O, fitting, forward evaluation or physical acceptance is performed.
 %   Dispersion and residuals share the fitted frequency domain. The middle
-%   panel summarizes the native inverse; it is not a Plate regression.
+%   panel summarizes the native inverse; it is not an AE alpha-gamma regression.
 %   All rows remain in evidence.observations and FIG.UserData.
 %   Residuals are native raw m/s residuals, even for weighted fits. Only model
 %   predictions are sorted/deduplicated for the line; observations stay separate.
@@ -53,7 +53,7 @@ inDomain = isfinite(f) & f>=0 & f<=maximumFrequency;
 withinView = isfinite(f) & f>=0 & isfinite(observed);
 displayRows = true(n,1);
 if ~isempty(p.Results.DisplayFrequency_Hz)
-    % Same Plate contract: exact original Hz only, never nearest-valid repair.
+    % Same AE alpha-gamma contract: exact original Hz only, never nearest-valid repair.
     displayRows = ismember(f,p.Results.DisplayFrequency_Hz);
 end
 if ~isempty(p.Results.DisplayObservationMask)
@@ -145,7 +145,7 @@ try
     [limits,scaleEvidence] = resolveInversePhaseSpeedLimits( ...
         [observed(withinView);modelCp],'Mode',"complete");
     ylim(dispersion,limits);
-    % Same display-limit owner/policy as Plate, with native RL residual units.
+    % Same display-limit owner/policy as AE alpha-gamma, with native RL residual units.
     [residualLimits,residualScale] = resolveInversePhaseSpeedLimits(residual(selected), ...
         'Quantity',"speed_residual",'Limits',p.Results.ResidualLimits);
     outside = selected & isfinite(residual) & ...

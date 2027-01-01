@@ -1,4 +1,4 @@
-function map = mapOcePlateGroups(assembly,mask)
+function map = mapOceAlphaGammaGroups(assembly,mask)
 % Map contributing original rows to registered QH frequencies or native Pulse bins.
 if isfield(assembly,'physicalFrequency_Hz')
     groups=assembly.physicalFrequency_Hz;

@@ -1,5 +1,5 @@
-function tests = test_oce_qh_plate_integration
-%TEST_OCE_QH_PLATE_INTEGRATION Reviewed QH rows, native diagnostics and lineage.
+function tests = test_oce_qh_alpha_gamma_integration
+%TEST_OCE_QH_ALPHA_GAMMA_INTEGRATION Reviewed QH rows, native diagnostics and lineage.
 tests = functiontests(localfunctions);
 end
 
@@ -30,8 +30,8 @@ for row = 1:height(selection.observations)
     verifyEqual(testCase, item.prepared.experimental.frequency_Hz(1), 0);
     verifyFalse(testCase, item.prepared.experimental.validMask(1));
 end
-integrated = fitOceQhPrestressedPlate(assembly, physical, review);
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(manual, physical);
+integrated = fitOceQhAlphaGamma(assembly, physical, review);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(manual, physical);
 verifyEqual(testCase, integrated.nativeResult, direct);
 verifyEqual(testCase, integrated.status, "accepted");
 verifyEqual(testCase, integrated.independentPhysicalFrequencyCount, 3);
@@ -46,8 +46,8 @@ selection.observations = selection.observations(1:2, :);
 sources(2).scientific_result.dispersion.estimators.kf_ridge.directions(1).phase_speed_curve.smoothed_phase_speed_m_per_s(2) = ...
     sources(2).scientific_result.dispersion.estimators.kf_ridge.directions(1).phase_speed_curve.smoothed_phase_speed_m_per_s(2)*1.01;
 assembly = prepareOceQhFitObservations(sources, selection);
-outcome = fitOceQhPrestressedPlate(assembly, physical, review);
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(manualData(sources,selection), physical);
+outcome = fitOceQhAlphaGamma(assembly, physical, review);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(manualData(sources,selection), physical);
 verifyEqual(testCase, outcome.nativeResult, direct);
 verifyEqual(testCase, outcome.status, "rejected");
 verifyEqual(testCase, direct.diagnostics.independentFrequencyCount, 1);
@@ -60,7 +60,7 @@ selection.observations = selection.observations(1:2, :);
 sources(2).scientific_result.dispersion.estimators.kf_ridge.frequency_axis_hz(2) = 1000+eps(1000);
 sources(2).scientific_result.dispersion.estimators.kf_ridge.directions(1).target_selection.selected_frequency_hz = 1000+eps(1000);
 assembly = prepareOceQhFitObservations(sources, selection);
-outcome = fitOceQhPrestressedPlate(assembly, physical, review);
+outcome = fitOceQhAlphaGamma(assembly, physical, review);
 verifyEqual(testCase, outcome.status, "rejected");
 verifyEqual(testCase, outcome.nativeResult.diagnostics.independentFrequencyCount, 1);
 verifyTrue(testCase,ismember("insufficient_independent_frequencies",outcome.nativeResult.reasons));
@@ -68,11 +68,11 @@ verifyFalse(testCase,outcome.nativeGroupingCompatible);
 verifyEqual(testCase, outcome.independentPhysicalFrequencyCount, 1);
 verifyEqual(testCase, outcome.assembly.experimental.frequency_Hz, [1000;1000+eps(1000)]);
 % Native callers without explicit groups retain exact-observed-Hz behavior.
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(assembly.experimental,physical);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(assembly.experimental,physical);
 verifyEqual(testCase, direct.diagnostics.independentFrequencyCount, 2);
 selection.observations = table((1:5)',repmat(2,5,1),true(5,1), ...
     'VariableNames',{'sourceRow','binIndex','include'});
-multiple = fitOceQhPrestressedPlate(prepareOceQhFitObservations(sources,selection),physical,review);
+multiple = fitOceQhAlphaGamma(prepareOceQhFitObservations(sources,selection),physical,review);
 verifyEqual(testCase, multiple.independentPhysicalFrequencyCount, 4);
 verifyEqual(testCase, multiple.nativeResult.diagnostics.independentFrequencyCount, 4);
 verifyEqual(testCase, multiple.nativeResult.diagnostics.frequencyObservationCount, [2;1;1;1]);
@@ -82,7 +82,7 @@ function testVaryingBinsUsePhysicalGroupsWithoutChangingRegression(testCase)
 [sources, selection, physical, review] = fixture();
 observed = [990;990.25;2505;5005;7495];
 parameters = physical; parameters.alpha_Pa = 314300; parameters.gamma_Pa = 147200;
-mode = lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(observed,parameters);
+mode = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(observed,parameters);
 for row=1:5
     sources(row).acquisition_metadata.period_us = 200+row; % Not a QH frequency identity.
     kf = sources(row).scientific_result.dispersion.estimators.kf_ridge;
@@ -96,11 +96,11 @@ for row=1:5
 end
 assembly = prepareOceQhFitObservations(sources,selection);
 original = assembly;
-outcome = fitOceQhPrestressedPlate(assembly,physical,review);
+outcome = fitOceQhAlphaGamma(assembly,physical,review);
 manual = manualData(sources,selection);
-ungrouped = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(manual,physical);
+ungrouped = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(manual,physical);
 manual.independentFrequencyGroupId = [1;1;2;3;4];
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(manual,physical);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(manual,physical);
 verifyEqual(testCase,outcome.nativeResult,direct);
 verifyEqual(testCase,outcome.status,"accepted");
 verifyEqual(testCase,outcome.assembly,original);
@@ -122,8 +122,8 @@ selection.observations.include(2) = false;
 sources(2).scientific_result.dispersion.estimators.kf_ridge.frequency_axis_hz(2) = 990;
 sources(2).scientific_result.dispersion.estimators.kf_ridge.directions(1).target_selection.selected_frequency_hz = 990;
 assembly = prepareOceQhFitObservations(sources,selection);
-outcome = fitOceQhPrestressedPlate(assembly,physical,review);
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(assembly.experimental,physical);
+outcome = fitOceQhAlphaGamma(assembly,physical,review);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(assembly.experimental,physical);
 verifyTrue(testCase,outcome.nativeGroupingCompatible);
 verifyEqual(testCase,outcome.nativeResult,direct);
 verifyEqual(testCase,outcome.independentPhysicalFrequencyCount,4);
@@ -137,7 +137,7 @@ sources(2).acquisition_metadata.frequency_Hz = 1000+eps(1000);
 assembly = prepareOceQhFitObservations(sources,selection);
 verifyEqual(testCase,assembly.physicalFrequency_Hz,[1000;1000+eps(1000)]);
 verifyEqual(testCase,assembly.experimental.frequency_Hz,[1000;1000]);
-outcome = fitOceQhPrestressedPlate(assembly,physical,review);
+outcome = fitOceQhAlphaGamma(assembly,physical,review);
 verifyEqual(testCase,outcome.independentPhysicalFrequencyCount,2);
 verifyEqual(testCase,outcome.nativeResult.experimental.independentFrequencyGroupId,[1;2]);
 verifyFalse(testCase,outcome.nativeResult.accepted); % Group labels cannot repair rank.
@@ -243,7 +243,7 @@ selection.condition.strain_percent=1;
 verifyError(testCase,@() prepareOceQhFitObservations(sources,selection),'lamb:oceQh:ConditionMismatch');
 end
 
-function testRecordedPlateThicknessPreservesQhGroupsAndDirectNativeFit(testCase)
+function testRecordedAlphaGammaThicknessPreservesQhGroupsAndDirectNativeFit(testCase)
 [sources,selection,physical,review]=fixture();
 % Keep the physical target frequency identity; add varying direction-matched h.
 for j=1:numel(sources)
@@ -255,15 +255,15 @@ physical.thickness_m=assembly.measuredThickness_m(1); % Non-operative native ref
 review.thicknessPolicy="oce_directional_per_acquisition";
 review.thicknessSource="Recorded per-acquisition signed-direction OCE thickness";
 review.thicknessJustification="Original current full thickness, no aggregation";
-outcome=fitOceQhPrestressedPlate(assembly,physical,review);
-direct=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+outcome=fitOceQhAlphaGamma(assembly,physical,review);
+direct=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     assembly.experimental,physical);
 verifyEqual(testCase,outcome.nativeResult,direct);
 verifyEqual(testCase,outcome.nativeResult.experimental.observationThickness_m, ...
     assembly.measuredThickness_m(:));
 verifyEqual(testCase,outcome.nativeResult.diagnostics.selectedThicknessGroupCount,5);
 changed=assembly;changed.experimental.observationThickness_m(2)=NaN;
-verifyError(testCase,@()fitOceQhPrestressedPlate(changed,physical,review), ...
+verifyError(testCase,@()fitOceQhAlphaGamma(changed,physical,review), ...
     'lamb:oceQh:ThicknessAlignment');
 end
 
@@ -272,30 +272,30 @@ function testExplicitThicknessPolicyAndModelReview(testCase)
 sources(2).scientific_result.borders.directional_mean_thickness_mm(1) = .61;
 assembly = prepareOceQhFitObservations(sources,selection);
 verifyEqual(testCase, assembly.measuredThickness_m(2), .00061, 'AbsTol', 1e-18);
-outcome = fitOceQhPrestressedPlate(assembly,physical,review);
+outcome = fitOceQhAlphaGamma(assembly,physical,review);
 verifyEqual(testCase, outcome.physical.thickness_m, .0005);
 verifyEqual(testCase, outcome.assembly.measuredThickness_m(2), .00061, 'AbsTol', 1e-18);
 bad = review; bad.thicknessJustification = "";
-verifyError(testCase, @() fitOceQhPrestressedPlate(assembly,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
+verifyError(testCase, @() fitOceQhAlphaGamma(assembly,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
 bad = review; bad.modelBranch = "S0";
-verifyError(testCase, @() fitOceQhPrestressedPlate(assembly,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
+verifyError(testCase, @() fitOceQhAlphaGamma(assembly,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
 badPhysical = physical; badPhysical.appliedMass_kg = .1;
-verifyError(testCase, @() fitOceQhPrestressedPlate(assembly,badPhysical,review), 'lamb:oceQh:InvalidPhysicalInputs');
+verifyError(testCase, @() fitOceQhAlphaGamma(assembly,badPhysical,review), 'lamb:oceQh:InvalidPhysicalInputs');
 sources(2).scientific_result.borders.directional_mean_thickness_mm(1) = NaN;
 missing = prepareOceQhFitObservations(sources,selection);
-independent = fitOceQhPrestressedPlate(missing,physical,review);
+independent = fitOceQhAlphaGamma(missing,physical,review);
 verifyTrue(testCase, isnan(independent.assembly.measuredThickness_m(2)));
 verifyEqual(testCase, independent.review.thicknessSource, review.thicknessSource);
 verifyEqual(testCase, independent.nativeResult, outcome.nativeResult);
 verifyEqual(testCase, independent.thicknessDiagnostics.unavailableOctThicknessCount, 1);
 verifyEqual(testCase, independent.thicknessDiagnostics.finiteOctThicknessCount, 4);
 bad = review; bad.thicknessSource = "";
-verifyError(testCase, @() fitOceQhPrestressedPlate(missing,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
+verifyError(testCase, @() fitOceQhAlphaGamma(missing,physical,bad), 'lamb:oceQh:PhysicalReviewRequired');
 for i = 1:numel(sources)
     sources(i).scientific_result.borders.directional_mean_thickness_mm(1) = NaN;
 end
 allMissing = prepareOceQhFitObservations(sources,selection);
-independent = fitOceQhPrestressedPlate(allMissing,physical,review);
+independent = fitOceQhAlphaGamma(allMissing,physical,review);
 verifyTrue(testCase, all(isnan(independent.assembly.measuredThickness_m)));
 verifyTrue(testCase, isnan(independent.thicknessDiagnostics.rangeOctThickness_m));
 verifyEqual(testCase, independent.nativeResult, outcome.nativeResult);
@@ -381,7 +381,7 @@ function [sources, selection, physical, review] = fixture()
 f = [1000;1000;2500;5000;7500]; reps = [1;3;1;1;3];
 physical = struct('density_kgpm3',1070,'thickness_m',.0005);
 forward = physical; forward.alpha_Pa = 314300; forward.gamma_Pa = 147200;
-mode = lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(f, forward);
+mode = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(f, forward);
 sources = repmat(struct('summary_source_row',[],'result_file',"", ...
     'acquisition_metadata',table(),'scientific_result',struct(),'provenance',"matching_processing_run_id_only"),5,1);
 for row = 1:5

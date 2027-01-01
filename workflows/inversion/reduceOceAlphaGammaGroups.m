@@ -1,8 +1,8 @@
-function [representative,map] = reduceOcePlateGroups(assembly,mask,statistic)
+function [representative,map] = reduceOceAlphaGammaGroups(assembly,mask,statistic)
 % Reduce selected Cp within registered QH frequencies or native Pulse bins.
 % A representative has one measured frequency. Retain its original row indices.
 original=assembly.experimental;
-map=mapOcePlateGroups(assembly,mask);
+map=mapOceAlphaGammaGroups(assembly,mask);
 frequency=map.observedFrequency_Hz;
 speed=cellfun(@(rows) statistic(original.Cp_mps(rows)),map.sourceRows);
 representative=struct('frequency_Hz',frequency,'Cp_mps',speed, ...

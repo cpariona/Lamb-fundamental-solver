@@ -4,7 +4,7 @@ function [batchResult, recovery] = runOceInversionBatch(plan, family, recovery)
 % PLAN.oceRepositoryRoot: machine-local OCE code checkout.
 % PLAN.inversionsRoot: optional absolute output root; defaults to OCE_Inversions
 %   alongside OCE_Experiments when experimentRoot is OCE_Experiments/<experiment>.
-% FAMILY: "RayleighLamb", "mRLFE", "Plate" or "AcoustoelasticIOPHGO".
+% FAMILY: "RayleighLamb", "mRLFE", "AEAlphaGamma" or "AcoustoelasticIOPHGO".
 % PLAN.cases: scalar struct or struct array, each with exact observation,
 % model, frequency, physical-review and optional outputRelativeFolder choices.
 % PLAN.execute: false (default) returns read-only output plan without fitting.
@@ -18,7 +18,7 @@ assert(isstruct(plan)&&isscalar(plan)&&isfield(plan,'cases')&& ...
     isstruct(plan.cases)&&~isempty(plan.cases), ...
     'lamb:batch:InvalidPlan','A nonempty reviewed struct array is required.');
 family=string(family);
-assert(any(family==["RayleighLamb","mRLFE","Plate","AcoustoelasticIOPHGO"]), ...
+assert(any(family==["RayleighLamb","mRLFE","AEAlphaGamma","AcoustoelasticIOPHGO"]), ...
     'lamb:batch:Model','Unknown model.');
 execute=false;
 if isfield(plan,'execute'),execute=plan.execute;end
@@ -44,7 +44,7 @@ else
          'absolute plan.inversionsRoot.']);
 end
 n=numel(plan.cases);
-cases=cell(n,1);outputs=strings(n,1);subexperiments=strings(n,1);
+cases=cell(n,1);outputs=strings(n,1);figureFolders=outputs;subexperiments=outputs;
 for j=1:n
     caseStudy=plan.cases(j);
     caseStudy.experimentRoot=string(plan.experimentRoot);
@@ -86,11 +86,13 @@ for j=1:n
     end
     caseStudy=resolveOceInversionPaths(caseStudy,family);
     outputs(j)=string(caseStudy.resultFile);
+    figureFolders(j)=string(caseStudy.figureFolder);
     subexperiments(j)=string(caseStudy.subexperimentId);
     cases{j}=caseStudy;
 end
-normalizedOutputs=lower(replace(outputs,char(92),"/"));
-assert(numel(unique(normalizedOutputs))==n, ...
+% An archived MAT can lie outside the folder that receives its new figures.
+samePath=@(paths) numel(unique(lower(replace(paths,char(92),"/"))))<n;
+assert(~samePath(outputs) && ~samePath(figureFolders), ...
     'lamb:batch:DuplicateOutput', ...
     'Cases must use distinct output tags or relative folders.');
 if execute
@@ -118,7 +120,7 @@ messages=strings(n,1);
 selectedRows=nan(n,1);
 metricValue=nan(n,1);
 metricUnit=strings(n,1);
-nativeAccepted=nan(n,1); % Plate native acceptance only; NaN for RL, mRLFE and AE.
+nativeAccepted=nan(n,1); % AE alpha-gamma native acceptance only; NaN for RL, mRLFE and AE.
 results=cell(n,1);
 failureFiles=strings(n,1);
 if execute
@@ -128,7 +130,7 @@ if execute
                 cases{j},family,plan.oceRepositoryRoot,recovery);
             native=results{j}.nativeResult;
             selectedRows(j)=nnz(native.validMask);
-            if family=="Plate"
+            if family=="AEAlphaGamma"
                 metricValue(j)=native.regressionRMSE_Pa;
                 metricUnit(j)="Pa";
                 nativeAccepted(j)=double(native.accepted);
@@ -159,19 +161,19 @@ end
 report=table((1:n)',subexperiments,outputs,status,selectedRows, ...
     metricValue,metricUnit,nativeAccepted,messages,failureFiles, ...
     'VariableNames',{'caseIndex','subexperimentId','resultFile','status', ...
-    'selectedObservations','nativeRMSE','nativeRMSEUnit','plateNumericalAccepted', ...
+    'selectedObservations','nativeRMSE','nativeRMSEUnit','aeAlphaGammaNumericalAccepted', ...
     'message','failureRecordFile'});
 batchResult=struct('family',family,'executed',execute,'report',report, ...
     'cases',{cases},'results',{results});
 policy=find(cellfun(@(c) c.fitFrequencySelection=="resolution_policy",cases));
 if ~isempty(policy)
     [batchResult.directionSummary,batchResult.directionComparison]= ...
-        plateDirections(cases,results,report,policy);
+        alphaGammaDirections(cases,results,report,policy);
 end
 end
 
-function [directions,pairs]=plateDirections(cases,results,report,indices)
-directions=report(indices,{'caseIndex','subexperimentId','status','plateNumericalAccepted'});
+function [directions,pairs]=alphaGammaDirections(cases,results,report,indices)
+directions=report(indices,{'caseIndex','subexperimentId','status','aeAlphaGammaNumericalAccepted'});
 count=height(directions);
 directions.sampleId=strings(count,1);
 directions.conditionId=strings(count,1);

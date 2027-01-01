@@ -1,7 +1,7 @@
 function [inputs, recovery] = prepareOceInversionObservations(study, recovery)
 %PREPAREOCEINVERSIONOBSERVATIONS Select original observations for human inverse workflows.
 % Workflow coordination, not a translator or scientific schema. OCE owns
-% recovery; the existing integration APIs own request preparation. Plate and RL
+% recovery; the existing integration APIs own request preparation. AE alpha-gamma and RL
 % share exact acquisition selection and frequency mappings, never model policy.
 % Optional recovery is caller-scoped and holds only one summary's original
 % OCE products. Every reuse verifies all source bytes; no selections are cached.
@@ -17,7 +17,7 @@ if string(study.fitFrequencySelection)=="all"
         'lamb:study:BandReview', ...
         'Using all frequencies requires explicit researcher approval.');
 elseif string(study.fitFrequencySelection)=="resolution_policy"
-    assertOcePlatePolicyCurve(study);
+    assertOceAlphaGammaPolicyCurve(study);
 end
 assert(isscalar(string(study.experimentId))&&strlength(study.experimentId)>0);
 assert(isscalar(string(study.sampleId))&&strlength(study.sampleId)>0);
@@ -173,7 +173,7 @@ switch study.fitFrequencySelection
             diagnosticAlert(rows)=~ismember(string(q.availability(bins(rows),1)), ...
                 ["measured","unavailable_no_alternative"]) | q.crop_limited(bins(rows),1);
         end
-        [frequencyMask,policyReview]=ocePlateResolutionPolicy(study.excitationMode, ...
+        [frequencyMask,policyReview]=oceAlphaGammaResolutionPolicy(study.excitationMode, ...
             frequency,speed,physicalGroup,sourceIndex,qualityMask,guards,diagnosticAlert);
     case "all"
         frequencyMask=true(size(frequency));
@@ -207,7 +207,7 @@ switch study.fitFrequencySelection
                 [frequencySelectionMapping.sourceIndex,frequencySelectionMapping.sourceBinIndex],'rows');
         end
     otherwise
-        error('lamb:study:FrequencySelection','Use all, interval, explicit or the Plate resolution_policy.');
+        error('lamb:study:FrequencySelection','Use all, interval, explicit or the AE alpha-gamma resolution_policy.');
 end
 validMask=qualityMask&frequencyMask;
 if isfield(study,'observationMask')&&~isempty(study.observationMask)
@@ -277,7 +277,7 @@ if study.fitFrequencySelection=="resolution_policy"
         'VariableNames',{'sourceIndex','guard_cycles_per_m'});
 end
 if isfield(study,'reduction') && study.reduction=="group_mean"
-    inputs.assembly.groupMap=mapOcePlateGroups(assembly,validMask);
+    inputs.assembly.groupMap=mapOceAlphaGammaGroups(assembly,validMask);
 end
 end
 

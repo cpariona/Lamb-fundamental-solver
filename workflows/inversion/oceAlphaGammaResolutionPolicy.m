@@ -1,4 +1,4 @@
-function [selected,review] = ocePlateResolutionPolicy(mode,f,cp,groupId,source,direct,guards,diagnostic)
+function [selected,review] = oceAlphaGammaResolutionPolicy(mode,f,cp,groupId,source,direct,guards,diagnostic)
 % Apply the conservative first-null policy to original direction-matched rows.
 % The guard defines a study policy, not a physical impossibility.
 kappa=nan(size(cp));

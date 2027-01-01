@@ -15,13 +15,13 @@ if policy
             saved.studyRecord.selection.reduction==reduction && ...
             isequaln(saved.observationReview,inputs.observationReview) && ...
             isequaln(saved.assembly,inputs.assembly),'lamb:study:RequestMismatch', ...
-            'Archived Plate statistics require the same policy, reduction and original rows.');
+            'Archived AE alpha-gamma statistics require the same policy, reduction and original rows.');
         assertOceInversionReviewMatch(saved.review,review);
         statisticalReport=saved.statisticalReport;
     else
         assert(~study.reuseOnly,'lamb:study:RequestMismatch', ...
             'Reuse-only statistics require a matching archived report.');
-        statisticalReport=evaluateOcePlateStatistics(inputs.assembly,inputs.observationReview, ...
+        statisticalReport=evaluateOceAlphaGammaStatistics(inputs.assembly,inputs.observationReview, ...
             nativeResult,study.excitationMode,review,reduction);
     end
 end
@@ -99,7 +99,7 @@ end
 assembly=inputs.assembly;observationReview=inputs.observationReview;
 frequencySelectionMapping=inputs.frequencySelectionMapping;
 graphicSamplingMapping=inputs.graphicSamplingMapping;
-if family~="Plate"
+if family~="AEAlphaGamma"
     % RL native request, mRLFE canonical-SI request, or AE researcher SI
     % inputs plus native request.
     fitConfig=physics;
@@ -118,7 +118,7 @@ if any([variables.bytes]>=2^31),matVersion='-v7.3';end
 % save never leaves a final inversion.mat; publish only after it succeeds.
 staging=[tempname(char(folder)) '.mat'];
 discardStaging=onCleanup(@()deleteIfPresent(staging)); %#ok<NASGU>
-if family=="Plate"
+if family=="AEAlphaGamma"
     extra={};
     if policy,extra={'statisticalReport'};end
     save(staging,'studyRecord','nativeResult','assembly','physical','review', ...

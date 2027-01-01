@@ -1,5 +1,5 @@
-function result = aePlateFitDispersion(experimental, physical, options)
-%AEPLATEFITDISPERSION Original unweighted Li (2022) linear A0 inversion using SVD.
+function result = aeAlphaGammaFitDispersion(experimental, physical, options)
+%AEALPHAGAMMAFITDISPERSION Original unweighted Li (2022) linear A0 inversion using SVD.
 %   EXPERIMENTAL requires frequency_Hz, Cp_mps, logical validMask,
 %   conditionId and directionId. Each ID is scalar text or one text value
 %   per observation; selected observations must belong to ONE condition and
@@ -34,7 +34,7 @@ validateattributes(physical, {'struct'}, {'scalar'});
 validateattributes(options, {'struct'}, {'scalar'});
 defaults = struct('maximumConditionNumber', 1e6, 'minimumEtaSquaredSpan', 1e-3);
 if any(~ismember(fieldnames(options), fieldnames(defaults)))
-    error('lamb:aePlate:UnknownOption', 'Unknown linear inversion option.');
+    error('lamb:aeAlphaGamma:UnknownOption', 'Unknown linear inversion option.');
 end
 for name = string(fieldnames(defaults)).'
     if ~isfield(options, name)
@@ -43,7 +43,7 @@ for name = string(fieldnames(defaults)).'
     validateattributes(options.(name), {'double'}, {'real', 'scalar', 'finite', 'positive'});
 end
 if options.maximumConditionNumber <= 1 || options.minimumEtaSquaredSpan > 1
-    error('lamb:aePlate:InvalidOption', 'Condition limit must exceed 1 and span must not exceed 1.');
+    error('lamb:aeAlphaGamma:InvalidOption', 'Condition limit must exceed 1 and span must not exceed 1.');
 end
 for name = ["density_kgpm3", "thickness_m"]
     validateattributes(physical.(name), {'double'}, {'real', 'scalar', 'finite', 'positive'});
@@ -57,36 +57,36 @@ validateattributes(mask, {'logical'}, {'vector', 'numel', numel(f)});
 f = f(:); cp = cp(:); mask = mask(:);
 if ~any(mask) || any(~isfinite(f(mask)) | f(mask) <= 0 | ...
         ~isfinite(cp(mask)) | cp(mask) <= 0)
-    error('lamb:aePlate:InvalidSelectedObservation', ...
+    error('lamb:aeAlphaGamma:InvalidSelectedObservation', ...
         'Select at least one observation; all selected frequencies and speeds must be finite and positive.');
 end
 for name = ["conditionId", "directionId"]
     supplied = experimental.(name);
     if ~(isstring(supplied) || ischar(supplied) || iscellstr(supplied))
-        error('lamb:aePlate:InvalidGrouping', 'IDs must be text.');
+        error('lamb:aeAlphaGamma:InvalidGrouping', 'IDs must be text.');
     end
     labels = string(supplied);
     if ~(isvector(labels) && (isscalar(labels) || numel(labels) == numel(f)))
-        error('lamb:aePlate:InvalidGrouping', 'IDs must be scalar text or one value per observation.');
+        error('lamb:aeAlphaGamma:InvalidGrouping', 'IDs must be scalar text or one value per observation.');
     end
     if ~isscalar(labels)
         labels = labels(mask);
     end
     if any(ismissing(labels) | strlength(strtrim(labels)) == 0) || numel(unique(labels)) ~= 1
-        error('lamb:aePlate:MixedGrouping', 'Selected observations require one nonempty %s.', name);
+        error('lamb:aeAlphaGamma:MixedGrouping', 'Selected observations require one nonempty %s.', name);
     end
 end
 explicitGroups = isfield(experimental, 'independentFrequencyGroupId');
 if explicitGroups
     groupId = experimental.independentFrequencyGroupId;
     if ~isa(groupId, 'double') || ~isreal(groupId) || ~isvector(groupId) || numel(groupId) ~= numel(f)
-        error('lamb:aePlate:InvalidIndependentFrequencyGroupId', ...
+        error('lamb:aeAlphaGamma:InvalidIndependentFrequencyGroupId', ...
             'Supply one double group identity per observation.');
     end
     groupId = groupId(:);
     validId = isfinite(groupId) & groupId > 0 & groupId <= flintmax & groupId == fix(groupId);
     if any(~validId & (mask | ~isnan(groupId)))
-        error('lamb:aePlate:InvalidIndependentFrequencyGroupId', ...
+        error('lamb:aeAlphaGamma:InvalidIndependentFrequencyGroupId', ...
             'Group identities must be positive integers <= flintmax; only excluded rows may use NaN.');
     end
 end
@@ -99,12 +99,12 @@ if hasObservationThickness
     h = experimental.observationThickness_m;
     if ~isa(h,'double') || ~isreal(h) || ~isvector(h) || ...
             numel(h)~=numel(f) || isempty(h)
-        error('lamb:aePlate:InvalidObservationThickness', ...
+        error('lamb:aeAlphaGamma:InvalidObservationThickness', ...
             'Supply one real double full thickness in meters per original observation.');
     end
     h=h(:);
     if any(~isfinite(h(mask)) | h(mask)<=0)
-        error('lamb:aePlate:InvalidObservationThickness', ...
+        error('lamb:aeAlphaGamma:InvalidObservationThickness', ...
             'Selected observations require finite positive full thickness.');
     end
     selectedThickness=h(mask);
@@ -113,9 +113,9 @@ end
 q = (pi*selectedThickness).*(f(mask)./cp(mask));
 y = physical.density_kgpm3*cp(mask).^2;
 if any(~isfinite(q) | q <= 0 | ~isfinite(y))
-    error('lamb:aePlate:NumericalRange', 'Selected observations exceed numerical range.');
+    error('lamb:aeAlphaGamma:NumericalRange', 'Selected observations exceed numerical range.');
 end
-curve = lamb.models.acoustoelastic_prestressed_plate.aePlateA0MasterCurve(q);
+curve = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaA0MasterCurve(q);
 x = curve.etaSquared;
 design = [ones(size(x)), -x];
 [u, s, v] = svd(design, 'econ');
