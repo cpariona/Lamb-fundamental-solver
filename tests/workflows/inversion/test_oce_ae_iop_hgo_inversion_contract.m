@@ -85,7 +85,7 @@ fprintf(fid,'%s\n', ...
     'if nargin<4,recovery=[];end', ...
     'executionError=[];', ...
     'native=struct(''validMask'',[true;true;false],''metrics'',struct(''RMSE'',1.25));', ...
-    'result=struct(''study'',study,''nativeResult'',native,''completedThrough'',"presentation");', ...
+    'result=struct(''nativeResult'',native,''completedThrough'',"presentation");', ...
     'end');
 fclose(fid);
 addpath(mock,'-begin');
@@ -259,6 +259,14 @@ scaled=study;scaled.displayLimits=evidence.displayLimits;
 scaled.displayLimits.PhaseSpeedLimits(2)=50;
 [~,wider]=renderOceInversionStudy(scaled,inputs,native,review,family);
 verifyEqual(testCase,wider.displayLimits,scaled.displayLimits);
+% A failed export leaves no hidden figure behind.
+blocked=study;blocked.exportFigure=true;blocked.figureFolder=fullfile(root,'blocked');
+mkdir(blocked.figureFolder);fclose(fopen(fullfile(blocked.figureFolder,'inversion.fig'),'w'));
+before=numel(findall(groot,'Type','figure'));
+failed=false;
+try renderOceInversionStudy(blocked,inputs,native,review,family);catch,failed=true;end
+verifyTrue(testCase,failed);
+verifyEqual(testCase,numel(findall(groot,'Type','figure')),before);
 verifyEmpty(testCase,fig);
 verifyEqual(testCase,evidence.observations.selected,mask);
 verifyEqual(testCase,evidence.observations.frequency_Hz,f);
