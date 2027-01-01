@@ -83,8 +83,8 @@ end
 
 function k = solveRoot(predicted, omega, fluidDensity, etaS, mrlfeParams, problem)
 % Secant iteration on det(M). Returns NaN unless it converges to a root less
-% than 0.2 % away from the prediction. The caller then shortens the step, so that
-% the root is not exchanged with that of another mode.
+% than 0.2 % away from the prediction. Otherwise the caller shortens the step, so
+% that modes separated by more than that are not exchanged.
 mrlfeParams.fluidDensity = fluidDensity;
 mrlfeParams.etaS = etaS;
 matrix = @(k) lamb.models.mrlfe.core.mrlfeMatrix(k, omega, problem.material, problem.geometry, mrlfeParams);
