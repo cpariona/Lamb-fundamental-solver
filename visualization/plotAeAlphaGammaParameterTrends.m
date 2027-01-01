@@ -71,14 +71,16 @@ evidence.parameterLimits_kPa=nan(3,2);
 evidence.outsideDisplayCount=zeros(3,1);
 evidence.maximumAbsoluteOutside_kPa=nan(3,1);
 evidence.displayMode=string(p.Results.DisplayMode);
-fig=figure('Color','w','Position',[50 50 1450 650],'Visible',p.Results.Visible, ...
+fig=figure('Color','w','Units','centimeters','Position',[2 2 17.8 9.5],'Visible',p.Results.Visible, ...
     'Name',char(string(p.Results.Label)),'UserData',evidence);
 try
-    layout=tiledlayout(fig,1,3,'TileSpacing','compact','Padding','compact');
-    [colors,markers]=inverseSeriesStyle(height(groups));
-    labels=["alpha [kPa]","gamma [kPa]","alpha - gamma [kPa]"];
+    layout=tiledlayout(fig,1,3,'TileSpacing','compact','Padding','loose');
+    groupNames=string(groups.seriesLabel)+" / "+string(groups.axisLabel)+" / "+string(groups.directionId);
+    [colors,markers]=inverseSeriesStyle(groupNames);
+    symbols=["\alpha","\gamma","\alpha - \gamma"];
+    trendHandles=gobjects(height(groups),1);rejectedHandle=gobjects(0,1);
     for panel=1:3
-        ax=nexttile(layout);hold(ax,'on');grid(ax,'on');
+        ax=nexttile(layout);hold(ax,'on');
         for k=1:height(groups)
             rows=string(coordinates.axisLabel)==string(groups.axisLabel(k)) & ...
                 string(coordinates.directionId)==string(groups.directionId(k)) & ...
@@ -86,18 +88,18 @@ try
             indices=find(rows);[~,positions]=ismember(coordinates.mechanicalCoordinate(rows),gridCoordinates);
             y=nan(size(gridCoordinates));valid=accepted(indices)&isfinite(values(indices,panel));
             y(positions(valid))=values(indices(valid),panel);
-            plot(ax,gridCoordinates,y,'-','Marker',markers{k},'Color',colors(k,:), ...
-                'LineWidth',1.3,'DisplayName',char(string(groups.seriesLabel(k))+" / "+string(groups.axisLabel(k))+" / "+string(groups.directionId(k))+"; accepted"), ...
-                'Tag','accepted_trend');
+            trendHandles(k)=plot(ax,gridCoordinates,y,'-','Marker',markers{k},'Color',colors(k,:), ...
+                'MarkerFaceColor',colors(k,:),'MarkerSize',4,'LineWidth',1.2, ...
+                'DisplayName',char(groupNames(k)),'Tag','accepted_trend');
             rejected=rows&~accepted&~missing&isfinite(values(:,panel));
-            if panel<3
-                plot(ax,coordinates.mechanicalCoordinate(rejected),values(rejected,panel),'x', ...
-                    'Color',[.75 .15 .15],'LineWidth',1.5,'MarkerSize',8, ...
-                    'DisplayName',char(string(groups.seriesLabel(k))+" / "+string(groups.axisLabel(k))+" / "+string(groups.directionId(k))+"; rejected candidate"), ...
-                    'Tag','rejected_trend_candidate');
+            if panel<3 && any(rejected)
+                handle=plotExcludedObservations(ax,coordinates.mechanicalCoordinate(rejected), ...
+                    values(rejected,panel),'rejected_trend_candidate');
+                handle.DisplayName='Rejected candidate';
+                rejectedHandle=handle;
             end
         end
-        xlabel(ax,char(string(p.Results.CoordinateLabel)));ylabel(ax,char(labels(panel)));
+        xlabel(ax,char(string(p.Results.CoordinateLabel)));ylabel(ax,symbols(panel)+" [kPa]");
         population=values(accepted&isfinite(values(:,panel)),panel);
         if string(p.Results.DisplayMode)=="accepted" && ~isempty(population)
             lower=min(population);upper=max(population);
@@ -110,29 +112,42 @@ try
         evidence.parameterLimits_kPa(panel,:)=limits;
         evidence.outsideDisplayCount(panel)=nnz(outside);
         if any(outside),evidence.maximumAbsoluteOutside_kPa(panel)=max(abs(values(outside,panel)));end
-        title(ax,char(labels(panel)),'Interpreter','none');
+        title(ax,char('A'+panel-1)+". "+symbols(panel));
         if panel==3
-            title(ax,{'alpha - gamma: accepted supported fits only', ...
-                sprintf('%d rejected and %d missing not interpreted',nnz(~accepted&~missing),nnz(missing))},'FontSize',10);
+            notes="Accepted supported fits only";
+            if any(~accepted)
+                notes(2,1)=sprintf('Not shown: %d rejected, %d missing',nnz(~accepted&~missing),nnz(missing));
+            end
+            subtitle(ax,notes);
         end
         if any(outside)
-            title(ax,{char(labels(panel)),sprintf('Outside range: %d rejected; max |value| %.4g kPa', ...
-                nnz(outside&~accepted),evidence.maximumAbsoluteOutside_kPa(panel))},'FontSize',10);
+            subtitle(ax,["Outside range: "+nnz(outside&~accepted)+" rejected"; ...
+                string(sprintf('max |value| %.4g kPa',evidence.maximumAbsoluteOutside_kPa(panel)))]);
         end
-        legend(ax,'Location','southoutside','Interpreter','none','Box','off');
+        styleInverseAxes(ax);
     end
+    sharedLegend=legend(ax,[trendHandles;rejectedHandle],'Orientation','horizontal','Interpreter','none', ...
+        'Box','off','FontName','Arial','FontSize',8,'NumColumns',2);
+    sharedLegend.Layout.Tile='south';
     present=~missing;
     physicalCaption='No native physical results available';
     if any(present)
-        physicalCaption=sprintf('%s; rho %.6g-%.6g kg/m^3; current full thickness %.6g-%.6g mm', ...
-            join(unique(string(coordinates.material),'stable'),', '),min(density(present)),max(density(present)), ...
-            1e3*min(thickness(present)),1e3*max(thickness(present)));
+        materials=replace(join(unique(string(coordinates.material),'stable'),', '),"_","\_");
+        physicalCaption=sprintf('%s; \\rho = %s kg m^{-3}; current thickness h = %s mm',materials, ...
+            valueRange(density(present),'%.6g'),valueRange(1e3*thickness(present),'%.3f'));
     end
-    title(layout,{char(string(p.Results.Label)),physicalCaption, ...
-        'Exploratory A0 working hypothesis; no interpolation across rejected/missing states. Per-result source/physical provenance in FIG.UserData.'}, ...
-        'Interpreter','none','FontSize',11);
+    title(layout,char(string(p.Results.Label)),'Interpreter','none', ...
+        'FontName','Arial','FontSize',10.5,'FontWeight','normal');
+    xlabel(layout,{char(physicalCaption), ...
+        'A_{0} working hypothesis; lines break at rejected and missing states.'}, ...
+        'Interpreter','tex','FontName','Arial','FontSize',9,'FontWeight','normal');
     fig.UserData=evidence;
 catch exception
     close(fig);rethrow(exception);
 end
+end
+
+function text=valueRange(values,format)
+text=string(sprintf(format,min(values)));
+if max(values)>min(values),text=text+" - "+string(sprintf(format,max(values)));end
 end

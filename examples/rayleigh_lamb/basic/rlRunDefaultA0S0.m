@@ -32,8 +32,8 @@ if isfield(results.modes, 'S0') && any(isfinite(results.modes.S0.phaseVelocity_m
     plot(results.modes.S0.frequency_Hz, results.modes.S0.phaseVelocity_mps, '--', 'LineWidth', 1.5, 'DisplayName', 'S0');
 end
 grid on;
-xlabel('frequency [Hz]');
-ylabel('Phase velocity Cp [m/s]');
+xlabel('Frequency [Hz]');
+ylabel('Phase speed [m/s]');
 title('Fundamental Lamb mode phase velocities');
 legend('Location', 'best');
 hold off;

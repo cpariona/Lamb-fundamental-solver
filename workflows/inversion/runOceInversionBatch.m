@@ -9,6 +9,7 @@ function [batchResult, recovery] = runOceInversionBatch(plan, family, recovery)
 % model, frequency, physical-review and optional outputRelativeFolder choices.
 % PLAN.execute: false (default) returns read-only output plan without fitting.
 % PLAN.saveResult, PLAN.exportFigure: write flags, default true only on execute.
+% Figures are drawn after all fits, with the same limits in every case.
 % PLAN.continueOnError: false (default) stops rather than hiding failures.
 % The same executeOceInversionStudy owner runs one case for human/batch callers.
 % Optional recovery input/output shares one summary across batches/families.
@@ -126,8 +127,9 @@ failureFiles=strings(n,1);
 if execute
     for j=1:n
         try
+            fitOnly=cases{j};fitOnly.deferFigure=true;
             [results{j},executionError,recovery]=executeOceInversionStudy( ...
-                cases{j},family,plan.oceRepositoryRoot,recovery);
+                fitOnly,family,plan.oceRepositoryRoot,recovery);
             native=results{j}.nativeResult;
             selectedRows(j)=nnz(native.validMask);
             if family=="AEAlphaGamma"
@@ -143,18 +145,27 @@ if execute
             if ~isempty(executionError),rethrow(executionError);end
             status(j)="completed";
         catch exception
-            status(j)="failed";
-            if ~isempty(results{j}),status(j)="partial";end
-            messages(j)=string(exception.identifier)+" | "+string(exception.message);
-            if saveResult
-                try
-                    failureFiles(j)=persistFailedCase(cases{j},family,exception,results{j});
-                catch archiveError
-                    warning('lamb:batch:FailurePersistence', ...
-                        'Could not persist failed case %d: %s',j,archiveError.message);
-                end
-            end
+            [status(j),messages(j),failureFiles(j)]=reportFailure( ...
+                j,cases{j},family,exception,results{j},saveResult);
             if ~continueOnError,rethrow(exception);end
+        end
+    end
+    fitted=find(status=="completed")';
+    if exportFigure && ~isempty(fitted)
+        displayLimits=comparableLimits(results(fitted),family);
+        for j=fitted
+            cases{j}.displayLimits=displayLimits;
+            results{j}.completedThrough="persistence";
+            try
+                [results{j}.figure,results{j}.figureEvidence,results{j}.figurePaths]= ...
+                    renderOceInversionStudy(cases{j},results{j},results{j}.nativeResult, ...
+                    results{j}.review,family);
+                results{j}.completedThrough="presentation";
+            catch exception
+                [status(j),messages(j),failureFiles(j)]=reportFailure( ...
+                    j,cases{j},family,exception,results{j},saveResult);
+                if ~continueOnError,rethrow(exception);end
+            end
         end
     end
 end
@@ -169,6 +180,45 @@ policy=find(cellfun(@(c) c.fitFrequencySelection=="resolution_policy",cases));
 if ~isempty(policy)
     [batchResult.directionSummary,batchResult.directionComparison]= ...
         alphaGammaDirections(cases,results,report,policy);
+end
+end
+
+function limits=comparableLimits(results,family)
+% Envelope of the limits that each case would get alone, so none is clipped more.
+native=cellfun(@(r) r.nativeResult,results,'UniformOutput',false);
+pick=@(read) cellfun(read,native,'UniformOutput',false);
+if family=="AEAlphaGamma"
+    speed=pick(@(r) r.experimental.Cp_mps(r.validMask));
+    limits=struct( ...
+        'PhaseSpeedLimits',resolveInversePhaseSpeedLimits(speed,'Mode',"robust"), ...
+        'RegressionLimits',resolveInversePhaseSpeedLimits( ...
+            pick(@(r) r.physical.density_kgpm3*r.experimental.Cp_mps(r.validMask).^2), ...
+            'Mode',"robust",'Quantity',"regression"), ...
+        'ResidualLimits',resolveInversePhaseSpeedLimits( ...
+            pick(@(r) r.regressionResidual_Pa(r.validMask)),'Mode',"robust",'Quantity',"residual"));
+else
+    limits=struct( ...
+        'PhaseSpeedLimits',resolveInversePhaseSpeedLimits(pick(@shownSpeeds)), ...
+        'ResidualLimits',resolveInversePhaseSpeedLimits( ...
+            pick(@(r) r.residualInfo.rawResiduals_mps),'Quantity',"speed_residual"));
+end
+end
+
+function values=shownSpeeds(r)
+rows=isfinite(r.frequency_Hz(:)) & r.frequency_Hz(:)>0;
+values=[r.Cp_exp_mps(rows);r.Cp_fit_mps(rows)];
+end
+
+function [status,message,file]=reportFailure(index,study,family,exception,result,saveResult)
+status="failed";file="";
+if ~isempty(result),status="partial";end
+message=string(exception.identifier)+" | "+string(exception.message);
+if ~saveResult,return;end
+try
+    file=persistFailedCase(study,family,exception,result);
+catch archiveError
+    warning('lamb:batch:FailurePersistence', ...
+        'Could not persist failed case %d: %s',index,archiveError.message);
 end
 end
 

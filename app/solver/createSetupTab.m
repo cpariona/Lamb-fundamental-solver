@@ -93,7 +93,7 @@ header = uilabel(g, 'Text', 'Geometry / Frequency', 'FontWeight', 'bold');
 header.Layout.Row = 8;
 header.Layout.Column = [1 4];
 
-label = uilabel(g, 'Text', '2h [mm]');
+label = uilabel(g, 'Text', 'Full thickness h [mm]');
 label.Layout.Row = 9;
 label.Layout.Column = 1;
 h.thickness = uieditfield(g, 'numeric', 'Value', params0.thickness*1e3, 'Limits', [0 Inf], ...

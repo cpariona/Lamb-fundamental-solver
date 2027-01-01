@@ -47,6 +47,7 @@ rightGrid.RowSpacing = 8;
 ax = uiaxes(rightGrid);
 ax.Layout.Row = 1;
 grid(ax, 'on');
+ax.FontName = 'Arial';
 xlabel(ax, 'Frequency [kHz]');
 ylabel(ax, 'Phase speed [m/s]');
 title(ax, 'Experimental fit');
@@ -192,13 +193,19 @@ onFitModelChanged();
     function plotExperimentalInput(frequency_Hz, Cp_mps, validMask)
         cla(ax);
         valid = logical(validMask(:)) & isfinite(frequency_Hz(:)) & isfinite(Cp_mps(:));
-        plot(ax, frequency_Hz(valid) / 1e3, Cp_mps(valid), 'o', ...
-            'LineStyle', 'none', 'DisplayName', 'Experimental data');
+        plot(ax, frequency_Hz(valid) / 1e3, Cp_mps(valid), 'o', 'Color', '#142B45', ...
+            'LineWidth', 1.2, 'LineStyle', 'none', 'DisplayName', 'Experimental data');
+        excluded = ~logical(validMask(:)) & isfinite(frequency_Hz(:)) & isfinite(Cp_mps(:));
+        if any(excluded)
+            hold(ax, 'on');
+            plotExcludedObservations(ax, frequency_Hz(excluded) / 1e3, Cp_mps(excluded), 'input_excluded');
+            hold(ax, 'off');
+        end
         grid(ax, 'on');
         xlabel(ax, 'Frequency [kHz]');
         ylabel(ax, 'Phase speed [m/s]');
         title(ax, 'Imported experimental data');
-        legend(ax, 'Location', 'best');
+        legend(ax, 'Location', 'best', 'Box', 'off');
         guiApplyFitAxisView(ax, axisViewState);
     end
 

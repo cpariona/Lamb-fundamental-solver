@@ -46,6 +46,11 @@ result=struct('study',study,'experimental',experimental, ...
     'reusedResult',reused,'studyRecord',struct(), ...
     'figure',[],'figureEvidence',struct(),'figurePaths',struct(), ...
     'completedThrough',"fit");
+% With assembly and observationReview, these let a batch that sets
+% study.deferFigure render the case after all fits.
+for name=["sourceMetadata","sourceResultFiles","graphicSamplingMapping"]
+    result.(name)=inputs.(name);
+end
 if isfield(inputs,'selectionPolicy')
     result.selectionPolicy=inputs.selectionPolicy;
     result.guardBySource=inputs.guardBySource;
@@ -55,6 +60,7 @@ try
         study,inputs,nativeResult,physics,review,reused,projectRoot,family);
     if ~isempty(statistics),result.statisticalReport=statistics;end
     result.completedThrough="persistence";
+    if isfield(study,'deferFigure')&&study.deferFigure,return;end
     [result.figure,result.figureEvidence,result.figurePaths]=renderOceInversionStudy( ...
         study,inputs,nativeResult,review,family);
     result.completedThrough="presentation";

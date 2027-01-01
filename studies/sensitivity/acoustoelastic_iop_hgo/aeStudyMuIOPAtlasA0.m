@@ -70,7 +70,7 @@ outputFolder = aeWriteSensitivityOutputs(launchFolder, "mu_iop_sweep", "mu_iop_s
     baseParams, options, sweepMetadata, sweepResult, summary);
 
 figs = aePlotGridSensitivityByAxis(sweepResult, "IOP", "mu", ...
-    "TitlePrefix", "AE IOP/HGO atlasA0 sensitivity to mu");
+    "TitlePrefix", "AE IOP/HGO atlasA0 sensitivity to \mu");
 figureFolder = "";
 for i = 1:numel(figs)
     filePrefix = "mu_iop_sweep_cp_iop_" + replace(sprintf('%.1f', IOP_mmHg(i)), '.', 'p') + "mmHg";

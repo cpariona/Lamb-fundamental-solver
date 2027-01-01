@@ -81,7 +81,7 @@ if iscell(result)
     end
     options=namedargs2cell(shared);repetitionEvidence=cell(size(result));
     outsideNotes={strings(0,1);strings(0,1);strings(0,1)};
-    colors=inverseSeriesStyle(numel(result));
+    colors=inverseSeriesStyle(cellfun(@(one) string(one.repetitionId(1)),provenance));
     tags={'alpha_gamma_dispersion','alpha_gamma_regression','alpha_gamma_residuals'};
     [fig,repetitionEvidence{1}]=plotAeAlphaGammaFitDiagnostics(result{1},provenance{1},options{:});
     repHandles=gobjects(numel(result),1);hasModel=false;
@@ -95,7 +95,7 @@ if iscell(result)
             end
             for panel=1:3
                 from=findall(source,'Tag',tags{panel});to=findall(fig,'Tag',tags{panel});
-                notes=string(from.Title.String);notes=notes(contains(notes,"outside:"));
+                notes=string(from.Subtitle.String);notes=notes(contains(notes,"outside:"));
                 outsideNotes{panel}=[outsideNotes{panel}; ...
                     "Rep. "+string(provenance{k}.repetitionId(1))+": "+notes(:)];
                 objects=findall(from,'Type','line');
@@ -119,7 +119,8 @@ if iscell(result)
             end
             alpha(k)=sprintf('Rep. %s: %.3g / %.3g', ...
                 string(provenance{k}.repetitionId(1)),result{k}.alpha_Pa/1e3,result{k}.gamma_Pa/1e3);
-            rmse(k)=sprintf('Rep. %s: %.3g',string(provenance{k}.repetitionId(1)),result{k}.regressionRMSE_Pa);
+            rmse(k)=sprintf('Rep. %s: %.6g',string(provenance{k}.repetitionId(1)), ...
+                round(result{k}.regressionRMSE_Pa,3,'significant'));
             support(k)=physicalSupport(result{k});
             if k>1,close(source);end
         end
@@ -132,11 +133,9 @@ if iscell(result)
         legendObject=legend(ax,repHandles,cellstr(legendNames),'Orientation','horizontal', ...
             'Interpreter','none','Box','off','FontSize',8,'NumColumns',4);
         legendObject.Layout.Tile='south';
-        title(ax,["A. Dispersion";outsideNotes{1}],'FontSize',9,'FontWeight','normal');
-        title(findall(fig,'Tag','alpha_gamma_regression'),["B. Regression";"\alpha / \gamma [kPa]";alpha;outsideNotes{2}], ...
-            'FontSize',9,'FontWeight','normal');
-        title(findall(fig,'Tag','alpha_gamma_residuals'),["C. Residuals";"RMSE [Pa]";rmse;outsideNotes{3}], ...
-            'FontSize',9,'FontWeight','normal');
+        subtitle(ax,outsideNotes{1});
+        subtitle(findall(fig,'Tag','alpha_gamma_regression'),["\alpha / \gamma [kPa]";alpha;outsideNotes{2}]);
+        subtitle(findall(fig,'Tag','alpha_gamma_residuals'),["RMSE [Pa]";rmse;outsideNotes{3}]);
         layout=findall(fig,'-isa','matlab.graphics.layout.TiledChartLayout');
         if all(cellfun(@(r)r.diagnostics.physicalCandidate,result))
             statement="Physical support: \alpha \geq \gamma > 0 (all repetitions).";
@@ -304,7 +303,7 @@ if isfield(provenance,'sourceMasks')
     evidence.sourceAvailability.interpolated=isfield(provenance.sourceMasks,'interpolated_mask');
     evidence.sourceAvailability.extrapolated=isfield(provenance.sourceMasks,'extrapolated_mask');
 end
-displayLabel=string(provenance.label);displaySubtitle="AE-\alpha\gamma inversion | A0 working hypothesis";
+displayLabel=string(provenance.label);displaySubtitle="AE-\alpha\gamma inversion | A_{0} working hypothesis";
 if isfield(provenance,'displayLabel'),displayLabel=string(provenance.displayLabel);end
 if isfield(provenance,'displaySubtitle'),displaySubtitle=string(provenance.displaySubtitle);end
 physicalStatement="Physical support: "+physicalSupport(result);
@@ -321,13 +320,12 @@ try
     showExtensions=string(p.Results.DisplayMode)=="complete";
     rows=~included&finite&~extensions&displayRows;
     if any(rows)
-        plot(ax,f(rows)/1e3,cp(rows),'x','Color',[.8 .12 .12],'MarkerSize',4, ...
-            'LineStyle','none','DisplayName','Excluded from fit','Tag','excluded_observations');
+        plotExcludedObservations(ax,f(rows)/1e3,cp(rows),'excluded_observations');
     end
     % Flagged extensions remain full arrays in FIG, never a connected curve.
     extensionGlyphs(ax,f/1e3,cp,finite&extensions&displayRows,showExtensions,'excluded_extensions');
     labels=unique(repetition(included),'stable');
-    colors=inverseSeriesStyle(numel(labels));
+    colors=inverseSeriesStyle(labels);
     observationColor='#142B45';
     for k=1:numel(labels)
         rows=included&finite&displayRows&repetition==labels(k);
@@ -338,16 +336,11 @@ try
         if byObservation
             for j=1:numel(forwardByThickness)
                 one=forwardByThickness(j).mode;
-                marker='none';
-                if numel(one.frequency_Hz)==1,marker='.';end
-                lineHandle=plot(ax,one.frequency_Hz/1e3,one.phaseVelocity_mps, ...
-                    '-.','Color','#202020','LineWidth',1.5,'Marker',marker, ...
-                    'DisplayName','Model','Tag','alpha_gamma_forward');
+                lineHandle=plotModelCurve(ax,one.frequency_Hz/1e3,one.phaseVelocity_mps,'alpha_gamma_forward');
                 if j>1,lineHandle.HandleVisibility='off';end
             end
         else
-            plot(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps,'-.','Color','#202020', ...
-                'LineWidth',1.5,'DisplayName','Model','Tag','alpha_gamma_forward');
+            plotModelCurve(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps,'alpha_gamma_forward');
         end
     end
     ylim(ax,limits);xlabel(ax,'Frequency [kHz]');ylabel(ax,'Phase speed [m/s]');
@@ -362,17 +355,19 @@ try
         markOutside(ax,f/1e3,cp,~included&finite&(~extensions|showExtensions),limits,"m/s","excluded speed",[.8 .12 .12]); ...
         markOutside(ax,forward.frequency_Hz/1e3,forward.phaseVelocity_mps, ...
         true(size(forward.frequency_Hz)),limits,"m/s","model prediction",[.1 .1 .1])];
-    title(ax,["A. Dispersion";outsideA],'FontSize',9,'FontWeight','normal');
-    sharedLegend=legend(ax,'Orientation','horizontal','Interpreter','none', ...
-        'Box','off','FontName','Arial','FontSize',8,'NumColumns',4);
+    title(ax,'A. Dispersion');subtitle(ax,outsideA);
+    entries=flipud(findobj(ax,'Type','line','HandleVisibility','on'));
+    isExcluded=string(get(entries,{'Tag'}))=="excluded_observations";
+    sharedLegend=legend(ax,[entries(~isExcluded);entries(isExcluded)], ...
+        'Orientation','horizontal','Interpreter','none','Box','off', ...
+        'FontName','Arial','FontSize',8,'NumColumns',min(numel(entries),6));
     sharedLegend.Layout.Tile='south';ax.Tag='alpha_gamma_dispersion';
 
     ax=nexttile(layout,3);hold(ax,'on');
     visibleRegression=isfinite(etaDisplay)&isfinite(y);
     rows=~included&visibleRegression&~extensions&displayRows;
     if any(rows)
-        plot(ax,etaDisplay(rows),y(rows),'x','Color',[.8 .12 .12], ...
-            'MarkerSize',4,'LineStyle','none','Tag','excluded_regression_display');
+        plotExcludedObservations(ax,etaDisplay(rows),y(rows),'excluded_regression_display');
     end
     extensionGlyphs(ax,etaDisplay,y,visibleRegression&extensions&displayRows,showExtensions,'excluded_regression_extensions');
     for k=1:numel(labels)
@@ -384,7 +379,7 @@ try
         plot(ax,fitX,fitY,'Color','#202020','LineStyle','-.','LineWidth',1.2, ...
             'Tag','native_regression_line');
     end
-    ylim(ax,regressionLimits);
+    ylim(ax,regressionLimits);plainTicks(ax);
     if ~showExtensions
         eta=etaDisplay(included&visibleRegression);
         if ~isempty(eta)&&min(eta)<max(eta)
@@ -398,8 +393,7 @@ try
     if max(abs([result.alpha_Pa,result.gamma_Pa]))>=1e6,coefficientUnit="MPa";divisor=1e6;end
     coefficients=string(sprintf('\\alpha = %.3g; \\gamma = %.3g [%s]', ...
         result.alpha_Pa/divisor,result.gamma_Pa/divisor,coefficientUnit));
-    title(ax,["B. Regression";coefficients;outsideB], ...
-        'FontSize',9,'FontWeight','normal');ax.Tag='alpha_gamma_regression';
+    title(ax,'B. Regression');subtitle(ax,[coefficients;outsideB]);ax.Tag='alpha_gamma_regression';
 
     ax=nexttile(layout,4);hold(ax,'on');
     residual=result.regressionResidual_Pa(:);
@@ -409,11 +403,12 @@ try
             "Rep. "+labels(k),'native_residual');
     end
     yline(ax,0,'--','Color','#666666','HandleVisibility','off','LineWidth',.6);
-    ylim(ax,residualLimits);
-    xlabel(ax,'Frequency [kHz]');ylabel(ax,'Fitted minus observed [Pa]');
+    ylim(ax,residualLimits);plainTicks(ax);
+    xlabel(ax,'Frequency [kHz]');ylabel(ax,'Model - observation [Pa]');
     outsideC=markOutside(ax,f/1e3,residual,included&isfinite(residual)&displayRows,residualLimits,"Pa","selected residual",observationColor);
-    title(ax,["C. Residuals";string(sprintf('RMSE = %.3g Pa',result.regressionRMSE_Pa));outsideC], ...
-        'FontSize',9,'FontWeight','normal');ax.Tag='alpha_gamma_residuals';
+    xlim(ax,xlim(findall(fig,'Tag','alpha_gamma_dispersion')));
+    title(ax,'C. Residuals');
+    subtitle(ax,[string(sprintf('RMSE = %.6g Pa',round(result.regressionRMSE_Pa,3,'significant')));outsideC]);ax.Tag='alpha_gamma_residuals';
 
     support="\alpha \geq \gamma > 0";
     if ~result.diagnostics.physicalCandidate
@@ -432,13 +427,8 @@ try
     notes={char("Physical support: "+support+"."),thicknessCaption};
     xlabel(layout,notes,'FontName','Arial','FontSize',9,'FontWeight','normal','Interpreter','tex');
     title(layout,{char(displayLabel),char(displaySubtitle)}, ...
-        'Interpreter','tex','FontName','Arial','FontSize',9.5,'FontWeight','normal');
-    axesList=findall(fig,'Type','axes');
-    set(axesList,'FontName','Arial','FontSize',8,'LineWidth',.6,'Box','off', ...
-        'TickDir','out','XMinorGrid','off','YMinorGrid','off','GridAlpha',.10);
-    for k=1:numel(axesList)
-        grid(axesList(k),'on');axesList(k).Title.FontSize=9;
-    end
+        'Interpreter','tex','FontName','Arial','FontSize',10.5,'FontWeight','normal');
+    styleInverseAxes(findall(fig,'Type','axes'));
     regressionAxes=findall(fig,'Tag','alpha_gamma_regression');
     text(regressionAxes,.98,.98,sprintf('Fitted observations: %d / %d',nnz(included),n), ...
         'Units','normalized','HorizontalAlignment','right','VerticalAlignment','top', ...
@@ -446,6 +436,11 @@ try
 catch exception
     close(fig);rethrow(exception);
 end
+end
+
+function plainTicks(ax)
+% Write full Pa values: a shared exponent collides with the panel caption.
+ax.YAxis.Exponent=0;ax.YAxis.TickLabelFormat='%.7g';
 end
 
 function plotRows(ax,x,y,color,label,tag)
@@ -457,8 +452,8 @@ function extensionGlyphs(ax,x,y,mask,visible,tag)
 if ~any(mask),return;end
 visibility='off';if visible,visibility='on';end
 count=nnz(mask);indices=unique(round(linspace(1,count,min(count,24))));
-plot(ax,x(mask),y(mask),'x','Color',[.8 .12 .12],'MarkerSize',4, ...
-    'LineStyle','none','MarkerIndices',indices,'Visible',visibility,'HandleVisibility','off','Tag',tag);
+handle=plotExcludedObservations(ax,x(mask),y(mask),tag);
+set(handle,'MarkerIndices',indices,'Visible',visibility,'HandleVisibility','off');
 end
 
 function statement=physicalSupport(result)

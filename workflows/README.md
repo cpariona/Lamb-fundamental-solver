@@ -389,6 +389,8 @@ record; their on-disk bytes and original field names are preserved.
 
 The default full MATLAB figure export
 is hidden during batch execution; it saves FIG and TIF and closes the GUI.
+The batch first fits and saves every case, then draws the figures with common
+limits. If it stops between both steps, `reuseOnly=true` draws the missing figures.
 `plan.continueOnError=true` optionally collects failures rather than stopping
 on the first exception; `continueOnError=false` (default) rethrows the original
 exception. The

@@ -260,6 +260,12 @@ verifyEqual(testCase,evidence.observations.frequency_Hz,f);
 verifyEqual(testCase,evidence.nativeParameters,native.allParams);
 provenance=struct('label',"Synthetic",'material',"Synthetic phantom", ...
     'sourceReference',"memory",'modelAssumptionsJustification',"Synthetic");
+% An unavailable prediction breaks the displayed curve instead of being bridged.
+gapped=native;gapped.Cp_fit_mps(4)=NaN;
+gapFigure=plotAeIopHgoFitDiagnostics(gapped,provenance,'Visible','off');
+gapCleanup=onCleanup(@()close(gapFigure)); %#ok<NASGU>
+curve=findall(gapFigure,'Tag','ae_native_prediction');
+verifyEqual(testCase,curve.YData(:),gapped.Cp_fit_mps);
 notAtlas=native;notAtlas.branchName="S0";
 verifyError(testCase,@()plotAeIopHgoFitDiagnostics(notAtlas,provenance,'Visible','off'), ...
     'lamb:visualization:UnsupportedResult');

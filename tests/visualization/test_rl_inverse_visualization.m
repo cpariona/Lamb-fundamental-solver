@@ -71,7 +71,18 @@ verifyGreaterThan(testCase,dispersion.XLim(2),8);
 verifyEqual(testCase,e.excludedOutsideDomainCount,2); % 8 kHz and NaN
 verifyEqual(testCase,e.excludedNotShownCount,1); % NaN only
 legendObject=findall(fig,'Type','legend');
-verifyEqual(testCase,string(legendObject.String),["Rep. 1","Rep. 2","Model","Excluded"]);
+verifyEqual(testCase,string(legendObject.String),["Rep. 1","Rep. 2","Model","Excluded from fit"]);
+end
+
+function testRepetitionColorAndScaleStayComparableAcrossFigures(testCase)
+native=testCase.TestData.native; provenance=testCase.TestData.provenance;
+provenance.repetitionId(:)="2"; % Alone, repetition 2 keeps the color it has beside others.
+fig=plotRlFitDiagnostics(native,provenance,'Visible','off', ...
+    'PhaseSpeedLimits',[0 50],'ResidualLimits',[-40 40]);
+cleanup=onCleanup(@()close(fig)); %#ok<NASGU>
+verifyEqual(testCase,findall(fig,'Tag','rl_selected').Color,[213 94 0]/255);
+verifyEqual(testCase,findall(fig,'Tag','rl_dispersion').YLim,[0 50]);
+verifyEqual(testCase,findall(fig,'Tag','rl_residuals').YLim,[-40 40]);
 end
 
 function testRepetitionAndModelIdentityAreNotInferred(testCase)
@@ -125,11 +136,11 @@ expected=[native.frequency_Hz(sampled&native.validMask)/1e3, ...
     e.observations.residual_mps(sampled&native.validMask)];
 verifyEqual(testCase,sortrows(coordinates),sortrows(expected));
 c=findall(fig,'Tag','rl_residuals');
-verifyEqual(testCase,string(c.Title.String{1}),"C. Residuals");
+verifyEqual(testCase,string(c.Title.String),"C. Residuals");
 b=findall(fig,'Tag','rl_fit_summary');
 verifyNotEmpty(testCase,b);
 verifyEqual(testCase,string(b.Title.String),"B. Native fit");
-verifyEqual(testCase,b.Title.FontSize,9);
+verifyEqual(testCase,b.Title.FontSize,10.5);
 verifyNotEmpty(testCase,findall(b,'Tag','rl_native_fit_summary'));
 end
 
@@ -197,9 +208,9 @@ for k=1:numel(glyphs)
 end
 verifyEmpty(testCase,findall(fig,'Tag','rl_residual_clipping_note'));
 c=findall(fig,'Tag','rl_residuals');
-verifyEqual(testCase,string(c.Title.String{2}),string(sprintf('RMSE = %.3f m/s',native.metrics.RMSE)));
-verifySubstring(testCase,string(c.Title.String{3}),"Data outside: "+nnz(outside)+"; ");
-verifySubstring(testCase,string(c.Title.String{3}),"m/s");
+verifyEqual(testCase,string(c.Subtitle.String{1}),string(sprintf('RMSE = %.3f m/s',native.metrics.RMSE)));
+verifySubstring(testCase,string(c.Subtitle.String{2}),"Data outside: "+nnz(outside)+"; ");
+verifySubstring(testCase,string(c.Subtitle.String{2}),"m/s");
 b=findall(fig,'Tag','rl_fit_summary');
 items=findall(b,'Tag','rl_native_fit_summary');
 verifyEqual(testCase,numel(items),4);

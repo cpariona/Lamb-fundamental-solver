@@ -33,8 +33,6 @@ end
 
 ax = axes(fig);
 hold(ax, 'on');
-grid(ax, 'on');
-set(ax, 'FontName', 'Arial', 'GridAlpha', .10);
 colors = [];
 if isfield(plotData, 'conditionValues')
     colors = orderedSweepColors(plotData.conditionValues);
@@ -58,6 +56,7 @@ for i = 1:numel(plotData.curves)
     if ~isempty(colors)
         h.Color = colors(i,:);
     end
+    markIsolatedPoints(h);
     if any(valid)
         legendHandles(end+1) = h; %#ok<AGROW>
         legendLabels(end+1) = string(curve.legendLabel); %#ok<AGROW>
@@ -86,21 +85,20 @@ for i = 1:numel(plotData.curves)
 end
 
 xlabel(ax, "Frequency [" + string(p.Results.FrequencyUnit) + "]");
-ylabel(ax, 'Phase velocity Cp [m/s]');
 applyAxisLimits(ax, logical(p.Results.StartFrequencyAtZero), logical(p.Results.StartCpAtZero));
 
 requestedTitle = string(p.Results.Title);
 if any(strlength(requestedTitle(:)) > 0)
-    title(ax, makeSingleLine(requestedTitle), 'Interpreter', 'none');
+    title(ax, makeSingleLine(requestedTitle), 'Interpreter', 'tex');
 else
-    title(ax, makeSingleLine(string(plotData.titleText)), 'Interpreter', 'none');
+    title(ax, makeSingleLine(string(plotData.titleText)), 'Interpreter', 'tex');
 end
 
 if logical(p.Results.ShowFixedParameters) && ...
         isfield(plotData, 'fixedParameterLines') && ...
         ~isempty(plotData.fixedParameterLines)
     fixedText = "Fixed: " + strjoin(string(plotData.fixedParameterLines(:)).', ", ");
-    subtitle(ax, fixedText, 'Interpreter', 'none', 'FontWeight', 'normal');
+    subtitle(ax, fixedText, 'Interpreter', 'tex');
 end
 
 if ~isempty(legendHandles)
@@ -111,8 +109,9 @@ if ~isempty(legendHandles)
     end
     legend(ax, legendHandles, cellstr(legendLabels), ...
         'Location', char(string(p.Results.LegendLocation)), ...
-        'Interpreter', 'none', 'Box', 'off');
+        'Interpreter', 'tex', 'Box', 'off');
 end
+styleSweepFigure(fig, ax);
 
 hold(ax, 'off');
 end
