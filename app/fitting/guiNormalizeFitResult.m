@@ -39,7 +39,7 @@ switch lower(string(modelFamily))
     case "rayleigh_lamb"
         modelName = "RayleighLamb";
     case "mrlfe"
-        modelName = "mRLFERealK";
+        modelName = "mRLFE";
     case "acoustoelastic_iop_hgo"
         modelName = "AcoustoelasticIOPHGO";
     otherwise

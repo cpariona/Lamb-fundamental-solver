@@ -15,15 +15,15 @@ params.rho = 1070;
 params.nu = 0.4999;
 
 [options, ~] = mrlfeResolveExecutionProfile("A0Like", "Balanced", ...
-    'Surface', "main", 'EtaS', 0, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', 0);
 options.branchNames = "A0Like";
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
-    'mrlfeParams', options.mrlfeParams, 'computeVisco', false));
+    'mrlfeParams', options.mrlfeParams));
 
 assert(isfield(out, 'branches') && isscalar(out.branches), ...
     'Main GUI must expose one visible mRLFE branch for A0Like.');
-assert(out.branches.modelName == "mRLFERealK", 'Visible model name changed.');
+assert(out.branches.modelName == "mRLFE", 'Visible model name changed.');
 assert(out.branches.branchName == "A0Like", 'Visible branch name changed.');
 assert(out.branchName == "A0Like", 'Single-branch normalized view must expose its branch name.');
 assert(isequal(out.frequency, out.branches.frequency));
@@ -56,8 +56,6 @@ assert(out.metadata.executionProfile.qualityAccepted == qualityAccepted, ...
     'Execution-profile quality metadata must match the public model result.');
 assert(out.metadata.executionProfile.qualityReason == canonical.quality.reason, ...
     'Execution-profile quality reason must match the public model result.');
-assert(canonical.fallback.policy == "none" && canonical.fallback.applied == false, ...
-    'Public result must not apply fallback.');
 
 assert(out.metadata.executionProfile.requestedExecutionProfile == "Balanced");
 assert(out.metadata.executionProfile.effectiveExecutionProfile == "Balanced");

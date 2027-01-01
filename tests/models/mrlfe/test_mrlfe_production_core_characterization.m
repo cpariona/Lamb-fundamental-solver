@@ -27,13 +27,10 @@ for branch = branches
             assert(isequal(result.frequency_Hz, request.frequency_Hz(:)), 'Frequency grid mismatch.');
             assert(numel(result.validMask) == numel(request.frequency_Hz), ...
                 'Valid mask length mismatch for %s etaS %.3g mu %.6g preset %s.', branch, etaS, mu, preset);
-            assert(any(result.validMask), ...
-                'No valid points for %s etaS %.3g mu %.6g preset %s.', branch, etaS, mu, preset);
+            assert(all(result.validMask) && ~result.termination.applied, ...
+                'Incomplete branch for %s etaS %.3g mu %.6g preset %s.', branch, etaS, mu, preset);
             assert(result.execution.requestedPreset == string(preset), 'Requested preset mismatch.');
             assert(result.execution.effectivePreset == string(preset), 'Effective preset mismatch.');
-            assert(any(result.execution.internalEngine == ["elastic_adaptive", "viscoelastic_adaptive"]), ...
-                'Internal engine must use a neutral production name.');
-            assert(result.fallback.applied == false, 'Fallback must not be applied.');
         end
     end
 end
@@ -47,11 +44,4 @@ request.material = struct('mu_Pa', mu, 'etaS_Pas', etaS, 'rho_kgm3', 1000, 'nu',
 request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', string(preset));
-request.selection = struct('strategy', "adaptive");
-if branch == "A0Like"
-    request.termination = struct('policy', "physicalTail");
-else
-    request.termination = struct('policy', "none");
-end
-request.fallback = struct('policy', "none");
 end

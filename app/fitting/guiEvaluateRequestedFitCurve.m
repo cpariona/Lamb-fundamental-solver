@@ -58,7 +58,6 @@ requestedCurve.validMask = validMask(:);
 requestedCurve.elapsedSeconds = elapsedSeconds;
 requestedCurve.rawResult = rawResult;
 requestedCurve.executionProfile = localField(fitOutput, 'executionProfile', struct());
-requestedCurve.routePolicy = localField(fitOutput, 'routePolicy', struct());
 requestedCurve.fitConsistency = localFitConsistency(fitResult, requestedCurve);
 requestedCurve.note = "requested solver curve evaluated with fitted parameters; optimizer not rerun";
 end

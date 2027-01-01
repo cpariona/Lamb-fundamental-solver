@@ -48,6 +48,13 @@ branchName = string(branchName);
 solverOptions = lamb.fitting.getFitConfigValue(fitConfig, 'solverOptions', ...
     lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', 0.05));
 
+% An option that no code reads would be saved with the fit as if it had acted.
+unknown = setdiff(fieldnames(solverOptions), ...
+    [fieldnames(lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName)); {'numerics'; 'forwardModel'}]);
+if ~isempty(unknown)
+    error('mrlfe:UnknownSolverOption', 'Unknown mRLFE solver option: %s.', strjoin(unknown, ', '));
+end
+
 baseParams = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 baseParams.etaS = localEtaSFromOptions(solverOptions);
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
@@ -74,16 +81,11 @@ if ~isfield(fitOptions, 'useStandardErrorWeights')
     fitOptions.useStandardErrorWeights = false;
 end
 
-% No solver reads an elastic reference, so none is computed. The field keeps the
-% values stored in saved fits, which are reused only when the problem is equal.
-forwardCache = struct('enabled', false, 'kind', "none", ...
-    'reason', "free_parameter_not_etaS_only");
-if isequal(freeParams, "etaS")
-    forwardCache.reason = "not_used_by_solver";
-end
-
 problem = struct();
 problem.modelFamily = "mrlfe";
+% Saved fits are reused only when this value matches. Change it whenever the
+% same request would give different speeds.
+problem.solverRevision = "complex-root-1";
 problem.branchName = branchName;
 problem.experimental = experimental;
 problem.baseParams = baseParams;
@@ -93,7 +95,6 @@ problem.lowerBounds = lowerBounds;
 problem.upperBounds = upperBounds;
 problem.parameterInfo = parameterInfo;
 problem.solverOptions = solverOptions;
-problem.forwardCache = forwardCache;
 problem.fitOptions = fitOptions;
 problem.optimizerOptions = struct( ...
     'fminbnd', optimset('Display', 'off', 'MaxIter', 45, ...

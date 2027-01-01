@@ -5,6 +5,9 @@ if nargin < 1 || ~isstruct(request)
     error('mrlfe:InvalidRequest', 'mRLFE request must be a struct.');
 end
 
+rejectUnknownFields(request, 'request', ...
+    {'branch','frequency_Hz','material','geometry','fluid','numerics'});
+
 frequency_Hz = getRequired(request, 'frequency_Hz', 'mrlfe:InvalidFrequency');
 if isempty(frequency_Hz)
     error('mrlfe:InvalidFrequency', 'frequency_Hz must not be empty.');
@@ -29,9 +32,10 @@ material = getRequired(request, 'material', 'mrlfe:InvalidMaterial');
 geometry = getRequired(request, 'geometry', 'mrlfe:InvalidGeometry');
 fluid = getRequired(request, 'fluid', 'mrlfe:InvalidFluid');
 numerics = getRequired(request, 'numerics', 'mrlfe:InvalidNumericalPreset');
-selection = getRequired(request, 'selection', 'mrlfe:InvalidSelectionStrategy');
-termination = getRequired(request, 'termination', 'mrlfe:InvalidTerminationPolicy');
-fallback = getRequired(request, 'fallback', 'mrlfe:InvalidFallbackPolicy');
+rejectUnknownFields(material, 'material', {'mu_Pa','etaS_Pas','rho_kgm3','nu'});
+rejectUnknownFields(geometry, 'geometry', {'thickness_m'});
+rejectUnknownFields(fluid, 'fluid', {'density_kgm3','soundSpeed_mps'});
+rejectUnknownFields(numerics, 'numerics', {'preset','frequencySolveOverride_Hz'});
 
 validatePositive(material, 'mu_Pa', 'mrlfe:InvalidMaterial');
 validateNonnegative(material, 'etaS_Pas', 'mrlfe:InvalidMaterial');
@@ -46,20 +50,13 @@ validatePositive(fluid, 'density_kgm3', 'mrlfe:InvalidFluid');
 validatePositive(fluid, 'soundSpeed_mps', 'mrlfe:InvalidFluid');
 
 lamb.models.mrlfe.configuration.mrlfeGetNumericalPreset(getRequired(numerics, 'preset', 'mrlfe:InvalidNumericalPreset'));
-
-strategy = string(getRequired(selection, 'strategy', 'mrlfe:InvalidSelectionStrategy'));
-if strategy ~= "adaptive"
-    error('mrlfe:InvalidSelectionStrategy', 'Unsupported mRLFE selection strategy "%s".', strategy);
 end
 
-policy = string(getRequired(termination, 'policy', 'mrlfe:InvalidTerminationPolicy'));
-if ~(policy == "physicalTail" || policy == "none" || policy == "continuity")
-    error('mrlfe:InvalidTerminationPolicy', 'Unsupported mRLFE termination policy "%s".', policy);
-end
-
-fallbackPolicy = string(getRequired(fallback, 'policy', 'mrlfe:InvalidFallbackPolicy'));
-if fallbackPolicy ~= "none"
-    error('mrlfe:InvalidFallbackPolicy', 'Unsupported mRLFE fallback policy "%s".', fallbackPolicy);
+function rejectUnknownFields(s, label, allowed)
+unknown = setdiff(fieldnames(s), allowed);
+if ~isempty(unknown)
+    error('mrlfe:UnknownRequestField', 'Unknown mRLFE %s field: %s.', ...
+        label, strjoin(unknown, ', '));
 end
 end
 

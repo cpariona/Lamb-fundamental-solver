@@ -57,17 +57,18 @@ bad = request;
 bad.numerics.preset = "unsupported";
 assertInvalid(bad, 'mrlfe:InvalidNumericalPreset');
 
+% A field that the solver does not read is rejected, not ignored.
 bad = request;
-bad.selection.strategy = "modal";
-assertInvalid(bad, 'mrlfe:InvalidSelectionStrategy');
+bad.fallback = struct('policy', "none");
+assertInvalid(bad, 'mrlfe:UnknownRequestField');
 
 bad = request;
-bad.termination.policy = "legacyFallback";
-assertInvalid(bad, 'mrlfe:InvalidTerminationPolicy');
+bad.material.etaL_Pas = 0;
+assertInvalid(bad, 'mrlfe:UnknownRequestField');
 
 bad = request;
-bad.fallback.policy = "legacy";
-assertInvalid(bad, 'mrlfe:InvalidFallbackPolicy');
+bad.numerics.gridPoints = 100;
+assertInvalid(bad, 'mrlfe:UnknownRequestField');
 
 fprintf('mRLFE public validation contract test passed.\n');
 end
@@ -80,9 +81,6 @@ request.material = struct('mu_Pa', 75e3, 'etaS_Pas', etaS, 'rho_kgm3', 1000, 'nu
 request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', "fast");
-request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', "physicalTail");
-request.fallback = struct('policy', "none");
 end
 
 function assertInvalid(request, expectedId)

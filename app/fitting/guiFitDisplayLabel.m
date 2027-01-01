@@ -9,7 +9,7 @@ switch kind
         switch lower(value)
             case {"rayleigh_lamb", "rayleighlamb"}
                 label = "Rayleigh-Lamb";
-            case {"mrlfe", "mrlferealk"}
+            case "mrlfe"
                 label = "mRLFE";
             case {"acoustoelastic_iop_hgo", "acoustoelasticiophgo"}
                 label = "AE IOP/HGO";
@@ -24,13 +24,6 @@ switch kind
                 label = "S0-like";
             case "atlasA0"
                 label = "atlas A0";
-            otherwise
-                label = value;
-        end
-    case "policy"
-        switch value
-            case "physicalTail"
-                label = "Physical tail";
             otherwise
                 label = value;
         end

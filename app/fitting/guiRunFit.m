@@ -5,7 +5,7 @@ modelFamily = lower(string(request.modelFamily));
 switch modelFamily
     case {"rayleigh_lamb", "rayleighlamb", "rl"}
         fitOutput = rlGuiFitSolver(request);
-    case {"mrlfe", "mrlfe_real_k", "mrlferealk"}
+    case "mrlfe"
         fitOutput = mrlfeGuiFitSolver(request);
     case {"acoustoelastic_iop_hgo", "ae_iop_hgo", "ae"}
         fitOutput = aeGuiFitSolver(request);

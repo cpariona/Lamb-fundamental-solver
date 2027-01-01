@@ -1,4 +1,4 @@
-% Run the default real-k elastic mRLFE example through the public API.
+% Run the default elastic mRLFE example through the public API.
 
 addpath(fileparts(fileparts(fileparts(fileparts(mfilename('fullpath'))))));
 startup;
@@ -25,7 +25,7 @@ mrlfePlotBranch(results.S0Like, 'mRLFE S0-like');
 grid on;
 xlabel('Frequency [Hz]');
 ylabel('Phase speed [m/s]');
-title('Default mRLFE real-k elastic example');
+title('Default mRLFE elastic example');
 legend('Location', 'best');
 hold off;
 

@@ -41,34 +41,27 @@ assertPlotDataIsValid(rlPlotDataK, 'Rayleigh-Lamb normalized kThickness plot dat
 
 %% mRLFE normalized adapter, etaS = 0 elastic limit
 [mrlfeOptions, ~] = mrlfeResolveExecutionProfile("A0Like", "Fast", ...
-    'Surface', "main", 'EtaS', 0, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', 0);
 mrlfeOptions.branchNames = "A0Like";
-mrlfeOptions.mrlfeParams.solveComplexK = false;
 mrlfeOptions.mrlfeParams.etaS = 0;
-mrlfeOptions.mrlfeParams.etaL = 0;
-mrlfeOptions.mrlfeParams.useComplexLambda = false;
 
 mrlfeRequest = struct();
 mrlfeRequest.params = rlParams;
 mrlfeRequest.options = mrlfeOptions;
 mrlfeRequest.mrlfeParams = mrlfeOptions.mrlfeParams;
-mrlfeRequest.computeElastic = true;
-mrlfeRequest.computeVisco = false;
 mrlfeGuiResult = mrlfeGuiRunModel(mrlfeRequest);
 
 assert(isstruct(mrlfeGuiResult), 'mRLFE GUI adapter must return a struct.');
-assert(hasNormalizedBranch(mrlfeGuiResult, "mRLFERealK", "A0Like"), ...
-    'mRLFE GUI adapter must expose the unified real-k A0-like branch.');
+assert(hasNormalizedBranch(mrlfeGuiResult, "mRLFE", "A0Like"), ...
+    'mRLFE GUI adapter must expose the A0-like branch.');
 assert(~hasNormalizedBranch(mrlfeGuiResult, "RayleighLamb", "A0"), ...
     'mRLFE GUI adapter must hide Rayleigh-Lamb seed branches.');
 assert(isfinite(mrlfeGuiResult.metadata.elapsedSeconds), ...
     'mRLFE GUI adapter must report elapsedSeconds metadata.');
-assert(mrlfeGuiResult.metadata.seedBranchesHiddenFromPlotSurface, ...
-    'mRLFE GUI adapter must report hidden seed branches.');
 
 mrlfeRawNormalized = guiBuildModelResultView( ...
     mrlfeGuiResult.metadata.modelResult, "testCanonicalMRLFE");
-assert(hasNormalizedBranch(mrlfeRawNormalized, "mRLFERealK", "A0Like"), ...
+assert(hasNormalizedBranch(mrlfeRawNormalized, "mRLFE", "A0Like"), ...
     'Canonical mRLFE normalization must include the unified branch.');
 assertNormalizedBranches(mrlfeGuiResult.branches);
 
@@ -79,11 +72,9 @@ assertPlotDataIsValid(mrlfePlotData, 'mRLFE normalized plot data is invalid.');
 viscoRequest = mrlfeRequest;
 viscoRequest.options.mrlfeParams.etaS = 0.05;
 viscoRequest.mrlfeParams = viscoRequest.options.mrlfeParams;
-viscoRequest.computeElastic = true;
-viscoRequest.computeVisco = true;
 viscoGuiResult = mrlfeGuiRunModel(viscoRequest);
-assert(hasNormalizedBranch(viscoGuiResult, "mRLFERealK", "A0Like"), ...
-    'mRLFE GUI adapter must return the unified real-k branch for etaS > 0.');
+assert(hasNormalizedBranch(viscoGuiResult, "mRLFE", "A0Like"), ...
+    'mRLFE GUI adapter must return the A0-like branch for etaS > 0.');
 assert(~hasNormalizedBranch(viscoGuiResult, "RayleighLamb", "A0"), ...
     'mRLFE viscous GUI adapter must hide Rayleigh-Lamb seed branches.');
 

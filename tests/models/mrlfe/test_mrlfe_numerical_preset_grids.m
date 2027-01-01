@@ -80,7 +80,4 @@ request.material = struct( ...
 request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', presetName);
-request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', "physicalTail");
-request.fallback = struct('policy', "none");
 end

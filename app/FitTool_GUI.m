@@ -80,7 +80,6 @@ onFitModelChanged();
         fitControls.freeParam.Value = char(fitIds(1));
         fitParameterState = guiBuildFitParameterState(modelFamily, fitIds(1));
         updateParameterTable();
-        updateModelSpecificControls(modelFamily);
         fitControls.status.Text = sprintf('Fit status: selected model %s.', string(family.label));
     end
 
@@ -447,7 +446,6 @@ onFitModelChanged();
 
         switch getSelectedModelFamily()
             case "mrlfe"
-                parts.controls.mrlfeA0Policy = "physicalTail";
                 parts.fitOptions.optimizerOptions = optimset( ...
                     'Display', 'off', 'MaxIter', 35, 'MaxFunEvals', 80, 'TolX', 1e-5);
             case "acoustoelastic_iop_hgo"
@@ -493,8 +491,7 @@ onFitModelChanged();
                 [params, resolvedControls] = guiResolveFitModelSetup(modelFamily, lamb.fitting.mrlfe.mrlfeDefaultFitParameters(), parts);
                 frequency_Hz = linspace(1000, 8000, 10).';
                 options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, ...
-                    'EtaS', resolvedControls.etaS, ...
-                    'A0Policy', "physicalTail");
+                    'EtaS', resolvedControls.etaS);
                 options.mrlfeParams.fluidDensity = resolvedControls.fluidDensity;
                 options.mrlfeParams.fluidSoundSpeed = resolvedControls.fluidSoundSpeed;
                 Cp_mps = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, options);
@@ -511,16 +508,6 @@ onFitModelChanged();
             otherwise
                 error('Unsupported fitting model family: %s.', modelFamily);
         end
-    end
-
-    function updateModelSpecificControls(modelFamily)
-        if modelFamily == "mrlfe"
-            visibility = 'on';
-        else
-            visibility = 'off';
-        end
-        fitControls.a0PolicyLabel.Visible = visibility;
-        fitControls.a0Policy.Visible = visibility;
     end
 
     function modelFamily = getSelectedModelFamily()
@@ -550,17 +537,15 @@ onFitModelChanged();
 
     function updateStatusFromFitOutput(fitOutput)
         normalized = fitOutput.normalized;
-        pathText = getEvaluationPathText(fitOutput);
-        header = string(sprintf('Fit status: done | %s %s | RMSE %.4g m/s | %s%s', ...
+        header = string(sprintf('Fit status: done | %s %s | RMSE %.4g m/s | %s', ...
             normalized.modelName, normalized.branchName, normalized.metrics.RMSE, ...
-            string(normalized.identifiability.classification), pathText));
+            string(normalized.identifiability.classification)));
         elapsedLines = [
             "fit elapsed: " + formatSeconds(getFitElapsedSeconds(fitOutput))
             "fitted-curve elapsed: " + formatSeconds(getFullCurveElapsedSeconds(normalized))
             ];
         validCount = nnz(normalized.validMask(:));
         totalCount = numel(normalized.validMask);
-        fitLines = fitExtraLines(fitOutput);
         dataLines = dataSourceExtraLines();
         profileLines = guiFormatExecutionProfileDiagnostics(fitOutput.executionProfile, ...
             'Surface', "FitTool", ...
@@ -570,7 +555,7 @@ onFitModelChanged();
             'ValidCount', validCount, ...
             'TotalCount', totalCount, ...
             'ElapsedSeconds', getFitElapsedSeconds(fitOutput), ...
-            'ExtraLines', [fitLines(:); dataLines(:)]);
+            'ExtraLines', dataLines);
         fitControls.status.Text = strjoin([header; elapsedLines; profileLines(:)], newline);
     end
 
@@ -611,15 +596,6 @@ onFitModelChanged();
         extra = extra(:);
     end
 
-    function pathText = getEvaluationPathText(fitOutput)
-        pathText = "";
-        if isfield(fitOutput, 'fitResult') && isfield(fitOutput.fitResult, 'modelEvaluation') && ...
-                isfield(fitOutput.fitResult.modelEvaluation, 'evaluationPath') && ...
-                isfield(fitOutput.fitResult.modelEvaluation.evaluationPath, 'path')
-            pathText = " | path " + string(fitOutput.fitResult.modelEvaluation.evaluationPath.path);
-        end
-    end
-
     function lines = buildSyntheticDiagnosticsStatusLines(modelFamily, branchName, parts, elapsedSeconds, validCount, totalCount)
         metadata = syntheticExecutionProfileMetadata(modelFamily, branchName, parts);
         lines = ["Fit status: synthetic " + string(modelFamily) + " data generated from current setup.";
@@ -644,10 +620,7 @@ onFitModelChanged();
                     'Surface', "fit", ...
                     'DefaultProfile', "Fast", ...
                     'DefaultSource', "FitTool synthetic default", ...
-                    'EtaS', etaS, ...
-                    'A0Policy', string(getControlField(parts.controls, 'mrlfeA0Policy', "physicalTail")));
-                % The resolver reports the A0 policy as route, also for S0Like.
-                metadata.routePolicy = "lamb.models.mrlfe.mrlfeSolve";
+                    'EtaS', etaS);
             case "acoustoelastic_iop_hgo"
                 [~, metadata] = aeResolveExecutionProfile(parts.controls, ...
                     'DefaultProfile', "Fast", ...
@@ -656,24 +629,6 @@ onFitModelChanged();
             otherwise
                 metadata = struct();
         end
-    end
-
-    function extra = fitExtraLines(fitOutput)
-        extra = strings(0, 1);
-        if isfield(fitOutput, 'routePolicy')
-            if isfield(fitOutput.routePolicy, 'actualPath')
-                extra(end+1) = "actual route: " + string(fitOutput.routePolicy.actualPath);
-            end
-            if isfield(fitOutput.routePolicy, 'terminationPolicy')
-                extra(end+1) = "termination policy: " + string(fitOutput.routePolicy.terminationPolicy);
-            end
-        end
-        if isfield(fitOutput, 'fitResult') && isfield(fitOutput.fitResult, 'modelEvaluation') && ...
-                isfield(fitOutput.fitResult.modelEvaluation, 'evaluationPath') && ...
-                isfield(fitOutput.fitResult.modelEvaluation.evaluationPath, 'fitAtlasPreset')
-            extra(end+1) = "fit numerical preset: " + string(fitOutput.fitResult.modelEvaluation.evaluationPath.fitAtlasPreset);
-        end
-        extra = extra(:);
     end
 
     function elapsed = getFitElapsedSeconds(fitOutput)

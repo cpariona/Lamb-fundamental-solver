@@ -37,9 +37,6 @@ lines(end+1) = "  override reason: " + reason;
 lines(end+1) = "Internal configuration";
 lines = appendPresetSummary(lines, metadata, p.Results.Model);
 lines(end+1) = "  route policy: " + displayValue(localField(metadata, 'routePolicy', ""));
-if isfield(metadata, 'actualRoute') && strlength(string(metadata.actualRoute)) > 0
-    lines(end+1) = "  actual route: " + string(metadata.actualRoute);
-end
 settings = formatEffectiveNumericalSettings(metadata);
 if isempty(settings)
     lines(end+1) = "  effective numerical settings: not applicable";
@@ -82,12 +79,11 @@ end
 function lines = appendPresetSummary(lines, metadata, modelName)
 modelName = lower(strtrim(string(modelName)));
 solverPreset = localField(metadata, 'internalSolverPreset', "");
-secondaryPreset = localField(metadata, 'internalAtlasPreset', "");
 if contains(modelName, "mrlfe")
     lines(end+1) = "  solver preset: " + displayValue(solverPreset);
-    lines(end+1) = "  numerical preset: " + displayValue(secondaryPreset);
+    lines(end+1) = "  numerical preset: " + displayValue(localField(metadata, 'effectiveNumericalPreset', ""));
 elseif contains(modelName, "ae") || contains(modelName, "acoustoelastic")
-    lines(end+1) = "  atlas preset: " + displayValue(secondaryPreset);
+    lines(end+1) = "  atlas preset: " + displayValue(localField(metadata, 'internalAtlasPreset', ""));
 else
     lines(end+1) = "  solver preset: " + displayValue(solverPreset);
 end
@@ -135,17 +131,8 @@ end
 if isfield(metadata, 'jumpTol')
     settings(end+1) = "jumpTol = " + string(metadata.jumpTol);
 end
-if isfield(metadata, 'mrlfeGridPoints')
-    settings(end+1) = "mrlfeGridPoints = " + string(metadata.mrlfeGridPoints);
-end
 if isfield(metadata, 'searchFactors')
     settings(end+1) = "searchFactors = " + mat2str(metadata.searchFactors);
-end
-if isfield(metadata, 'mrlfeComplexMaxIter')
-    settings(end+1) = "mrlfeComplexMaxIter = " + string(metadata.mrlfeComplexMaxIter);
-end
-if isfield(metadata, 'mrlfeComplexMaxFunEvals')
-    settings(end+1) = "mrlfeComplexMaxFunEvals = " + string(metadata.mrlfeComplexMaxFunEvals);
 end
 
 if isfield(metadata, 'atlasNumYPoints')
@@ -160,11 +147,5 @@ end
 
 if isfield(metadata, 'etaS')
     settings(end+1) = "etaS = " + string(metadata.etaS) + " Pa*s";
-end
-if isfield(metadata, 'useUnifiedAtlasRoute')
-    settings(end+1) = "useUnifiedAtlasRoute = " + string(logical(metadata.useUnifiedAtlasRoute));
-end
-if isfield(metadata, 'terminationPolicies') && ~isempty(metadata.terminationPolicies)
-    settings(end+1) = "termination policies = " + strjoin(metadata.terminationPolicies, ", ");
 end
 end

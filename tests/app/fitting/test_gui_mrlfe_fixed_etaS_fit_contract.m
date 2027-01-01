@@ -12,12 +12,9 @@ frequency_Hz = linspace(1000, 8000, 10).';
 params = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 params.mu = trueMu;
 params.etaS = fixedEtaS;
-options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', fixedEtaS, ...
-    'A0Policy', "physicalTail");
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', fixedEtaS);
 
-[CpSynthetic, rawSynthetic] = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, options);
-assert(rawSynthetic.evaluationPath.routeFamily == "public_solver", 'Synthetic A0Like etaS data should use the public solver route.');
-assert(rawSynthetic.evaluationPath.path == "viscoelastic_adaptive", 'Synthetic A0Like etaS data should use the viscoelastic adaptive engine.');
+CpSynthetic = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, options);
 
 experimental = struct();
 experimental.frequency_Hz = frequency_Hz;
@@ -34,8 +31,7 @@ request = guiBuildFitRequest("mrlfe", ...
     'initialGuess', struct('mu', 55e3), ...
     'bounds', struct('mu', [20e3, 160e3]), ...
     'controls', struct('robustness', "Fast", 'etaS', fixedEtaS, ...
-        'fluidDensity', 1000, 'fluidSoundSpeed', 1500, ...
-        'mrlfeA0Policy', "physicalTail"), ...
+        'fluidDensity', 1000, 'fluidSoundSpeed', 1500), ...
     'fitOptions', struct('useStandardErrorWeights', false, ...
         'optimizerOptions', optimset('Display', 'off', 'MaxIter', 35, 'MaxFunEvals', 80, 'TolX', 1e-5)));
 
@@ -46,13 +42,11 @@ assert(isfield(fitResult.fixedParams, 'etaS'), 'GUI mRLFE fit must propagate fix
 assert(abs(fitResult.fixedParams.etaS - fixedEtaS) < eps(max(1, fixedEtaS)), 'Fixed etaS value was not preserved.');
 assert(isfield(fitResult.allParams, 'etaS'), 'All fitted mRLFE params must include etaS.');
 assert(abs(fitResult.allParams.etaS - fixedEtaS) < eps(max(1, fixedEtaS)), 'All params did not preserve fixed etaS.');
-assert(fitOutput.routePolicy.actualPath == "viscoelastic_adaptive", 'Fixed etaS mRLFE fit should use the viscoelastic adaptive engine.');
 assert(abs(fitResult.bestParams.mu - trueMu) / trueMu < 1e-3, 'GUI mRLFE mu fit did not recover the synthetic value with fixed etaS.');
 assert(fitResult.metrics.RMSE < 1e-4, 'GUI mRLFE mu fit RMSE is too high for synthetic fixed-etaS data.');
 
 fprintf('Recovered mu: %.6g kPa\n', fitResult.bestParams.mu / 1e3);
 fprintf('Fixed etaS:   %.6g Pa*s\n', fitResult.fixedParams.etaS);
-fprintf('Route:        %s\n', fitOutput.routePolicy.actualPath);
 fprintf('RMSE:         %.6g m/s\n', fitResult.metrics.RMSE);
 fprintf('\nGUI mRLFE fixed etaS fit contract test passed.\n');
 end

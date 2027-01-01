@@ -11,7 +11,7 @@ function [fig, evidence] = plotMrlfeFitDiagnostics(result, provenance, varargin)
 %   and viscosity reported from the stored native parameters. The reported
 %   model line is the stored prediction, one Cp per positive finite unique
 %   sorted Hz (repeated/unordered rows collapse); unavailable predictions remain gaps. The native
-%   forward cache and solver options are not copied into the figure data.
+%   solver options are not copied into the figure data.
 %   All rows remain in evidence.observations and FIG.UserData.
 p = inputParser;
 addParameter(p,'DisplayObservationMask',[],@(v) isempty(v)||islogical(v));
@@ -147,7 +147,16 @@ try
     end
     title(layout,cellstr(displayLabel),'Interpreter','tex', ...
         'FontName','Arial','FontSize',10.5,'FontWeight','normal');
-    notes = [textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
+    % A fit saved before solverRevision existed comes from an earlier solver.
+    evidence.solverRevision = "not recorded";
+    revisionNote = {};
+    if isfield(result.problem,'solverRevision')
+        evidence.solverRevision = string(result.problem.solverRevision);
+    else
+        revisionNote = {'Fit from an earlier solver: no solver revision is recorded.'};
+    end
+    notes = [revisionNote; ...
+        textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
         textwrap({char(physicalCaption)},110)];
     xlabel(layout,notes,'Interpreter','tex','FontName','Arial','FontSize',9,'FontWeight','normal');
     evidence.phaseSpeedScale = scaleEvidence;

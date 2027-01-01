@@ -59,6 +59,15 @@ for name=["thickness_m","fluidDensity_kgpm3","fluidSoundSpeed_mps"]
 end
 end
 
+function testUnknownSolverOptionIsRejectedBeforeFitting(testCase)
+[assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
+native=translateOceMrlfeConfig(reviewedConfig());
+native.solverOptions=lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like",'EtaS',5);
+native.solverOptions.terminationPolicy="physicalTail";
+verifyError(testCase,@()lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native), ...
+    'mrlfe:UnknownSolverOption');
+end
+
 function testReviewPreflightsWithoutFittingAndKeepsRows(testCase)
 mock=installNativeFitDouble(testCase);
 [assembly,obs]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
@@ -170,6 +179,10 @@ study.existingNativeResult=native;study.existingAssembly=assembly;study.reuseOnl
 [again,reused]=fitOceInversionNative(study,assembly,experimental,config, ...
     struct(),"synthetic/PhaseSpeed.mat","mRLFE");
 verifyTrue(testCase,reused);verifyEqual(testCase,again,native);
+% A fit saved before the solver correction is never reused.
+old=study;old.existingNativeResult.problem=rmfield(native.problem,'solverRevision');
+verifyError(testCase,@()fitOceInversionNative(old,assembly,experimental,config, ...
+    struct(),"synthetic/PhaseSpeed.mat","mRLFE"),'lamb:study:RequestMismatch');
 % Each changed value field is a mismatch, never a silent new fit.
 changed=config;changed.bounds.mu_Pa=[2000 100000];
 verifyError(testCase,@()fitOceInversionNative(study,assembly,experimental,changed, ...

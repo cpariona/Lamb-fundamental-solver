@@ -125,8 +125,6 @@ assert(strcmp(controls.axisXMinKHz.Value, ''), 'Auto axis mode should not displa
 assert(strcmp(controls.axisXMaxKHz.Value, ''), 'Auto axis mode should not display zero X max.');
 assert(guiFitDisplayLabel("branch", "A0Like") == "A0-like", ...
     'A0Like display label should be readable.');
-assert(guiFitDisplayLabel("policy", "physicalTail") == "Physical tail", ...
-    'mRLFE A0 policy display label should be readable.');
 
 fprintf('\nFitTool interaction helper test passed.\n');
 end

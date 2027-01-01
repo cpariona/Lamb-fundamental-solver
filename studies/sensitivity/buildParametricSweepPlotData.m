@@ -55,9 +55,7 @@ end
 
 function titleText = makeTitle(modelName, branchName, spec)
 modelLabel = modelName;
-if modelName == "mRLFERealK" || modelName == "mRLFEViscoRealK"
-    modelLabel = "mRLFE";
-elseif modelName == "AcoustoelasticIOPHGO"
+if modelName == "AcoustoelasticIOPHGO"
     modelLabel = "AE IOP/HGO";
 end
 branchLabel = formatBranch(branchName);
@@ -94,7 +92,7 @@ if modelName == "RayleighLamb"
     return;
 end
 
-if modelName == "mRLFERealK" || modelName == "mRLFEViscoRealK"
+if modelName == "mRLFE"
     lines = addIfFixed(lines, sweptParameter, "mu", sweepSymbol("mu") + " = " + formatValue(params, 'mu', 1e3, '%.1f', 'kPa'));
     lines = addIfFixed(lines, sweptParameter, "thickness", "h = " + formatValue(params, 'thickness', 1e-3, '%.1f', 'mm'));
     lines = addIfFixed(lines, sweptParameter, "rho", sweepSymbol("rho") + " = " + formatValue(params, 'rho', 1, '%.0f', 'kg m^{-3}'));

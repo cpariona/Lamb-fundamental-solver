@@ -14,15 +14,10 @@ for i = 1:numel(cases)
     request = localRequest(cases(i).branch, cases(i).etaS);
     direct = lamb.models.mrlfe.mrlfeSolve(request);
     assert(direct.execution.effectivePreset == "fast", 'Direct solve effective preset must be fast.');
-    assert(any(direct.execution.internalEngine == ["elastic_adaptive", "viscoelastic_adaptive"]), ...
-        'Direct solve must expose neutral engine metadata.');
-    assert(direct.fallback.policy == "none" && direct.fallback.applied == false, ...
-        'Direct solve must not apply fallback.');
 
     gui = mrlfeGuiRunModel(struct('params', localParams(), ...
         'options', localGuiOptions(cases(i).branch, cases(i).etaS), ...
-        'mrlfeParams', localMrlfeParams(cases(i).etaS), ...
-        'computeVisco', cases(i).etaS > 0));
+        'mrlfeParams', localMrlfeParams(cases(i).etaS)));
     guiResult = gui.metadata.modelResults.(char(cases(i).branch));
     assertSameResult(guiResult, direct, 'Main GUI');
 end
@@ -67,9 +62,7 @@ end
 function assertSameResult(actual, expected, label)
 assertSameVector(actual.phaseVelocity_mps, expected.phaseVelocity_mps, label + " Cp mismatch.");
 assert(isequal(actual.validMask(:), expected.validMask(:)), label + " valid mask mismatch.");
-assert(actual.execution.internalEngine == expected.execution.internalEngine, label + " engine mismatch.");
-assert(actual.termination.policy == expected.termination.policy, label + " termination mismatch.");
-assert(actual.fallback.policy == "none" && actual.fallback.applied == false, label + " fallback mismatch.");
+assert(isequaln(actual.termination, expected.termination), label + " termination mismatch.");
 end
 
 function assertSameVector(a, b, message)

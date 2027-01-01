@@ -101,7 +101,6 @@ switch string(scenario.Model)
     case "mRLFE"
         [out, cp] = runMainMRLFE(profile, scenario.EtaS);
         metadata = out.metadata.executionProfile;
-        notes = "mRLFE main route " + strjoin(out.metadata.executionProfile.internalEngines, ",");
     otherwise
         error('validateExecutionProfileMatrix:UnknownModel', ...
             'Unknown model %s.', scenario.Model);
@@ -127,11 +126,7 @@ switch string(scenario.Model)
         out = guiRunFit(request);
         metadata = out.executionProfile;
         cp = out.normalized.Cp_fit_mps(:);
-        route = "";
-        if isfield(out, 'routePolicy') && isfield(out.routePolicy, 'actualPath')
-            route = string(out.routePolicy.actualPath);
-        end
-        notes = "mRLFE fit route " + route + "; " + maxDiffNote(cp, cpReference);
+        notes = maxDiffNote(cp, cpReference);
     otherwise
         error('validateExecutionProfileMatrix:UnknownModel', ...
             'Unknown model %s.', scenario.Model);
@@ -144,8 +139,8 @@ params = shortRLParams();
     'Surface', "main", 'EtaS', etaS);
 options.branchNames = "A0Like";
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
-    'mrlfeParams', options.mrlfeParams, 'computeVisco', etaS > 0));
-cp = extractMainCp(out, "mRLFERealK", "A0Like");
+    'mrlfeParams', options.mrlfeParams));
+cp = extractMainCp(out, "mRLFE", "A0Like");
 end
 
 function [request, cp] = makeRLFitRequest(profile)
@@ -190,8 +185,7 @@ params = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 params.mu = 75e3;
 frequency = linspace(1000, 4000, 5).';
 options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", ...
-    'EtaS', etaS, ...
-    'A0Policy', "physicalTail");
+    'EtaS', etaS);
 cp = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency, "A0Like", options);
 request = guiBuildFitRequest("mrlfe", ...
     'branchName', "A0Like", ...
@@ -203,8 +197,7 @@ request = guiBuildFitRequest("mrlfe", ...
     'controls', struct('executionProfile', profile, ...
         'etaS', etaS, ...
         'fluidDensity', 1000, ...
-        'fluidSoundSpeed', 1500, ...
-        'mrlfeA0Policy', "physicalTail"), ...
+        'fluidSoundSpeed', 1500), ...
     'fitOptions', shortFitOptions(1, 3, 1e-4));
 end
 

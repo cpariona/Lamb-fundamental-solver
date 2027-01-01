@@ -36,7 +36,7 @@ end
 for i = 1:numel(profiles)
     [guiOptions, guiMetadata] = mrlfeResolveExecutionProfile("A0Like", ...
         struct('robustness', profiles(i)), 'Surface', "main", ...
-        'EtaS', 0.05, 'A0Policy', "physicalTail");
+        'EtaS', 0.05);
     assert(guiOptions.executionProfile == profiles(i), 'mRLFE Main GUI requested profile mismatch.');
     assert(guiOptions.effectiveExecutionProfile == profiles(i), 'mRLFE Main GUI effective profile mismatch.');
     assert(guiOptions.mrlfeNumericalPreset == presets(i), 'mRLFE Main GUI numerical preset mismatch.');
@@ -45,14 +45,14 @@ for i = 1:numel(profiles)
     assert(guiMetadata.effectiveNumericalPreset == presets(i), 'mRLFE GUI numerical preset metadata mismatch.');
     assert(guiMetadata.profileOverrideApplied == false, 'mRLFE GUI resolver should not report overrides.');
     assert(guiMetadata.profileSupportMode == "direct", 'mRLFE GUI support mode should be direct.');
-    assert(guiMetadata.routePolicy == "physicalTail", 'mRLFE A0 policy must remain separate metadata.');
+    assert(guiMetadata.routePolicy == "lamb.models.mrlfe.mrlfeSolve", 'mRLFE route must remain separate metadata.');
 end
 
 %% mRLFE Fit applies each requested public numerical preset directly.
 for i = 1:numel(profiles)
     [fitOptions, fitMetadata] = mrlfeResolveExecutionProfile("A0Like", ...
         struct('executionProfile', profiles(i)), 'Surface', "fit", ...
-        'EtaS', 0.05, 'A0Policy', "physicalTail");
+        'EtaS', 0.05);
     assert(fitOptions.executionProfile == profiles(i), 'mRLFE Fit requested profile mismatch.');
     assert(fitOptions.effectiveExecutionProfile == profiles(i), 'mRLFE Fit effective profile mismatch.');
     assert(fitOptions.mrlfeNumericalPreset == presets(i), 'mRLFE Fit numerical preset mismatch.');
@@ -60,15 +60,6 @@ for i = 1:numel(profiles)
     assert(fitMetadata.effectiveExecutionProfile == profiles(i), 'mRLFE Fit effective metadata mismatch.');
     assert(fitMetadata.effectiveNumericalPreset == presets(i), 'mRLFE Fit numerical preset metadata mismatch.');
     assert(fitMetadata.profileOverrideApplied == false, 'mRLFE Fit should not report a profile override.');
-    assert(fitMetadata.internalAtlasPreset == presets(i), 'mRLFE Fit internal preset metadata mismatch.');
-end
-
-try
-    mrlfeResolveExecutionProfile("A0Like", "Fast", 'A0Policy', "none");
-    error('test:ExpectedRejection', 'Unsupported A0Policy was accepted.');
-catch exception
-    assert(strcmp(exception.identifier, 'MATLAB:InputParser:ArgumentFailedValidation'), ...
-        'Unexpected error: %s', exception.message);
 end
 
 fprintf('Model execution profile resolver tests passed.\n');

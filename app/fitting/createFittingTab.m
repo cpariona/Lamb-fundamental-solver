@@ -69,17 +69,8 @@ parameterNote.Layout.Column = [1 4];
 h.parameterTable = uitable(g, 'Data', table(), ...
     'ColumnName', {'ID', 'Parameter', 'Role', 'Value', 'Unit', 'Initial', 'Lower', 'Upper'}, ...
     'ColumnEditable', [false false false true false true true true]);
-h.parameterTable.Layout.Row = 5;
+h.parameterTable.Layout.Row = [5 6];
 h.parameterTable.Layout.Column = [1 4];
-
-h.a0PolicyLabel = uilabel(g, 'Text', 'A0 branch policy');
-h.a0PolicyLabel.Layout.Row = 6;
-h.a0PolicyLabel.Layout.Column = [1 2];
-h.a0Policy = uilabel(g, 'Text', 'Physical tail (fixed)');
-h.a0Policy.Layout.Row = 6;
-h.a0Policy.Layout.Column = [3 4];
-h.a0PolicyLabel.Visible = 'off';
-h.a0Policy.Visible = 'off';
 
 dataNote = uilabel(g, 'Text', 'Experimental data', 'FontWeight', 'bold');
 dataNote.Layout.Row = 7;

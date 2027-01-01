@@ -1,94 +1,63 @@
-function result = mrlfeBuildResult(configuration, solverResult, elapsedSeconds)
-%MRLFEBUILDRESULT Normalize internal mRLFE output to the public result schema.
+function result = mrlfeBuildResult(configuration, problem, branch, elapsedSeconds)
+%MRLFEBUILDRESULT Put the solved branch on the requested frequencies.
+%
+% BRANCH holds the roots on problem.frequencySolve_Hz. Speed and attenuation are
+% interpolated linearly between solved points, and nothing is extrapolated, so
+% that the frequencies above a lost root stay NaN.
 
-frequency_Hz = configuration.request.frequency_Hz(:);
-phaseVelocity_mps = solverResult.Cp_mps(:);
-validMask = logical(solverResult.validMask(:)) & isfinite(phaseVelocity_mps) & phaseVelocity_mps > 0;
-phaseVelocity_mps(~validMask) = nan;
-
-wavenumber_radpm = nan(size(phaseVelocity_mps));
-wavenumber_radpm(validMask) = 2*pi*frequency_Hz(validMask) ./ phaseVelocity_mps(validMask);
-
-quality = lamb.models.mrlfe.quality.mrlfeEvaluateBranchQuality(frequency_Hz, phaseVelocity_mps, validMask, configuration.qualityOptions);
+frequency_Hz = problem.frequencyRequested_Hz;
+phaseVelocity_mps = interpolateSolved(branch.Cp, problem.frequencySolve_Hz, frequency_Hz);
+attenuation_Npm = interpolateSolved(branch.attenuation, problem.frequencySolve_Hz, frequency_Hz);
+validMask = isfinite(phaseVelocity_mps);
 
 result = struct();
 result.model = "mrlfe";
 result.branch = configuration.branch;
 result.frequency_Hz = frequency_Hz;
 result.phaseVelocity_mps = phaseVelocity_mps;
-result.wavenumber_radpm = wavenumber_radpm;
+result.wavenumber_radpm = 2*pi*frequency_Hz ./ phaseVelocity_mps;
+result.attenuation_Npm = attenuation_Npm;
 result.validMask = validMask;
-result.quality = quality;
-result.termination = buildTermination(configuration, solverResult);
-result.fallback = struct( ...
-    'policy', configuration.fallbackPolicy, ...
-    'applied', false, ...
-    'reason', "none", ...
-    'engine', "");
+result.quality = lamb.models.mrlfe.quality.mrlfeEvaluateBranchQuality( ...
+    frequency_Hz, phaseVelocity_mps, validMask, configuration.qualityOptions);
+result.termination = buildTermination(problem, branch.cutIndex);
 result.execution = struct( ...
-    'engine', configuration.internalEngine, ...
     'requestedPreset', configuration.requestedPreset, ...
     'effectivePreset', configuration.effectivePreset, ...
-    'internalEngine', configuration.internalEngine, ...
     'elapsedSeconds', elapsedSeconds);
 result.configuration = configuration.public;
-result.diagnostics = buildDiagnosticSummary(configuration, solverResult);
-result.debug = struct('solverResult', solverResult);
+result.diagnostics = struct( ...
+    'requestedPointCount', numel(frequency_Hz), ...
+    'solvePointCount', numel(problem.frequencySolve_Hz));
+result.debug = struct( ...
+    'frequencySolve_Hz', problem.frequencySolve_Hz, 'branchSolve', branch);
 end
 
-function summary = buildDiagnosticSummary(configuration, rawResult)
-summary = struct( ...
-    'branch', configuration.branch, ...
-    'internalEngine', configuration.internalEngine, ...
-    'requestedPointCount', numel(configuration.request.frequency_Hz), ...
-    'solvePointCount', numel(rawResult.frequencySolve_Hz), ...
-    'requestedPreset', configuration.requestedPreset, ...
-    'effectivePreset', configuration.effectivePreset);
+function valuesOut = interpolateSolved(valuesIn, frequencyIn, frequencyOut)
+valid = isfinite(valuesIn);
+if nnz(valid) < 2 % interp1 needs two points. One point only gives its own frequency.
+    valuesOut = nan(size(frequencyOut));
+    valuesOut(ismember(frequencyOut, frequencyIn(valid))) = valuesIn(valid);
+else
+    valuesOut = interp1(frequencyIn(valid), valuesIn(valid), frequencyOut, 'linear', nan);
+end
 end
 
-function termination = buildTermination(configuration, rawResult)
-% The first cut along frequency defines the reported termination; cuts keeps
-% every cut that rejected solver points, in that order.
-termination = struct();
-termination.applied = false;
-termination.policy = configuration.terminationPolicy;
-termination.reason = "none";
-termination.firstRejectedIndex = NaN;
-termination.firstRejectedFrequency_Hz = NaN;
-termination.cuts = struct('policy', {}, 'reason', {}, ...
-    'firstRejectedIndex', {}, 'firstRejectedFrequency_Hz', {});
-
-branch = rawResult.branchSolve;
-if isfield(branch, 'physicalCorridor') && isfinite(branch.physicalCorridor.FirstCutIndex)
-    % This cut may follow points that the tracker had already rejected.
-    lastKept = find(isfinite(branch.Cp(1:branch.physicalCorridor.FirstCutIndex - 1)), 1, 'last');
-    termination.cuts(end+1, 1) = describeCut(branch.physicalCorridor, lastKept, rawResult);
-end
-if isfield(branch, 'adaptiveCut') && isfinite(branch.adaptiveCut.FirstCutIndex)
-    % The tracker cuts at the first rejection after an accepted point.
-    lastKept = branch.adaptiveCut.FirstCutIndex - 1;
-    termination.cuts(end+1, 1) = describeCut(branch.adaptiveCut, lastKept, rawResult);
-end
-if isempty(termination.cuts)
+function termination = buildTermination(problem, cutIndex)
+% The branch only ends early where the root is lost. The frequency is the solver
+% point where that happens. The index refers to the requested grid: its first
+% point above the last solved one.
+termination = struct('applied', false, 'reason', "none", ...
+    'firstRejectedIndex', NaN, 'firstRejectedFrequency_Hz', NaN);
+if isnan(cutIndex)
     return;
 end
-[~, order] = sort([termination.cuts.firstRejectedFrequency_Hz]);
-termination.cuts = termination.cuts(order);
 termination.applied = true;
-termination.reason = termination.cuts(1).reason;
-termination.firstRejectedIndex = termination.cuts(1).firstRejectedIndex;
-termination.firstRejectedFrequency_Hz = termination.cuts(1).firstRejectedFrequency_Hz;
+termination.reason = "root_lost";
+termination.firstRejectedFrequency_Hz = problem.frequencySolve_Hz(cutIndex);
+lastSolved_Hz = max([0; problem.frequencySolve_Hz(1:cutIndex-1)]);
+rejectedIndex = find(problem.frequencyRequested_Hz > lastSolved_Hz, 1);
+if ~isempty(rejectedIndex) % The solver grid can extend beyond the requested one.
+    termination.firstRejectedIndex = rejectedIndex;
 end
-
-function entry = describeCut(cut, lastKept, rawResult)
-% The frequency is the solver point where the cut starts. The index refers to
-% the requested grid: its first point above the last solver point that is kept.
-requestedIndex = find(rawResult.frequency_Hz > ...
-    rawResult.frequencySolve_Hz(lastKept), 1, 'first');
-if isempty(requestedIndex)
-    requestedIndex = NaN;
-end
-entry = struct('policy', string(cut.PolicyName), 'reason', string(cut.CutReason), ...
-    'firstRejectedIndex', requestedIndex, ...
-    'firstRejectedFrequency_Hz', cut.FirstCutFrequency);
 end

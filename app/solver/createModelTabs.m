@@ -35,9 +35,9 @@ label = uilabel(gM, 'Text', 'Fluid-loaded model', 'FontWeight', 'bold', 'FontSiz
 label.Layout.Row = 1;
 label.Layout.Column = [1 4];
 
-h.mrlfe.computeRealK = uicheckbox(gM, 'Text', 'mRLFE real-k', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
-h.mrlfe.computeRealK.Layout.Row = 2;
-h.mrlfe.computeRealK.Layout.Column = [1 4];
+h.mrlfe.compute = uicheckbox(gM, 'Text', 'mRLFE', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
+h.mrlfe.compute.Layout.Row = 2;
+h.mrlfe.compute.Layout.Column = [1 4];
 
 label = uilabel(gM, 'Text', 'Branches', 'FontWeight', 'bold', 'FontSize', 11);
 label.Layout.Row = 3;
@@ -76,7 +76,7 @@ h.mrlfe.etaS = uieditfield(gM, 'numeric', 'Value', 0, 'Limits', [0 Inf], 'ValueC
 h.mrlfe.etaS.Layout.Row = 7;
 h.mrlfe.etaS.Layout.Column = [3 4];
 
-note = uilabel(gM, 'Text', 'etaS = 0 gives the elastic fluid-loaded limit. etaS > 0 adds shear viscosity. A0Like uses the maintained physicalTail termination policy; S0Like uses no additional termination.', 'WordWrap', 'on', 'FontAngle', 'italic', 'FontSize', 9);
+note = uilabel(gM, 'Text', 'etaS = 0 gives the elastic fluid-loaded limit. etaS > 0 adds shear viscosity.', 'WordWrap', 'on', 'FontAngle', 'italic', 'FontSize', 9);
 note.Layout.Row = 8;
 note.Layout.Column = [1 4];
 

@@ -67,7 +67,7 @@ for k = 1:numel(masks)
                 'Contiguous valid support should still be densified.');
         end
         normalized = input;
-        normalized.modelName = "mRLFERealK";
+        normalized.modelName = "mRLFE";
         normalized.Cp_exp_mps = cp;
         normalized.fullCurve = curve;
         normalized.requestedCurve = struct('frequency_Hz', frequency, ...
