@@ -238,6 +238,33 @@ verifyError(testCase,@()fitOceInversionNative(qh,moved,experimental,config, ...
     struct(),"synthetic/PhaseSpeed.mat","mRLFE"),'lamb:study:RequestMismatch');
 end
 
+function testMovedResultNeedsTheCurrentSolverRevision(testCase)
+installNativeFitDouble(testCase);
+root=tempname;cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
+source=fullfile(string(root),"Results","PhaseSpeed.mat");
+mkdir(fileparts(source));values=(1:5)';save(source,'values');
+[assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
+assembly.sourceResultFiles="Z:\earlier\Results\PhaseSpeed.mat";
+experimental=assembly.experimental;config=reviewedConfig();
+nativeResult=lamb.fitting.mrlfe.mrlfeFitDispersionData(experimental,translateOceMrlfeConfig(config));
+inputFiles=oceInversionProvenance(source,"",false).inputFiles;
+inputFiles.path="Results/PhaseSpeed.mat";
+studyRecord=struct('selection',struct('experimentId',"synthetic"),'inputFiles',inputFiles);
+study=struct('existingNativeResult',[],'existingAssembly',[],'experimentRoot',string(root), ...
+    'experimentId',"synthetic",'resultFile',fullfile(string(root),"inversion.mat"), ...
+    'reuseOnly',true,'excitationMode',"Pulse",'estimator',"kf_ridge");
+request=@()fitOceInversionNative(study,assembly,experimental,config,struct(),source,"mRLFE");
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+[native,reused]=request();
+verifyTrue(testCase,reused);verifyEqual(testCase,native,nativeResult);
+nativeResult.problem.solverRevision="earlier";
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
+nativeResult.problem=rmfield(nativeResult.problem,'solverRevision');
+save(study.resultFile,'nativeResult','assembly','studyRecord');
+verifyError(testCase,request,'lamb:study:RequestMismatch');
+end
+
 function testBatchPlanningIsReadOnlyAndFamilyOutputsAreSeparate(testCase)
 mock=installNativeFitDouble(testCase);
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
