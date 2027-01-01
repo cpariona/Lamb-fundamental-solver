@@ -9,7 +9,7 @@ intentionally does not add workflows to the path.
 | --- | --- |
 | [run_rl_oce_inversion.m](run_rl_oce_inversion.m) | Rayleigh–Lamb A0/S0, native nonlinear fitting |
 | [run_mrlfe_oce_inversion.m](run_mrlfe_oce_inversion.m) | Fluid-loaded mRLFE A0Like/S0Like, native nonlinear fitting |
-| [run_ae_plate_oce_inversion.m](run_ae_plate_oce_inversion.m) | Prestressed Plate A0, native linear SVD fitting |
+| [run_ae_alpha_gamma_oce_inversion.m](run_ae_alpha_gamma_oce_inversion.m) | AE-αγ A0, native linear SVD fitting |
 | [run_ae_iop_hgo_oce_inversion.m](run_ae_iop_hgo_oce_inversion.m) | Acoustoelastic IOP/HGO `atlasA0`, native nonlinear fitting |
 | [run_experiment_inversion.m](run_experiment_inversion.m) | Experiment-wide batch of the selected families, each with its native fitting |
 
@@ -27,7 +27,7 @@ intentionally does not add workflows to the path.
    `matlab.desktop.editor.getActiveFilename`, not `mfilename('fullpath')`.
 4. Execute **section 3** to recover the original OCE observations, then
    **section 4** to inspect `sourceMetadata`, `observationReview`, selected
-   rows and original masks. In Plate, the review output is printed in section 3
+   rows and original masks. In AE-αγ, the review output is printed in section 3
    and section 4 reviews physical inputs.
 5. Populate the model-specific physical configuration and review justifications.
    Rayleigh–Lamb defaults to `study.thicknessPolicy="oce_directional_per_acquisition"`:
@@ -35,7 +35,7 @@ intentionally does not add workflows to the path.
    observation, retaining one acquisition thickness across Pulse frequency bins
    and each original QH thickness independently. Missing recorded thickness
    is an error; no median or average is substituted. `"explicit_constant"`
-   permits a separately reviewed scalar alternative. Prestressed Plate
+   permits a separately reviewed scalar alternative. AE-αγ
    now defaults to that same OCE directional policy: each original
    observation contributes its own current full `h_i` to the native
    `q_i=pi*f_i*h_i/Cp_i`, while one pair of `alpha,gamma` remains shared
@@ -78,7 +78,7 @@ intentionally does not add workflows to the path.
    success nor RMSE certifies mode identity, fluid-loading or support.
 6. Fitting is disabled by default (`study.reuseOnly=true`). Only after
    inspecting the request set `study.reuseOnly=false` in the workspace, then
-   run the corresponding fit section (RL and mRLFE section 6; Plate section 5).
+   run the corresponding fit section (RL and mRLFE section 6; AE-αγ section 5).
 7. Saving MAT and exporting FIG/TIF are independently disabled by default.
    When enabled, paths are automatically resolved under `OCE_Inversions`
    (see next section); absolute per-case paths are not accepted as overrides.
@@ -126,7 +126,7 @@ the same user-chosen parent directory:
 <user-chosen-parent>/OCE_Inversions/<experiment>/<subexperiment>/
     RayleighLamb/<case>/inversion.{mat,fig,tif}
     mRLFE/<case>/inversion.{mat,fig,tif}
-    Plate/<case>/inversion.{mat,fig,tif}
+    AEAlphaGamma/<case>/inversion.{mat,fig,tif}
     AcoustoelasticIOPHGO/<case>/inversion.{mat,fig,tif}
 ```
 
@@ -158,7 +158,11 @@ For any other directory layout, a batch requires an explicit absolute
 The parent directory can have any name. `outputRelativeFolder` overrides are
 interpreted relative to the active output root.
 All output tags, no-overwrite checks, optional FIG/TIF and failure records
-still apply. No existing inversion outputs are migrated.
+still apply. No existing inversion outputs are migrated. AE-αγ cases saved
+before the model was renamed stay in `Plate/<case>/`: when the same case has no
+MAT in `AEAlphaGamma/`, that archived MAT is checked and reused in place, and new
+figures go to `AEAlphaGamma/<case>/`. A new fit of an archived case needs its own
+`study.outputTag`.
 
 ## Human experiment-wide inversion batch
 
@@ -178,7 +182,7 @@ placeholder replaced by OCE for median/per-acquisition geometry policies), and
 `rl_mu_initial_guess_Pa` and `rl_mu_bounds_Pa`, and provide the model-specific
 model-assumption justifications. The public RL fitting boundary maps those
 unit-qualified inputs to its retained native mathematical parameter symbols;
-Plate accepts the same density/thickness fields directly. Do not assign
+AE-αγ accepts the same density/thickness fields directly. Do not assign
 placeholder values or infer physical parameters from paths.
 
 mRLFE is opt-in in the batch: add `"mRLFE"` to `families` only after completing
@@ -231,7 +235,7 @@ A missing selected repetition or signed direction is an error.
 
 Section 3 previews the independent, reviewable `plan.cases` arrays returned
 for the explicitly selected families. The experiment-wide human script
-`run_experiment_inversion.m` defaults to RayleighLamb and Plate; add `mRLFE`
+`run_experiment_inversion.m` defaults to RayleighLamb and AE-αγ; add `mRLFE`
 and/or `AcoustoelasticIOPHGO` to `families` and supply their reviewed
 configurations to include them. Programmatic AE IOP/HGO batches use the same
 planner, as described in the AE section below. The generated condition ID is a
@@ -254,7 +258,7 @@ path is required for this human workflow.
 
 `run_ae_iop_hgo_oce_inversion.m` is the section-oriented Editor script for the
 acoustoelastic IOP/HGO family, using the same discovery, preparation, review,
-fit, save and plot functions as RayleighLamb and Plate. In batch use, pass
+fit, save and plot functions as RayleighLamb and AE-αγ. In batch use, pass
 `family="AcoustoelasticIOPHGO"` to `buildOceInversionPlans` (via
 `config.families`) and `runOceInversionBatch(plan,"AcoustoelasticIOPHGO")`;
 plans remain `execute=false` until explicitly authorized.
@@ -282,7 +286,7 @@ plans remain `execute=false` until explicitly authorized.
 
 Add `workflows/inversion` to your MATLAB path explicitly for callable functions and initialize
 Lamb and OCE as with the interactive drivers. The single programmable batch entry point is `runOceInversionBatch(plan,family)`,
-where `family="RayleighLamb"`, `"mRLFE"`, `"Plate"` or
+where `family="RayleighLamb"`, `"mRLFE"`, `"AEAlphaGamma"` or
 `"AcoustoelasticIOPHGO"`. This avoids maintaining
 model-only forwarding wrappers; each case is still reviewed and executed
 by its own native physical family.
@@ -317,7 +321,7 @@ summary. Interleaving summaries causes new recovery rather than retaining all
 of them. Discovery in Editor section 2 remains a separate read-only operation.
 
 The optional handoff `[batch,recovery]=runOceInversionBatch(plan,family,recovery)`
-can share that entry between independently reviewed RL and Plate plans. Start
+can share that entry between independently reviewed RL and AE-αγ plans. Start
 with `recovery=[]`, pass only an unchanged returned value, and release it after
 execution. The Editor batch does this automatically. The handoff is transient
 and is never included in `batch`, `studyRecord` or `inversion.mat`. Advanced
@@ -360,13 +364,13 @@ report = runOceInversionBatch(plan,"RayleighLamb");
 disp(report.report);
 ```
 
-For Plate call `runOceInversionBatch(plan,"Plate")` and supply
+For AE-αγ call `runOceInversionBatch(plan,"AEAlphaGamma")` and supply
 reviewed density, thickness policy and model-support evidence. The human
 experiment-wide batch defaults to `thickness_policy="oce_median_per_case"`:
 one median current full thickness across unique acquisitions represented in
 the valid fitting mask, per condition/axis/signed direction. It retains all
 selected frequency/repetition velocities and their original thickness records.
-Plate and mRLFE use this single scalar geometry throughout their one joint
+AE-αγ and mRLFE use this single scalar geometry throughout their one joint
 fit (mRLFE supports no per-acquisition alternative).
 `"oce_directional_per_acquisition"` remains a supported option; programmatic
 plans must state their own reviewed policy. `plan.execute=true`

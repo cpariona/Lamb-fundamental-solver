@@ -4,25 +4,25 @@ function study = resolveOceInversionPaths(study, family)
 % beside OCE_Experiments. An experiment outside OCE_Experiments keeps them
 % under its own Results folder.
 family=string(family);
-assert(isscalar(family)&&any(family==["RayleighLamb","mRLFE","Plate","AcoustoelasticIOPHGO"]), ...
+assert(isscalar(family)&&any(family==["RayleighLamb","mRLFE","AEAlphaGamma","AcoustoelasticIOPHGO"]), ...
     'lamb:study:ModelFamily', ...
-    'Select RayleighLamb, mRLFE, Plate or AcoustoelasticIOPHGO.');
+    'Select RayleighLamb, mRLFE, AEAlphaGamma or AcoustoelasticIOPHGO.');
 policy=isfield(study,'fitFrequencySelection') && study.fitFrequencySelection=="resolution_policy";
 groupMean=false;
 if isfield(study,'reduction')
     assert(isscalar(string(study.reduction)) && ...
         any(string(study.reduction)==["native_rows","group_mean"]), ...
-        'lamb:study:PlateReduction','Select native_rows or group_mean.');
+        'lamb:study:AlphaGammaReduction','Select native_rows or group_mean.');
     groupMean=study.reduction=="group_mean";
 end
 if policy || groupMean
-    assert(family=="Plate" && study.estimator=="kf_ridge",'lamb:study:PlatePolicy', ...
-        'Resolution policy and group means require a Plate k-f study.');
+    assert(family=="AEAlphaGamma" && study.estimator=="kf_ridge",'lamb:study:AlphaGammaPolicy', ...
+        'Resolution policy and group means require an AE alpha-gamma k-f study.');
     assert(~isfield(study,'thicknessPolicy') || study.thicknessPolicy~="oce_directional_per_acquisition", ...
-        'lamb:study:PlateGroupThickness','Pooled speed estimates require one reviewed case thickness.');
+        'lamb:study:AlphaGammaGroupThickness','Pooled speed estimates require one reviewed case thickness.');
 end
 if policy
-    assertOcePlatePolicyCurve(study);
+    assertOceAlphaGammaPolicyCurve(study);
 end
 root=string(study.experimentRoot);
 assert(isscalar(root)&&~ismissing(root)&&strlength(strtrim(root))>0&&isfolder(root), ...
@@ -82,15 +82,23 @@ else
 end
 if ~isfield(study,'outputRelativeFolder')||strlength(string(study.outputRelativeFolder))==0
     if study.resolvedOutputBase=="inversionsRoot"
-        destination=fullfile(experimentFolder,sub,family,tag);
+        caseParent=fullfile(experimentFolder,sub);
     else
-        destination=fullfile("Results",sub,"Inversions",family,tag);
+        caseParent=fullfile("Results",sub,"Inversions");
+    end
+    destination=fullfile(caseParent,family,tag);
+    resultFolder=destination;
+    if family=="AEAlphaGamma" && ~isfile(fullfile(outputRoot,destination,"inversion.mat"))
+        % MAT files saved while this model was named Plate are read in place.
+        archived=fullfile(caseParent,"Plate",tag);
+        if isfile(fullfile(outputRoot,archived,"inversion.mat")),resultFolder=archived;end
     end
 else
     destination=safeRelative(study.outputRelativeFolder);
+    resultFolder=destination;
 end
-study.resolvedOutputRelativeFolder=destination;
-study.resultFile=fullfile(outputRoot,destination,"inversion.mat");
+study.resolvedOutputRelativeFolder=resultFolder;
+study.resultFile=fullfile(outputRoot,resultFolder,"inversion.mat");
 study.figureFolder=fullfile(outputRoot,destination);
 study.figureName="inversion";
 % Never allow accidental study overwrites. This is checked again at saving.

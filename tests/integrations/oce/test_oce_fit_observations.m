@@ -101,8 +101,8 @@ function testStudiesUseTheMaintainedExportWithoutChangingRenderers(testCase)
 repoRoot=testRepositoryRoot(mfilename('fullpath'));
 folder=tempname;mkdir(folder);cleanup=onCleanup(@()rmdir(folder,'s'));
 fig=figure('Visible','off');closeFigure=onCleanup(@()close(fig));
-plot(1:3);study=struct('exportFigure',true,'figureFolder',string(folder),'figureName',"Plate");
-for script=["run_ae_plate_oce_inversion","run_rl_oce_inversion"]
+plot(1:3);study=struct('exportFigure',true,'figureFolder',string(folder),'figureName',"AEAlphaGamma");
+for script=["run_ae_alpha_gamma_oce_inversion","run_rl_oce_inversion"]
     body=string(fileread(fullfile(repoRoot,'workflows',script+".m")));
     verifySubstring(testCase,body,'renderOceInversionStudy(');
     renderer=string(fileread(fullfile(repoRoot,'workflows','inversion','renderOceInversionStudy.m')));
@@ -283,14 +283,14 @@ verifyError(testCase, @() prepareOceFitObservations(source, selection, metadata)
     'lamb:oceIntegration:UnsupportedEstimator');
 end
 
-function testDirectSvdPlateEquivalence(testCase)
+function testDirectSvdAlphaGammaEquivalence(testCase)
 [source, selection, metadata] = fixture();
 selection.validMask = [true false true true true];
 prepared = prepareOceFitObservations(source, selection, metadata);
 manual = manualData(source, selection, metadata);
 physical = struct('density_kgpm3', 1070, 'thickness_m', 0.0005);
-mapped = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(prepared.experimental, physical);
-direct = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(manual, physical);
+mapped = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(prepared.experimental, physical);
+direct = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(manual, physical);
 verifyTrue(testCase, mapped.accepted);
 verifyEqual(testCase, rmfield(mapped, 'experimental'), rmfield(direct, 'experimental'));
 verifyEqual(testCase, [mapped.alpha_Pa, mapped.gamma_Pa], [314300 147200], 'AbsTol', 2e-7);
@@ -417,7 +417,7 @@ verifyEqual(testCase,mr.experimental.frequency_Hz,prepared.experimental.frequenc
 verifyEqual(testCase,mr.experimental.validMask,prepared.experimental.validMask);
 end
 
-function testNativeRequestCountsAreNotPlateCoveragePolicy(testCase)
+function testNativeRequestCountsAreNotAlphaGammaCoveragePolicy(testCase)
 [source,selection,metadata] = fixture();
 selection = rmfield(selection,'curve'); selection.estimator = "phase_gradient"; selection.validMask = true;
 prepared = prepareOceFitObservations(source,selection,metadata);

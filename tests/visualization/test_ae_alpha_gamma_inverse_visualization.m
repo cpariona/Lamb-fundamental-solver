@@ -1,11 +1,11 @@
-function tests = test_plate_inverse_visualization()
+function tests = test_ae_alpha_gamma_inverse_visualization()
 %TEST_PLATE_INVERSE_VISUALIZATION Native invariance, honest presentation and export.
 tests = functiontests(localfunctions);
 end
 
 function testNativeRowsResidualsAndCanonicalPrediction(testCase)
 [native,review]=fixture();before=native;
-[fig,e]=plotAePlateFitDiagnostics(native,review,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,native,before);
 verifyEqual(testCase,e.observations.frequency_Hz,native.experimental.frequency_Hz);
@@ -18,15 +18,15 @@ verifyEqual(testCase,nnz(e.observations.ridgeInvalid),4);
 verifyTrue(testCase,all(isnan(e.observations.nativeEtaSquared(~native.validMask))));
 verifyTrue(testCase,all(isfinite(e.observations.displayEtaSquared([7 8]))));
 physical=native.physical;physical.alpha_Pa=native.alpha_Pa;physical.gamma_Pa=native.gamma_Pa;
-forward=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(e.forwardCurve.frequency_Hz,physical);
+forward=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(e.forwardCurve.frequency_Hz,physical);
 verifyEqual(testCase,e.forwardCurve,forward);
 lines=findall(fig,'Tag','native_residual');
 plotted=[];
 for k=1:numel(lines),plotted=[plotted;lines(k).YData(:)];end %#ok<AGROW>
 verifyEqual(testCase,sort(plotted),sort(native.regressionResidual_Pa(native.validMask)));
-countNote=findall(fig,'Tag','plate_observation_count');
+countNote=findall(fig,'Tag','alpha_gamma_observation_count');
 verifyEqual(testCase,string(countNote.String),"Fitted observations: 4 / 8");
-verifyEqual(testCase,countNote.Parent,findall(fig,'Tag','plate_regression'));
+verifyEqual(testCase,countNote.Parent,findall(fig,'Tag','alpha_gamma_regression'));
 verifyEqual(testCase,countNote.Units,'normalized');
 verifyEqual(testCase,countNote.Position(1:2),[.98 .98]);
 verifyEqual(testCase,countNote.FontSize,9);
@@ -41,14 +41,14 @@ end
 
 function testMetricPrecedesClippingWithBlueOriginalValueIndicators(testCase)
 [native,review]=fixture();
-[fig,e]=plotAePlateFitDiagnostics(native,review,'PhaseSpeedLimits',[0 1], ...
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'PhaseSpeedLimits',[0 1], ...
     'RegressionLimits',[0 1],'ResidualLimits',[1e9 2e9],'Visible','off');
 cleanup=onCleanup(@()close(fig));
-for tag=["plate_regression","plate_residuals"]
+for tag=["alpha_gamma_regression","alpha_gamma_residuals"]
     ax=findall(fig,'Tag',tag);captions=string(ax.Title.String);
     verifySubstring(testCase,captions(3),"Data outside:");
     verifySubstring(testCase,captions(3),"; ");
-    if tag=="plate_regression",verifySubstring(testCase,captions(2),"\alpha");
+    if tag=="alpha_gamma_regression",verifySubstring(testCase,captions(2),"\alpha");
     else,verifySubstring(testCase,captions(2),"RMSE = ");end
 end
 for tag=["offscale_selected_observation","offscale_selected_residual"]
@@ -65,11 +65,11 @@ function testUnsupportedCandidateIsNotForwardEvaluated(testCase)
 [native,review]=fixture();data=native.experimental;
 data.frequency_Hz=[100;500;1000;5000;10000];data.Cp_mps=[20;18;16;14;12];
 data.validMask=true(5,1);review=rmfield(review,{'sourceMasks','repetitionId'});
-rejected=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+rejected=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 verifyFalse(testCase,rejected.accepted);verifyFalse(testCase,rejected.diagnostics.physicalCandidate);
-[fig,e]=plotAePlateFitDiagnostics(rejected,review,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(rejected,review,'Visible','off');
 cleanup=onCleanup(@()close(fig));
-verifyEmpty(testCase,findall(fig,'Tag','plate_forward'));
+verifyEmpty(testCase,findall(fig,'Tag','alpha_gamma_forward'));
 verifyNotEmpty(testCase,findall(fig,'Tag','native_regression_line'));
 verifyEqual(testCase,e.nativeReasons,rejected.reasons);
 verifyFalse(testCase,e.ridgeEvidenceAvailable);
@@ -78,11 +78,11 @@ end
 function testNumericalRejectionRetainsSupportedCandidate(testCase)
 [native,review]=fixture();data=native.experimental;
 data.independentFrequencyGroupId=ones(size(data.frequency_Hz));
-rejected=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+rejected=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 verifyFalse(testCase,rejected.accepted);verifyTrue(testCase,rejected.diagnostics.physicalCandidate);
-[fig,e]=plotAePlateFitDiagnostics(rejected,review,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(rejected,review,'Visible','off');
 cleanup=onCleanup(@()close(fig));
-verifyNotEmpty(testCase,findall(fig,'Tag','plate_forward'));
+verifyNotEmpty(testCase,findall(fig,'Tag','alpha_gamma_forward'));
 verifyTrue(testCase,ismember("insufficient_independent_frequencies",e.nativeReasons));
 verifyEqual(testCase,rejected.alpha_Pa,native.alpha_Pa);
 verifyEqual(testCase,rejected.regressionResidual_Pa,native.regressionResidual_Pa);
@@ -96,11 +96,11 @@ verifyLessThan(testCase,shared(2),1e6);verifyEqual(testCase,info.outsideCount,1)
 verifyGreaterThan(testCase,complete(2),1e6);verifyEqual(testCase,allInfo.outsideCount,0);
 verifyEqual(testCase,population,before);verifyEqual(testCase,info.nonfiniteCount,1);
 [native,review]=fixture();original=native;
-[f1,e1]=plotAePlateFitDiagnostics(native,review,'PhaseSpeedLimits',shared,'Visible','off');
+[f1,e1]=plotAeAlphaGammaFitDiagnostics(native,review,'PhaseSpeedLimits',shared,'Visible','off');
 c1=onCleanup(@()close(f1));
-[f2,e2]=plotAePlateFitDiagnostics(native,review,'PhaseSpeedLimits',shared,'Visible','off');
+[f2,e2]=plotAeAlphaGammaFitDiagnostics(native,review,'PhaseSpeedLimits',shared,'Visible','off');
 c2=onCleanup(@()close(f2));
-verifyEqual(testCase,ylim(findall(f1,'Tag','plate_dispersion')),ylim(findall(f2,'Tag','plate_dispersion')));
+verifyEqual(testCase,ylim(findall(f1,'Tag','alpha_gamma_dispersion')),ylim(findall(f2,'Tag','alpha_gamma_dispersion')));
 verifyEqual(testCase,e1.display.source,"explicit_shared");
 verifyEqual(testCase,e1.observations,e2.observations);verifyEqual(testCase,native,original);
 verifyGreaterThan(testCase,e1.observedClipping.outsideCount,0);
@@ -109,33 +109,33 @@ end
 
 function testTrendGapsMissingStatesAndSignedDirections(testCase)
 [native,~]=fixture();data=native.experimental;data.independentFrequencyGroupId=ones(size(data.frequency_Hz));
-bad=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+bad=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 results={native;bad;native;native;[];native};
 coordinates=table([0;5;10;0;5;10],repmat("longitudinal",6,1), ...
     ["left";"left";"left";"right";"right";"right"], ...
     ["s0";"s5";"s10";"s0";"s5";"s10"],repmat("synthetic",6,1),repmat("reviewed-request.mat",6,1), ...
     'VariableNames',{'mechanicalCoordinate','axisLabel','directionId','conditionId','material','sourceReference'});
 before=results;
-[fig,e]=plotAePlateParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
+[fig,e]=plotAeAlphaGammaParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,results,before);verifyEqual(testCase,nnz(e.missing),1);
 verifyTrue(testCase,isnan(e.supportedDifference_Pa(2)));
 lines=findall(fig,'Tag','accepted_trend');verifyEqual(testCase,numel(lines),6);
 for k=1:numel(lines),verifyTrue(testCase,isnan(lines(k).YData(2)));end
 verifyEqual(testCase,numel(findall(fig,'Tag','rejected_trend_candidate')),2);
-verifyError(testCase,@()plotAePlateParameterTrends(results,coordinates), ...
+verifyError(testCase,@()plotAeAlphaGammaParameterTrends(results,coordinates), ...
     'lamb:visualization:InvalidTrendCoordinates');
 end
 
 function testEditableExportAndReadable300DpiTiff(testCase)
-[native,review]=fixture();fig=plotAePlateFitDiagnostics(native,review,'Visible','off');
+[native,review]=fixture();fig=plotAeAlphaGammaFitDiagnostics(native,review,'Visible','off');
 c1=onCleanup(@()close(fig));
 folder=tempname;mkdir(folder);c2=onCleanup(@()rmdir(folder,'s'));
-files=saveInverseFigure(fig,folder,'synthetic_plate_raw');
+files=saveInverseFigure(fig,folder,'synthetic_alpha_gamma_raw');
 reopened=openfig(files.fig,'invisible');c3=onCleanup(@()close(reopened));
 verifyEqual(testCase,reopened.UserData.observations,fig.UserData.observations);
-verifyEqual(testCase,findall(reopened,'Tag','plate_forward').XData,findall(fig,'Tag','plate_forward').XData);
-verifyEqual(testCase,findall(reopened,'Tag','plate_forward').YData,findall(fig,'Tag','plate_forward').YData);
+verifyEqual(testCase,findall(reopened,'Tag','alpha_gamma_forward').XData,findall(fig,'Tag','alpha_gamma_forward').XData);
+verifyEqual(testCase,findall(reopened,'Tag','alpha_gamma_forward').YData,findall(fig,'Tag','alpha_gamma_forward').YData);
 imageInfo=imfinfo(files.tif);
 verifyEqual(testCase,imageInfo.XResolution,300);verifyEqual(testCase,imageInfo.YResolution,300);
 verifyGreaterThan(testCase,imageInfo.Width,0);verifyGreaterThan(testCase,imageInfo.Height,0);
@@ -143,7 +143,7 @@ expectedPixels=round(fig.Position(3:4)/2.54*300);
 verifyEqual(testCase,[imageInfo.Width imageInfo.Height],expectedPixels);
 verifyEqual(testCase,reopened.PaperPositionMode,'auto');
 verifyNotEmpty(testCase,imread(files.tif));
-verifyError(testCase,@()saveInverseFigure(fig,folder,'synthetic_plate_raw'),'lamb:visualization:OutputExists');
+verifyError(testCase,@()saveInverseFigure(fig,folder,'synthetic_alpha_gamma_raw'),'lamb:visualization:OutputExists');
 verifyError(testCase,@()saveInverseFigure(fig,folder,'../source'),'lamb:visualization:InvalidDestination');
 end
 
@@ -184,27 +184,27 @@ end
 function testRankDeficientResidualsAreNotInvented(testCase)
 [native,review]=fixture();data=struct('frequency_Hz',[1000;1000], ...
     'Cp_mps',[12;12],'validMask',true(2,1),'conditionId',"one",'directionId',"axis1:left");
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 review=rmfield(review,{'sourceMasks','repetitionId'});
-[fig,e]=plotAePlateFitDiagnostics(native,review,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyFalse(testCase,e.nativeAccepted);
 verifyTrue(testCase,all(isnan(e.observations.nativeResidual_Pa)));
 verifyEmpty(testCase,findall(fig,'Tag','native_residual'));
 verifyEmpty(testCase,findall(fig,'Tag','native_regression_line'));
-verifyEmpty(testCase,findall(fig,'Tag','plate_forward'));
+verifyEmpty(testCase,findall(fig,'Tag','alpha_gamma_forward'));
 end
 
 function testSeparatePopulationsAtSameCoordinateAndMaskShape(testCase)
 [native,review]=fixture();review.sourceMasks.valid_mask=true(2,1);
-verifyError(testCase,@()plotAePlateFitDiagnostics(native,review), ...
+verifyError(testCase,@()plotAeAlphaGammaFitDiagnostics(native,review), ...
     'MATLAB:incorrectNumel');
 coordinates=table([0;0],repmat("transverse",2,1),repmat("left",2,1), ...
     repmat("state0",2,1),repmat("synthetic",2,1),["qh-request";"pulse-request"], ...
     ["QH pooled";"Pulse R001"], ...
     'VariableNames',{'mechanicalCoordinate','axisLabel','directionId','conditionId','material','sourceReference','seriesLabel'});
 original=coordinates;
-[fig,e]=plotAePlateParameterTrends({native;native},coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
+[fig,e]=plotAeAlphaGammaParameterTrends({native;native},coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,coordinates,original);verifyEqual(testCase,e.coordinates,original);
 verifyEqual(testCase,numel(findall(fig,'Tag','accepted_trend')),6);
@@ -213,19 +213,19 @@ end
 function testAcceptedParameterDisplayRetainsExtremeRejectedCandidates(testCase)
 [native,~]=fixture();data=struct('frequency_Hz',[100;500;1000;5000;10000], ...
     'Cp_mps',[20;18;16;14;12],'validMask',true(5,1),'conditionId',"one",'directionId',"axis1:left");
-rejected=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+rejected=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 results={native;rejected;native};
 coordinates=table([0;5;10],repmat("longitudinal",3,1),repmat("left",3,1), ...
     ["s0";"s5";"s10"],repmat("synthetic",3,1),repmat("native-request",3,1), ...
     'VariableNames',{'mechanicalCoordinate','axisLabel','directionId','conditionId','material','sourceReference'});
 before=results;
-[fig,e]=plotAePlateParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]", ...
+[fig,e]=plotAeAlphaGammaParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]", ...
     'DisplayMode',"accepted",'Visible','off');
 c1=onCleanup(@()close(fig));
 verifyEqual(testCase,results,before);verifyGreaterThan(testCase,sum(e.outsideDisplayCount),0);
 verifyEqual(testCase,e.alpha_Pa(2),rejected.alpha_Pa);verifyEqual(testCase,e.gamma_Pa(2),rejected.gamma_Pa);
 lines=findall(fig,'Tag','rejected_trend_candidate');verifyEqual(testCase,numel(lines),2);
-[full,complete]=plotAePlateParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
+[full,complete]=plotAeAlphaGammaParameterTrends(results,coordinates,'CoordinateLabel',"Recorded strain [%]",'Visible','off');
 c2=onCleanup(@()close(full));
 verifyEqual(testCase,sum(complete.outsideDisplayCount),0);
 verifyEqual(testCase,complete.alpha_Pa,e.alpha_Pa);verifyEqual(testCase,complete.gamma_Pa,e.gamma_Pa);
@@ -248,13 +248,13 @@ function testDenseGlyphsAndOffscaleExtremesKeepEveryNativeRow(testCase)
 for key=["frequency_Hz","Cp_mps","validMask"]
     data.(key)=repmat(data.(key),100,1);
 end
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 review.repetitionId=repmat(review.repetitionId,100,1);
 for key=string(fieldnames(review.sourceMasks))'
     review.sourceMasks.(key)=repmat(review.sourceMasks.(key),100,1);
 end
 before=native;
-[fig,e]=plotAePlateFitDiagnostics(native,review,'PhaseSpeedLimits',[0 1],'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'PhaseSpeedLimits',[0 1],'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,native,before);
 verifyEqual(testCase,e.observations.Cp_mps,native.experimental.Cp_mps);
@@ -279,7 +279,7 @@ edge=findall(fig,'Tag','offscale_selected_speed');
 outside=native.validMask&isfinite(native.experimental.frequency_Hz)&isfinite(native.experimental.Cp_mps)&native.experimental.Cp_mps>1;
 verifyEqual(testCase,edge.UserData.originalYData,native.experimental.Cp_mps(outside));
 verifyEqual(testCase,edge.YData(:),ones(numel(edge.XData),1));
-axis=findall(fig,'Tag','plate_dispersion');verifyTrue(testCase,any(contains(string(axis.Title.String),"outside",'IgnoreCase',true)));
+axis=findall(fig,'Tag','alpha_gamma_dispersion');verifyTrue(testCase,any(contains(string(axis.Title.String),"outside",'IgnoreCase',true)));
 verifyEqual(testCase,numel(findall(fig,'Type','legend')),1);
 end
 
@@ -295,9 +295,9 @@ end
 
 function testReadableSupportAndOriginalFrequencyResidualCoordinates(testCase)
 [native,review]=fixture();before=native;
-review.displayLabel="Sample | state | longitudinal / left | AE Plate inversion";
+review.displayLabel="Sample | state | longitudinal / left | AE alpha-gamma inversion";
 review.displaySubtitle="Pulse; period 166.667 us; repetition 1";
-[fig,e]=plotAePlateFitDiagnostics(native,review,'DisplayMode',"robust",'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'DisplayMode',"robust",'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,native,before);verifyEqual(testCase,e.observations.nativeResidual_Pa,native.regressionResidual_Pa);
 verifyTrue(testCase,contains(e.presentation.physicalStatement,"alpha >= gamma > 0"));
@@ -316,13 +316,13 @@ function testJointRepetitionDisplaySamplingKeepsFullFit(testCase)
 for key=["frequency_Hz","Cp_mps","validMask"]
     data.(key)=repmat(data.(key),3,1);
 end
-joint=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,native.physical);
+joint=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,native.physical);
 review.repetitionId=repelem(["1";"2";"3"],count);
 for key=string(fieldnames(review.sourceMasks))'
     review.sourceMasks.(key)=repmat(review.sourceMasks.(key),3,1);
 end
 before=joint;requested=[100;111;3000];
-[fig,e]=plotAePlateFitDiagnostics(joint,review,'DisplayFrequency_Hz',requested,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(joint,review,'DisplayFrequency_Hz',requested,'Visible','off');
 cleanup=onCleanup(@()close(fig));
 expected=joint.validMask&ismember(joint.experimental.frequency_Hz,requested);
 verifyEqual(testCase,joint,before);
@@ -331,7 +331,7 @@ verifyEqual(testCase,e.observations.nativeResidual_Pa,joint.regressionResidual_P
 verifyEqual(testCase,e.displayedObservationMask,expected);
 verifyEqual(testCase,nnz(joint.validMask),12);verifyEqual(testCase,nnz(expected),6);
 verifyEqual(testCase,numel(findall(fig,'Tag','native_regression_line')),1);
-verifyEqual(testCase,numel(findall(fig,'Tag','plate_forward')),1);
+verifyEqual(testCase,numel(findall(fig,'Tag','alpha_gamma_forward')),1);
 for tag=["included_observations","native_regression_observations","native_residual"]
     h=findall(fig,'Tag',tag);verifyEqual(testCase,numel(h),3);
     verifyEqual(testCase,sum(arrayfun(@(s)numel(s.XData),h)),6);
@@ -341,11 +341,11 @@ end
 function testIndependentFitsShareAutomaticScalesAndClippingEvidence(testCase)
 [first,review]=fixture();data=first.experimental;
 data.Cp_mps(data.validMask)=3*data.Cp_mps(data.validMask);
-second=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,first.physical);
+second=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,first.physical);
 original={first;second};reviews={review;review};
 reviews{1}.repetitionId=repmat("1",numel(data.frequency_Hz),1);
 reviews{2}.repetitionId=repmat("2",numel(data.frequency_Hz),1);
-[fig,e]=plotAePlateFitDiagnostics(original,reviews,'DisplayMode',"robust",'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(original,reviews,'DisplayMode',"robust",'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,e.nativeResults,original);
 cp={first.experimental.Cp_mps(first.validMask);second.experimental.Cp_mps(second.validMask)};
@@ -355,10 +355,10 @@ for k=1:2
     verifyEqual(testCase,e.repetitionEvidence{k}.regressionDisplay.limits,e.sharedPanelLimits.regression_Pa);
     verifyEqual(testCase,e.repetitionEvidence{k}.residualDisplay.limits,e.sharedPanelLimits.residual_Pa);
 end
-[clipped,c]=plotAePlateFitDiagnostics(original,reviews,'PhaseSpeedLimits',[0 1], ...
+[clipped,c]=plotAeAlphaGammaFitDiagnostics(original,reviews,'PhaseSpeedLimits',[0 1], ...
     'RegressionLimits',[0 1],'ResidualLimits',[1e9 2e9],'Visible','off');
 cleanup2=onCleanup(@()close(clipped));
-for tag=["plate_dispersion","plate_regression","plate_residuals"]
+for tag=["alpha_gamma_dispersion","alpha_gamma_regression","alpha_gamma_residuals"]
     ax=findall(clipped,'Tag',tag);notes=string(ax.Title.String);
     verifyTrue(testCase,any(contains(notes,"Rep. 1: Data outside:")));
     verifyTrue(testCase,any(contains(notes,"Rep. 2: Data outside:")));
@@ -369,15 +369,15 @@ for tag=["plate_dispersion","plate_regression","plate_residuals"]
     end
 end
 verifyEqual(testCase,c.nativeResults,original);
-countNote=findall(clipped,'Tag','plate_observation_count');
+countNote=findall(clipped,'Tag','alpha_gamma_observation_count');
 verifyEqual(testCase,string(countNote.String),"Fitted observations: 8 / 16");
-[complete,allEvidence]=plotAePlateFitDiagnostics(original,reviews,'Visible','off');
+[complete,allEvidence]=plotAeAlphaGammaFitDiagnostics(original,reviews,'Visible','off');
 cleanup3=onCleanup(@()close(complete));
 for k=1:2
     verifyEqual(testCase,allEvidence.repetitionEvidence{k}.observedClipping.outsideCount,0);
     verifyEqual(testCase,allEvidence.repetitionEvidence{k}.predictionClipping.outsideCount,0);
 end
-ax=findall(complete,'Tag','plate_regression');lines=findall(ax,'Tag','native_regression_line');
+ax=findall(complete,'Tag','alpha_gamma_regression');lines=findall(ax,'Tag','native_regression_line');
 for k=1:numel(lines)
     verifyTrue(testCase,all(lines(k).YData>=ax.YLim(1)&lines(k).YData<=ax.YLim(2)));
 end
@@ -392,19 +392,19 @@ physical=native.physical;
 physical.alpha_Pa=300000;physical.gamma_Pa=150000;
 for k=find(data.validMask(:))'
     one=physical;one.thickness_m=h(k);
-    predicted=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion( ...
+    predicted=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion( ...
         data.frequency_Hz(k),one);
     data.Cp_mps(k)=predicted.phaseVelocity_mps;
 end
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     data,native.physical);
 verifyTrue(testCase,native.diagnostics.physicalCandidate);
 before=native;
-[fig,e]=plotAePlateFitDiagnostics(native,review,'Visible','off');
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review,'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,native,before);
 verifyEqual(testCase,numel(e.forwardByThickness),2);
-verifyEqual(testCase,numel(findall(fig,'Tag','plate_forward')),2);
+verifyEqual(testCase,numel(findall(fig,'Tag','alpha_gamma_forward')),2);
 for j=1:2
     group=e.forwardByThickness(j);
     measured=unique(h(native.validMask),'stable');
@@ -412,7 +412,7 @@ for j=1:2
     physical=native.physical;
     physical.thickness_m=group.thickness_m;
     physical.alpha_Pa=native.alpha_Pa;physical.gamma_Pa=native.gamma_Pa;
-    exact=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion( ...
+    exact=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion( ...
         group.mode.frequency_Hz,physical);
     verifyEqual(testCase,group.mode,exact);
 end
@@ -426,7 +426,7 @@ function testSourceAlignedPulseGlyphMaskAndHistoricReview(testCase)
 review.modelSupportReference=review.modelAssumptionsJustification;
 review=rmfield(review,'modelAssumptionsJustification');
 rows=false(numel(native.validMask),1);rows([1,3])=true;
-[fig,e]=plotAePlateFitDiagnostics(native,review, ...
+[fig,e]=plotAeAlphaGammaFitDiagnostics(native,review, ...
     'DisplayObservationMask',rows,'Visible','off');
 cleanup=onCleanup(@()close(fig));
 verifyEqual(testCase,native,before);
@@ -438,13 +438,13 @@ end
 function [native,review]=fixture()
 physical=struct('alpha_Pa',300000,'gamma_Pa',150000,'density_kgpm3',1070,'thickness_m',0.001);
 f=[100;1000;3000;8000];
-mode=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(f,physical);
+mode=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(f,physical);
 data=struct('frequency_Hz',[f;0;Inf;2000;7000], ...
     'Cp_mps',[mode.phaseVelocity_mps;NaN;2;120;3], ...
     'validMask',[true(4,1);false(4,1)],'conditionId',"synthetic",'directionId',"axis1:left");
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,rmfield(physical,{'alpha_Pa','gamma_Pa'}));
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,rmfield(physical,{'alpha_Pa','gamma_Pa'}));
 assert(native.accepted);
-review=struct('label',"Synthetic reviewed Plate fit",'material',"synthetic", ...
+review=struct('label',"Synthetic reviewed AE alpha-gamma fit",'material',"synthetic", ...
     'sourceReference',"synthetic request",'modelAssumptionsJustification',"Synthetic A0; no experimental validation", ...
     'repetitionId',["1";"2";"1";"2";"1";"2";"1";"2"], ...
     'sourceMasks',struct('valid_mask',[true(4,1);false(4,1)], ...

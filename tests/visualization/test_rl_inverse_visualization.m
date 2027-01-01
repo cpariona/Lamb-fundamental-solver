@@ -145,7 +145,7 @@ lines=findall(fig,'Tag','rl_native_residual');
 for k=1:numel(lines),verifyEmpty(testCase,lines(k).YData);end
 end
 
-function testSpeedResidualScaleReusesPlatePolicyWithCorrectUnits(testCase)
+function testSpeedResidualScaleReusesAlphaGammaPolicyWithCorrectUnits(testCase)
 values=[-.4;-.2;-.1;0;.1;.2;.3;100];
 [speed,info]=resolveInversePhaseSpeedLimits(values,'Mode',"robust",'Quantity',"speed_residual");
 [plate,legacy]=resolveInversePhaseSpeedLimits(values,'Mode',"robust",'Quantity',"residual");

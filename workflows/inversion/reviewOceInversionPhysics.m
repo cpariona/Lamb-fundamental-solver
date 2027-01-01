@@ -86,9 +86,9 @@ elseif family=="mRLFE"
         isequaln(problem.experimental.Cp_mps(:),experimental.Cp_mps(:)), ...
         'lamb:study:NativeMaskRepair', ...
         'Native mRLFE normalization changed the reviewed rows or mask; review the selection instead.');
-elseif family=="Plate"
+elseif family=="AEAlphaGamma"
     assert(study.estimator=="kf_ridge", ...
-        'lamb:study:PlateEstimator','Plate requires original k-f observations.');
+        'lamb:study:AlphaGammaEstimator','AE alpha-gamma requires original k-f observations.');
     physics=study.physical;
     if isfield(study,'thicknessPolicy') && ...
             study.thicknessPolicy=="oce_directional_per_acquisition"
@@ -96,7 +96,7 @@ elseif family=="Plate"
         selected=experimental.validMask(:);
         assert(all(isfinite(recorded(selected))&recorded(selected)>0), ...
             'lamb:study:MissingThickness', ...
-            'Selected Plate observations require the recorded signed-direction thickness.');
+            'Selected AE alpha-gamma observations require the recorded signed-direction thickness.');
         experimental.observationThickness_m=recorded;
         % A validated scalar reference remains in the legacy PHYSICAL struct,
         % but is never used in q when observationThickness_m is supplied.
@@ -122,27 +122,27 @@ elseif family=="Plate"
             isfinite(reference)&&reference==fix(reference)&&reference>=1&& ...
             reference<=max(observationReview.sourceIndex), ...
             'lamb:study:ThicknessReference', ...
-            'Select one existing source acquisition index for Plate thickness.');
+            'Select one existing source acquisition index for AE alpha-gamma thickness.');
         recorded=directionalThickness(assembly,observationReview);
         rows=observationReview.sourceIndex==reference;
         candidates=unique(recorded(rows));
         assert(isscalar(candidates)&&isfinite(candidates)&&candidates>0, ...
-            'lamb:study:MissingThickness','The reviewed Plate reference acquisition has no thickness.');
+            'lamb:study:MissingThickness','The reviewed AE alpha-gamma reference acquisition has no thickness.');
         physics.thickness_m=candidates;
         review.thicknessSource="OCE directional_mean_thickness_mm; signed-direction source index "+reference;
         review.thicknessJustification="One explicitly selected source acquisition is a scalar reference; no averaging";
     else
         assert(~isfield(study,'thicknessPolicy')|| ...
             study.thicknessPolicy=="explicit_constant_current_thickness", ...
-            'lamb:study:ThicknessPolicy','Unknown reviewed Plate thickness policy.');
+            'lamb:study:ThicknessPolicy','Unknown reviewed AE alpha-gamma thickness policy.');
     end
     if ~isfield(experimental,'observationThickness_m') && ...
             ~isfield(review,'thicknessPolicy')
         review.thicknessPolicy="explicit_constant_current_thickness";
     end
-    % Per-row thickness enters only the canonical Plate q_i geometry; the
+    % Per-row thickness enters only the canonical AE alpha-gamma q_i geometry; the
     % common alpha/gamma SVD and physical QH group qualification are unchanged.
-    review.modelBranch="A0"; % The native Plate model only supports A0.
+    review.modelBranch="A0"; % The native AE alpha-gamma model only supports A0.
     for name=["density_kgpm3","thickness_m"]
         validateattributes(physics.(name),{'double'},{'scalar','finite','real','positive'});
     end
@@ -153,7 +153,7 @@ elseif family=="Plate"
     chosen=recorded(experimental.validMask);
     finite=chosen(isfinite(chosen));
     if ~isempty(finite)
-        fprintf('Plate reference thickness %.6f mm; OCE measured selected range %.6f to %.6f mm.\n', ...
+        fprintf('AE alpha-gamma reference thickness %.6f mm; OCE measured selected range %.6f to %.6f mm.\n', ...
             physics.thickness_m*1e3,min(finite)*1e3,max(finite)*1e3);
     end
 elseif family=="AcoustoelasticIOPHGO"

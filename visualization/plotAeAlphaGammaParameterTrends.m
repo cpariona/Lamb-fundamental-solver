@@ -1,5 +1,5 @@
-function [fig, evidence] = plotAePlateParameterTrends(results, coordinates, varargin)
-%PLOTAEPLATEPARAMETERTRENDS Compare reviewed native Plate results without refitting.
+function [fig, evidence] = plotAeAlphaGammaParameterTrends(results, coordinates, varargin)
+%PLOTAEALPHAGAMMAPARAMETERTRENDS Compare reviewed native AE alpha-gamma results without refitting.
 %   RESULTS is a cell vector of native results; [] declares a missing result.
 %   COORDINATES is a same-height table with mechanicalCoordinate (double),
 %   axisLabel, directionId, conditionId, material and sourceReference (text).
@@ -15,7 +15,7 @@ function [fig, evidence] = plotAePlateParameterTrends(results, coordinates, vara
 %   Default "complete" includes all finite candidates. No result is removed.
 p=inputParser;
 addParameter(p,'CoordinateLabel',"",@(x) isscalar(string(x)) && strlength(string(x))>0);
-addParameter(p,'Label',"Reviewed Plate results",@(x) isscalar(string(x)));
+addParameter(p,'Label',"Reviewed AE-\alpha\gamma results",@(x) isscalar(string(x)));
 addParameter(p,'Visible','on',@(x) any(string(x)==["on","off"]));
 addParameter(p,'DisplayMode',"complete",@(x) any(string(x)==["complete","accepted"]));
 parse(p,varargin{:});
@@ -38,13 +38,13 @@ for k=1:n
     r=results{k};
     if isempty(r), missing(k)=true;reasons(k)="missing native result";continue;end
     if r.model~="acoustoelastic_prestressed_plate"
-        error('lamb:visualization:UnsupportedResult','Trend inputs must be native Plate results.');
+        error('lamb:visualization:UnsupportedResult','Trend inputs must be native AE alpha-gamma results.');
     end
     alpha(k)=r.alpha_Pa;gamma(k)=r.gamma_Pa;accepted(k)=r.accepted;
     density(k)=r.physical.density_kgpm3;thickness(k)=r.physical.thickness_m;
     if ~isempty(r.reasons), reasons(k)=join(string(r.reasons),', '); end
     if accepted(k) && r.diagnostics.physicalCandidate
-        principal=lamb.models.acoustoelastic_prestressed_plate.aePlateInterpretModuli(alpha(k),gamma(k));
+        principal=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaInterpretModuli(alpha(k),gamma(k));
         difference(k)=principal.stressDifferencePropagationMinusNormal_Pa;
     end
 end

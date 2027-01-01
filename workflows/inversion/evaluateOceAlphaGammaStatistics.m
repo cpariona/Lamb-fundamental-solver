@@ -1,4 +1,4 @@
-function report = evaluateOcePlateStatistics(assembly,rows,native,mode,review,reduction)
+function report = evaluateOceAlphaGammaStatistics(assembly,rows,native,mode,review,reduction)
 % Evaluate technical repeatability of the pooled group-mean estimate in Pa.
 % Original rows, physical inputs, native options and acceptance are read-only.
 % Alpha and gamma are mathematical fit results; neither is individually
@@ -55,7 +55,7 @@ elseif mode=="QH"
         % Differentiate the public master curve at the assessment's relative
         % numerical step, then propagate changes in BOTH sides of the native OLS.
         step=1e-6*q;
-        curve=@lamb.models.acoustoelastic_prestressed_plate.aePlateA0MasterCurve;
+        curve=@lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaA0MasterCurve;
         xq=(curve(q+step).etaSquared-curve(q-step).etaSquared)./(2*step);
         X=[ones(G,1),-x];
         weights=(X'*X)\[1;-1];
@@ -108,10 +108,10 @@ med=representativeFit(mask,@median);
 joint=native;
 if reduction=="group_mean"
     if mode=="QH"
-        outcome=fitOceQhPrestressedPlate(assembly,physical,review,options);
+        outcome=fitOceQhAlphaGamma(assembly,physical,review,options);
         joint=outcome.nativeResult;
     else
-        joint=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+        joint=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
             assembly.experimental,physical,options);
     end
 end
@@ -134,7 +134,7 @@ end
         fit=[];groupMap=table();reason="empty_selection";
         if ~any(selected),return;end
         try
-            [exp,groupMap]=reduceOcePlateGroups(assembly,selected,statistic);
+            [exp,groupMap]=reduceOceAlphaGammaGroups(assembly,selected,statistic);
         catch exception
             if strcmp(exception.identifier,'lamb:study:MixedGroupFrequency')
                 reason="mixed_observed_frequencies";
@@ -143,9 +143,9 @@ end
             rethrow(exception)
         end
         try
-            fit=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(exp,physical,options);
+            fit=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(exp,physical,options);
         catch exception
-            if ~strcmp(exception.identifier,'lamb:aePlate:NumericalRange'),rethrow(exception);end
+            if ~strcmp(exception.identifier,'lamb:aeAlphaGamma:NumericalRange'),rethrow(exception);end
             reason="numerical_range";
         end
     end

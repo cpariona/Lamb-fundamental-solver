@@ -24,7 +24,7 @@ directions and different conditions are separate cases, not automatically averag
 `prepareOceQhFitObservations` assembles reviewed k-f target rows within its stated
 experiment/subexperiment/condition and signed direction. It preserves the actual
 selected-bin Hz and separately records physical excitation and requested target
-Hz. Its `assembly.experimental` is not intrinsically a Plate request. Every
+Hz. Its `assembly.experimental` is not intrinsically an AE-αγ request. Every
 consumer must still satisfy its native family's requirements.
 Both this assembler and `prepareOceInversionObservations` reject a pool whose
 sources differ in angular reference (canonical OCE `acquisition.angular_mapping`
@@ -61,7 +61,7 @@ physical fields and maps them to unchanged native solver symbols
 (`rho`, `thickness`, `nu`) only at its request boundary. Existing native
 solver and historical MAT fields retain their model-owned names and semantics;
 legacy fixed-parameter names cannot be supplied alongside their canonical
-counterparts. Plate already uses `density_kgpm3` and `thickness_m`.
+counterparts. AE-αγ already uses `density_kgpm3` and `thickness_m`.
 Directional current thickness measured by OCE is still handled per original
 acquisition; the scalar field is only a reference under that reviewed policy.
 
@@ -71,16 +71,16 @@ acquisition; the scalar field is only a reference under that reviewed policy.
 | --- | --- | --- |
 | Rayleigh-Lamb: `lamb.fitting.rayleigh_lamb.rlFitDispersionData` | Elastic parameters, current thickness, density, supported near-incompressible Poisson ratio; explicit A0/S0 choice, fixed/free parameters, bounds and execution options. Selected observations require positive finite Hz/Cp. Excluded nonpositive/nonfinite frequencies remain in place with unavailable predictions; positive finite frequencies use the canonical RL solver. Direct model evaluation still requires a positive finite full axis. | Fixed-mask model coverage, optimizer result, residuals/metrics, sensitivity and local identifiability; selected A0/S0 output and unchanged official solver diagnostics. |
 | mRLFE: `lamb.fitting.mrlfe.mrlfeFitDispersionData` | Material modulus/viscosity, density, current thickness, supported Poisson ratio and fluid density/sound speed. Explicit A0Like/S0Like, numerical preset and fit-grid policy. Fitting preserves original rows, repeated Hz and explicitly excluded DC, while the public forward solver receives only positive finite unique ascending Hz. Physical-tail/none termination and no fallback retain their native meaning. | Native public-solver route, requested/effective configuration, branch/termination and coverage evidence, optimizer result, sensitivity and identifiability. |
-| Prestressed Plate: `lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion` | Reviewed A0 support, one condition and signed principal direction, density and current full thickness per original observation (optional `experimental.observationThickness_m`; scalar legacy `physical.thickness_m` retained). Original unweighted Li regression with one shared `alpha,gamma` across observations. At least **two** independent frequency groups plus its existing observation/group rank, conditioning, eta-squared span and tensile-support screens. Optional `independentFrequencyGroupId` belongs to this family only. | `accepted`, `reasons`, unconstrained candidate moduli/residuals and explicit observation/group diagnostics. A returned candidate is not necessarily accepted. |
-| AE IOP/HGO: `lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData` | Geometry/radius, current thickness, IOP, matrix/fibre material parameters, tissue/fluid densities and fluid bulk modulus, with explicit fixed/free parameters and bounds. Only official `atlasA0`. Fitting preserves explicitly excluded DC/nonpositive rows but sends only positive finite Hz to the native evaluator; selected frequencies must meet its initialization anchor. Plate assumptions and grouping fields do not replace this model's contracts. | Official atlas output and validity policy, fixed-mask coverage, optimizer result, sensitivity/identifiability and native model diagnostics. Diagnostic/fallback curves are not substitute observations or official predictions. |
+| AE-αγ: `lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion` | Reviewed A0 support, one condition and signed principal direction, density and current full thickness per original observation (optional `experimental.observationThickness_m`; scalar legacy `physical.thickness_m` retained). Original unweighted Li regression with one shared `alpha,gamma` across observations. At least **two** independent frequency groups plus its existing observation/group rank, conditioning, eta-squared span and tensile-support screens. Optional `independentFrequencyGroupId` belongs to this family only. | `accepted`, `reasons`, unconstrained candidate moduli/residuals and explicit observation/group diagnostics. A returned candidate is not necessarily accepted. |
+| AE IOP/HGO: `lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData` | Geometry/radius, current thickness, IOP, matrix/fibre material parameters, tissue/fluid densities and fluid bulk modulus, with explicit fixed/free parameters and bounds. Only official `atlasA0`. Fitting preserves explicitly excluded DC/nonpositive rows but sends only positive finite Hz to the native evaluator; selected frequencies must meet its initialization anchor. AE-αγ assumptions and grouping fields do not replace this model's contracts. | Official atlas output and validity policy, fixed-mask coverage, optimizer result, sensitivity/identifiability and native model diagnostics. Diagnostic/fallback curves are not substitute observations or official predictions. |
 
 The native builders for RL, mRLFE and AE IOP/HGO currently accept requests with
 one selected observation; that does not establish parameter identifiability or
 model support. This study contract adds no universal frequency-count requirement
-and no three-frequency threshold. Plate's two-group minimum remains specific to
-Plate. Each free-parameter set must be reviewed using its native diagnostics.
+and no three-frequency threshold. AE-αγ's two-group minimum remains specific to
+AE-αγ. Each free-parameter set must be reviewed using its native diagnostics.
 
-The nonlinear APIs do not expose Plate's `accepted`/`reasons` schema. Preserve
+The nonlinear APIs do not expose AE-αγ's `accepted`/`reasons` schema. Preserve
 `optimizer`, `residualInfo.coverageAccepted`, `sensitivity`, `identifiability` and
 native model evidence separately. Optimizer termination, finite predictions,
 adequate sensitivity and experimental support are distinct findings. Do not
@@ -101,17 +101,17 @@ objective mask. An excluded DC row is neither a missing selected prediction
 nor evidence of a failed root.
 
 Select models from reviewed physical assumptions before interpreting fitted
-parameters. Native residual definitions, units and weighting can differ: Plate's
+parameters. Native residual definitions, units and weighting can differ: AE-αγ's
 regression residuals in Pa are not directly comparable to speed or normalized
 residuals from another family. This integration supplies no cross-model score or
 automatic model-selection rule.
 
-## Opt-in Plate resolution policy and group means
+## Opt-in AE-αγ resolution policy and group means
 
-For a reviewed Plate A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`
-and `study.curve = "raw"`. A smoothed curve raises `lamb:study:PlatePolicyCurve`.
+For a reviewed AE-αγ A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`
+and `study.curve = "raw"`. A smoothed curve raises `lamb:study:AlphaGammaPolicyCurve`.
 The plan builder accepts `config.fit_frequency_selection = "resolution_policy"` with
-`config.families = "Plate"`. This derives a mask without a reviewed band or an
+`config.families = "AEAlphaGamma"`. This derives a mask without a reviewed band or an
 explicit observation mask. To reproduce the proposal's primary mean-route fit and
 its native acceptance, also set
 `reduction = "group_mean"` on the study or builder configuration. Omitting
@@ -145,7 +145,7 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    `robustTriggerEvaluated` records whether a usable scale was available and
    the comparison ran. Alerts leave the mask intact.
 
-2. **Native fit.** The existing Plate fit uses all selected original rows or
+2. **Native fit.** The existing AE-αγ fit uses all selected original rows or
    one representative per group, according to `reduction`. Each representative
    keeps its single observed Hz and uses the arithmetic mean of selected Cp.
    A group containing different observed Hz cannot be reduced.
@@ -190,14 +190,14 @@ Manual `all`, `interval` and `explicit` selections retain their existing contrac
    The report addresses only the stress difference θ = α − γ. α and γ
    remain mathematical fit outputs, and the report gives no precision,
    sensitivity or evaluation for the stretch ratio or for absolute stretches.
-   A stretch obtained with `aePlateInterpretModuli`, including its explicit
+   A stretch obtained with `aeAlphaGammaInterpretModuli`, including its explicit
    `"uniaxial"` interpretation, remains a conditional interpretation that
    these diagnostics do not support.
 
 The optional MAT fields record the report, policy identifier `plate_v4` and
 the first guard per source. The existing source manifest and Lamb revision
 cover the workflow and native solver. Batch `directionSummary` identifies
-the native reduction, `nativeTheta_Pa` and `plateNumericalAccepted`. It reports
+the native reduction, `nativeTheta_Pa` and `aeAlphaGammaNumericalAccepted`. It reports
 the group-mean route in `pooledTheta_Pa`, `pooledAccepted` and
 `pooledInterval95_Pa`. `directionComparison`
 reports right minus left and both intervals for matching cases. It assumes
@@ -207,9 +207,9 @@ The approved scope omits model-residual sensitivity, Pulse effective sample
 size (`n_eff`) and design effect, leave-one-block-out influence, the model-free
 speed ratio and QH monotonicity.
 
-## Maintained human Plate inversion workflow
+## Maintained human AE-αγ inversion workflow
 
-The maintained Plate human workflow is [run_ae_plate_oce_inversion.m](../workflows/run_ae_plate_oce_inversion.m).
+The maintained AE-αγ human workflow is [run_ae_alpha_gamma_oce_inversion.m](../workflows/run_ae_alpha_gamma_oce_inversion.m).
 It replaces the pilot preview/export coordinator. It contains no specimen names,
 absolute study paths, FIG input dependency, frequency optimizer or model dispatcher.
 Open the actual driver in MATLAB Editor. Section 1 reads the optional
@@ -229,7 +229,7 @@ The ordinary Lamb `startup` intentionally excludes `workflows/`.
 | `experimentId`, `subexperimentId`, `sampleId`, `conditionId`, `condition` | Explicit identities and scalar mechanical condition entries: literal text for stored text, exact doubles for stored doubles. No folder-name inference or cross-type coercion. |
 | `excitationMode`, `period_us`, `repetitions`, `scanAxisIndex`, `direction`, `curve` | QH/Pulse, literal Pulse period, repetition labels, signed direction and an existing raw/smoothed curve. |
 | `fitFrequencySelection`, `fitFrequency_Hz`, `fullBandReviewed` | `all` requires an explicit `fullBandReviewed=true` acknowledgement in both manual and batch workflows; `interval=[low high]` and `explicit` select reviewed observed/nominal Hz. This acknowledgement does not validate any source-quality row. No nearest-valid repair or interpolation. |
-| `physical`, `review` | Native Plate density and explicit A0/thickness/density/support review; default direction-matched OCE current full thickness per original row, optional reviewed scalar alternative. |
+| `physical`, `review` | Native AE-αγ density and explicit A0/thickness/density/support review; default direction-matched OCE current full thickness per original row, optional reviewed scalar alternative. |
 | `fitOptions` | Native options, forwarded unchanged. Empty options reuse a supplied result's effective settings; a new request otherwise uses native defaults. |
 | `existingNativeResult`, `existingAssembly`, `reuseOnly` | Approved native objects. When `existingNativeResult` is empty and the resolved `resultFile` exists, that MAT supplies both objects, replacing any supplied `existingAssembly`. Default `reuseOnly=true` rejects changed requests before fitting. |
 | `plotTargetFrequency_Hz` | Pulse graphic targets, independent of fitting selection; compatible OCE sampling is preferred. |
@@ -261,7 +261,7 @@ tables are retained with newly saved study results.
 The default thickness policy for the **manual single-study** workflow is
 `oce_directional_per_acquisition` for both QH and Pulse; experiment-wide batch
 defaults to a reviewed median (`oce_median_per_case`). Under the per-acquisition
-policy, the native Plate SVD takes `experimental.observationThickness_m`
+policy, the native AE-αγ SVD takes `experimental.observationThickness_m`
 with one source-recorded **current full** directional thickness per original
 observation. QH keeps the measured value for each acquisition/frequency;
 Pulse shares an acquisition/direction thickness only between that acquisition's
@@ -282,10 +282,10 @@ unchanged. Per-observation geometry assumes the local uniform-plate A0 relation
 is meaningful and shared acoustoelastic coefficients describe the fitted state;
 it does **not** model spatial-gradient scattering or prove homogeneity.
 
-QH uses `prepareOceQhFitObservations`; its existing Plate coordinator retains
+QH uses `prepareOceQhFitObservations`; its existing AE-αγ coordinator retains
 physical-frequency coverage preparation. Pulse calls `prepareOceFitObservations`
 per acquisition and concatenates every original row, including exclusions.
-Both reach the same unweighted `aePlateFitDispersion`, one request per condition
+Both reach the same unweighted `aeAlphaGammaFitDispersion`, one request per condition
 and signed direction. Pulse periods/repetitions are never spectral group IDs.
 
 Reuse requires identical observations/mask/IDs, physical inputs, effective options
@@ -350,7 +350,7 @@ leaves no `inversion.mat`, and a destination that appears meanwhile is refused
 with `lamb:study:OutputExists`.
 
 The persistence audit retains all variables: `studyRecord`, `nativeResult`,
-`assembly`, `fitConfig` (RL) or `physical` (Plate), `review`, `observationReview`,
+`assembly`, `fitConfig` (RL) or `physical` (AE-αγ), `review`, `observationReview`,
 `frequencySelectionMapping` and `graphicSamplingMapping`. In particular, full
 QH curves and masks in `assembly.lineage.prepared` remain present, including
 unused bins; Pulse retains its complete prepared curves and excluded rows.
@@ -365,14 +365,14 @@ Temporary v7 copies preserved every variable of the 288 archived QH inversions,
 whose original files were not modified;
 [PR #177](https://github.com/cpariona/Lamb-fundamental-solver/pull/177) records
 the measurements. The maintained persistence regression covers QH/Pulse and
-RL/Plate with new v7 and historical v7.3 reuse, including byte-for-byte
+RL/AE-αγ with new v7 and historical v7.3 reuse, including byte-for-byte
 preservation of existing files and changed-observation rejection. Pulse coverage is synthetic; the 288 real archives are QH.
 
 The existing `nativeResult.experimental`, `nativeResult.options`, `physical`,
 `review`, `assembly`, `observationReview` and frequency-mapping tables retain the
 effective native request, fixed mask, physical justification, acquisition lineage,
 original bins and quality flags. Together with `studyRecord.selection` they permit
-scientific configuration reconstruction; numeric replay can call Plate directly
+scientific configuration reconstruction; numeric replay can call AE-αγ directly
 from the native result without reopening OCE files. The portable
 `studyRecord` references are relative to `experimentRoot`; the original
 native/OCE lineage is retained **unchanged**, including any absolute path
@@ -402,7 +402,7 @@ grids require review instead of silently selecting additional rows. All numerica
 diagnostics and acceptance still describe the complete fixed fitting request.
 
 Workspace outputs include `frequencySelectionMapping`, `assembly`, `observationReview`, `nativeResult`, `reusedResult`
-and, when requested, `fig`/`figureEvidence`. This study is Plate only. RL, mRLFE and
+and, when requested, `fig`/`figureEvidence`. This study is AE-αγ only. RL, mRLFE and
 IOP/HGO retain their model-specific direct APIs and scientific requirements.
 
 ## Maintained human Rayleigh-Lamb inversion workflow
@@ -422,14 +422,14 @@ requests use the recorded selected target bin, retaining full source preparation
 in the assembly; Pulse retains every original bin, including excluded DC rows.
 The RL study also accepts the already recorded QH `phase_gradient` estimator;
 it does not compute one or substitute it for missing k-f results. Pulse requires
-`kf_ridge`. Plate keeps its existing k-f contract.
+`kf_ridge`. AE-αγ keeps its existing k-f contract.
 
 ## Maintained human AE IOP/HGO inversion workflow
 
 [run_ae_iop_hgo_oce_inversion.m](../workflows/run_ae_iop_hgo_oce_inversion.m) and the
 `"AcoustoelasticIOPHGO"` family of `runOceInversionBatch` fit the official `atlasA0`
 curve through `lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData`, with the
-same selection, review, reuse, persistence and visualization owners as RL and Plate.
+same selection, review, reuse, persistence and visualization owners as RL and AE-αγ.
 `study.ae` carries explicit canonical SI inputs, translated to the native symbols
 only by [buildOceAeIopHgoFitConfig](../workflows/inversion/buildOceAeIopHgoFitConfig.m):
 
@@ -483,7 +483,7 @@ RL uses the common selection fields above plus:
 | --- | --- |
 | `estimator`, `curve` | Explicit `kf_ridge` raw/smoothed, or recorded QH `phase_gradient` (curve unused). |
 | `observationMask` | Empty uses the existing source-quality/frequency policy. A supplied logical vector is the exact original-row mask and must respect frequency selection. Invalid selected values are rejected, never repaired; original ridge flags remain separate evidence. |
-| `fitConfig` | Native branch, fixed/free parameters, initial guesses, bounds, solver options and fitting options; no Plate group policy or SVD fields. Units are native SI. Scalar `fixedParams.thickness_m` is used under `explicit_constant` or `oce_median_per_case`; per-observation OCE geometry instead uses `experimental.observationThickness_m`. |
+| `fitConfig` | Native branch, fixed/free parameters, initial guesses, bounds, solver options and fitting options; no AE-αγ group policy or SVD fields. Units are native SI. Scalar `fixedParams.thickness_m` is used under `explicit_constant` or `oce_median_per_case`; per-observation OCE geometry instead uses `experimental.observationThickness_m`. |
 | `thicknessPolicy` | Manual single default `oce_directional_per_acquisition`: one source-recorded current full directional thickness per observation. Batch default `oce_median_per_case`: one median across unique selected acquisitions, shared by every fitting row. `explicit_constant` retains an independently reviewed scalar. Missing selected acquisition thickness rejects the median request. |
 | `review` | Derived `modelBranch`, `thicknessSource`, `thicknessJustification`, `densitySource`, `fitParameterJustification` and `modelAssumptionsJustification`. Explain measured fixed inputs and any fitted-parameter bounds/initial values, without inventing experimental validity. In the OCE thickness policy, source/justification are set to the actual recorded measurement policy. |
 
@@ -504,7 +504,7 @@ height used to evaluate all observations. Fitting a scalar thickness is
 incompatible with this option. The RL figure presents the selected directional
 thickness range and does not connect model curves for differing thicknesses.
 `explicit_constant` preserves legacy single-height behavior when an
-independently reviewed constant is needed. Prestressed Plate now supports
+independently reviewed constant is needed. AE-αγ now supports
 its own native per-observation geometry through `experimental.observationThickness_m`.
 Unlike RL, it applies each h_i directly in the dimensionless A0 master curve
 before one unweighted SVD of shared `alpha,gamma`; it does not independently
@@ -529,7 +529,7 @@ tables, `observationReview` and `studyRecord`. The native `problem` owns resolve
 options/parameters; selection records do not duplicate the observation arrays.
 An explicit mask is reconstructible from `observationReview.validMask`, with its
 policy recorded separately. The common [oceInversionProvenance](../workflows/inversion/oceInversionProvenance.m)
-records the same current input hashes, code state and provenance limits as Plate.
+records the same current input hashes, code state and provenance limits as AE-αγ.
 The full-summary hashing scope is intentionally unchanged.
 
 Numerical reuse does not authenticate historical processing bytes. A corrected
@@ -542,12 +542,12 @@ Both studies render the retained native result and export only through
 They introduce no PNG export path. `openfig(...,'new','visible'); drawnow` reopens
 the editable product; scientific replay consumes the saved native request/config,
 not FIG or raster data. Pulse graphic bins remain independent of the fitting mask.
-The Plate/RL renderers retain their native diagnostic panels: B is Plate's
+The AE-αγ/RL renderers retain their native diagnostic panels: B is AE-αγ's
 Pa regression or RL's native parameter summary, and C uses each model's own
 residual definition/units. RL's observation-thickness option displays its
 measured thickness range and keeps predictions for different exact thickness
 groups on separate model lines.
-RL convergence/identifiability and Plate native acceptance are not interchangeable
+RL convergence/identifiability and AE-αγ native acceptance are not interchangeable
 and establish neither experimental A0 purity nor physical model validation.
 
 ## Programmable one-case and batch execution (reviewed inputs only)
@@ -559,7 +559,7 @@ The source-of-truth for human and batch coordination is
 The manual Editor drivers retain their section boundaries, delegating to the
 same owners. The maintained programmable entry point is
 `runOceInversionBatch(plan,family)`, with `family="RayleighLamb"`, `"mRLFE"`,
-`"Plate"` or `"AcoustoelasticIOPHGO"`, avoiding redundant forwarding wrappers.
+`"AEAlphaGamma"` or `"AcoustoelasticIOPHGO"`, avoiding redundant forwarding wrappers.
 
 `buildOceInversionPlans(config)` is the shared discovery and plan-construction
 owner for the experiment-wide human workflow and programmatic callers. Its
@@ -621,11 +621,11 @@ output returns that error alongside the completed fit for batch coordination.
 recorded full directional OCE thickness from each distinct acquisition with
 at least one selected fitting observation. The median across those acquisitions
 is the sole current full thickness for every retained frequency and repetition
-within that case, in both RL and Plate. Original thicknesses, identities and
+within that case, in both RL and AE-αγ. Original thicknesses, identities and
 masks remain in `assembly`; the derived scalar and policy are retained in the
 native request and review. Technical repeats are not interpreted as independent
-mechanical states. RL still fits one material `mu`, Plate one shared
-`alpha,gamma`; the native Plate QH physical-frequency coverage check is unchanged.
+mechanical states. RL still fits one material `mu`, AE-αγ one shared
+`alpha,gamma`; the native AE-αγ QH physical-frequency coverage check is unchanged.
 The legacy `oce_directional_per_acquisition` policy remains available for both
 models and produces thickness-specific model predictions. Other scalar policies
 remain available for separately reviewed geometries.
@@ -662,12 +662,12 @@ nativeResult = lamb.fitting.rayleigh_lamb.rlFitDispersionData(experimental, rlCo
 %% 4b. Modified Rayleigh-Lamb
 nativeResult = lamb.fitting.mrlfe.mrlfeFitDispersionData(experimental, mrlfeConfig);
 
-%% 4c. Prestressed Plate
-nativeResult = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
-    experimental, platePhysical, plateOptions);
+%% 4c. AE-αγ
+nativeResult = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
+    experimental, alphaGammaPhysical, alphaGammaOptions);
 % For the reviewed QH constant-current-thickness workflow, use the existing
-% fitOceQhPrestressedPlate(assembly, platePhysical, physicalReview, plateOptions).
-% That coordinator alone derives physical QH codes for the Plate extension.
+% fitOceQhAlphaGamma(assembly, alphaGammaPhysical, physicalReview, alphaGammaOptions).
+% That coordinator alone derives physical QH codes for the AE-αγ extension.
 
 %% 4d. Acoustoelastic IOP/HGO
 nativeResult = lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData(experimental, aeConfig);
@@ -717,7 +717,7 @@ reviewed masks, full requests/results and output hashes. Relocation changes root
 configuration, not datasets, saved observations or scientific APIs. Preserve
 earlier reports as historical evidence; do not silently overwrite them.
 
-The maintained manual driver is `workflows/run_ae_plate_oce_inversion.m`.
+The maintained manual driver is `workflows/run_ae_alpha_gamma_oce_inversion.m`.
 `integrations/oce/` owns the existing translation/preparation and QH coordinator
 APIs, not the study script. Dataset-specific selections, physical review and
 outputs remain external. The study coordinates canonical APIs in separately
@@ -742,13 +742,13 @@ current material state, physical/modal support, thickness/density reference,
 calibration, geometry and observation eligibility. Review dependence/correlation,
 relative acquisition multiplicity and the selected model's residual definition.
 Do not automatically concatenate observations, assign equal dataset influence,
-discard correlated bins or turn Pulse periods into frequency groups. Plate's
+discard correlated bins or turn Pulse periods into frequency groups. AE-αγ's
 optional physical QH groups qualify its existing coverage screen; they do not
 define a joint-dataset weighting or independence policy. A combined request that
 lacks these decisions remains explicitly blocked, rather than introducing a new
 solver or implying experimental validation from a native accepted result.
 
-When Plate receives no optional explicit group IDs, its legacy diagnostics group
+When AE-αγ receives no optional explicit group IDs, its legacy diagnostics group
 exact observed Hz. For a Pulse curve this does not establish independent physical
 excitations or statistical independence of spectral bins. Preserve that native
 meaning instead of borrowing the physical QH grouping interpretation.
@@ -756,7 +756,7 @@ meaning instead of borrowing the physical QH grouping interpretation.
 ## Inverse presentation after native fitting
 
 Use the [visualization contract](../visualization/README.md) to present
-stored Plate results and their reviewed request/provenance. Do not rerun fitting
+stored AE-αγ results and their reviewed request/provenance. Do not rerun fitting
 to generate figures. Supply original ridge evidence and repetition identities
 where available, retain excluded/nonfinite rows, and distinguish the fixed native
 mask from robust/shared display limits. Save complete inspection views when
@@ -777,7 +777,7 @@ families keep their own equations, data requirements and residual definitions.
 The maintained OCE-preparation suite tests lossless translation and direct/native
 equivalence for all four families. Contract cases preserve excluded DC and duplicate axis entries and verify
 family-specific fitting behavior without changing original masks or observations.
-The native Plate/QH suites own its two-group coverage extension. Each repository's
+The native AE-αγ/QH suites own its two-group coverage extension. Each repository's
 maintained gate owns regression evidence; no reference update is part of integration.
 
 Synthetic tests establish API/contract behavior. They do not certify hardware,

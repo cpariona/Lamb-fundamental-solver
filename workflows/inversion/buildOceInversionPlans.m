@@ -11,8 +11,8 @@ function plans = buildOceInversionPlans(config)
 %   plot_target_frequency_hz, thickness_policy, material, geometry,
 %   density_source, thickness_source, thickness_justification,
 %   rl_mu_initial_guess_Pa, rl_mu_bounds_Pa, rl_fit_parameter_justification,
-%   rl_model_assumptions_justification, plate_model_assumptions_justification,
-%   plate_fit_options. Empty/NaN review placeholders remain unapproved inputs.
+%   rl_model_assumptions_justification, ae_alpha_gamma_model_assumptions_justification,
+%   ae_alpha_gamma_fit_options. Empty/NaN review placeholders remain unapproved inputs.
 % Family "mRLFE" additionally requires mrlfe_fit_config (canonical SI
 % branchName, freeParams, fixedParams, initialGuess and bounds, see
 % translateOceMrlfeConfig) and mrlfe_review (thicknessSource,
@@ -24,7 +24,7 @@ function plans = buildOceInversionPlans(config)
 % Family "AcoustoelasticIOPHGO" requires config.ae (canonical SI researcher
 % inputs, see buildOceAeIopHgoFitConfig) and config.ae_review (its review
 % texts). It uses one reviewed scalar thickness in ae and ignores
-% thickness_policy and the RL/Plate physical fields.
+% thickness_policy and the RL/AE alpha-gamma physical fields.
 % Returns a column cell array in CONFIG.families order. Every plan has
 % execute=false and the existing runOceInversionBatch contract. Discovery
 % recovers each selected summary once through OCE, preserving exact condition
@@ -44,9 +44,9 @@ scan_axes = config.scan_axes;
 directions = config.directions;
 fit_frequency_selection = config.fit_frequency_selection;
 if string(fit_frequency_selection)=="resolution_policy"
-    assert(isequal(string(families),"Plate"),'lamb:study:PlatePolicy', ...
-        'Resolution policy is available for Plate only.');
-    assertOcePlatePolicyCurve(config);
+    assert(isequal(string(families),"AEAlphaGamma"),'lamb:study:AlphaGammaPolicy', ...
+        'Resolution policy is available for AE alpha-gamma only.');
+    assertOceAlphaGammaPolicyCurve(config);
     fit_frequency_hz = [];
     full_band_reviewed = false;
 else
@@ -65,8 +65,8 @@ rl_mu_initial_guess_Pa = config.rl_mu_initial_guess_Pa;
 rl_mu_bounds_Pa = config.rl_mu_bounds_Pa;
 rl_fit_parameter_justification = config.rl_fit_parameter_justification;
 rl_model_assumptions_justification = config.rl_model_assumptions_justification;
-plate_model_assumptions_justification = config.plate_model_assumptions_justification;
-plate_fit_options = config.plate_fit_options;
+ae_alpha_gamma_model_assumptions_justification = config.ae_alpha_gamma_model_assumptions_justification;
+ae_alpha_gamma_fit_options = config.ae_alpha_gamma_fit_options;
 % AE IOP/HGO inputs are required only when that family is requested. They are
 % explicit canonical SI researcher inputs (see buildOceAeIopHgoFitConfig).
 ae = [];ae_review = [];
@@ -83,7 +83,7 @@ assertOceInversionProducerPath(oce_repository_root);
 assert(isfolder(experiment_root),'lamb:workflow:ExperimentRoot', ...
     'Select an existing OCE experiment root.');
 assert(~isempty(families) && all(ismember(families, ...
-    ["RayleighLamb","mRLFE","Plate","AcoustoelasticIOPHGO"])) && ...
+    ["RayleighLamb","mRLFE","AEAlphaGamma","AcoustoelasticIOPHGO"])) && ...
     numel(unique(families))==numel(families), ...
     'lamb:workflow:Families','Select distinct supported families.');
 if any(families=="mRLFE")
@@ -121,12 +121,12 @@ rl_review = struct('thicknessSource',thickness_source, ...
     'densitySource',density_source, ...
     'fitParameterJustification',rl_fit_parameter_justification, ...
     'modelAssumptionsJustification',rl_model_assumptions_justification);
-plate_physical = struct('density_kgpm3',material.density_kgpm3, ...
+ae_alpha_gamma_physical = struct('density_kgpm3',material.density_kgpm3, ...
     'thickness_m',geometry.thickness_m);
-plate_review = struct('thicknessSource',thickness_source, ...
+ae_alpha_gamma_review = struct('thicknessSource',thickness_source, ...
     'thicknessJustification',thickness_justification, ...
     'densitySource',density_source, ...
-    'modelAssumptionsJustification',plate_model_assumptions_justification);
+    'modelAssumptionsJustification',ae_alpha_gamma_model_assumptions_justification);
 
 % Each family receives independently reviewed case structs.
 case_lists = cell(numel(families),1);
@@ -228,9 +228,9 @@ for sub = chosen(:)'
                         current.observationMask=[];
                     else
                         current.thicknessPolicy=thickness_policy;
-                        current.physical=plate_physical;
-                        current.review=plate_review;
-                        current.fitOptions=plate_fit_options;
+                        current.physical=ae_alpha_gamma_physical;
+                        current.review=ae_alpha_gamma_review;
+                        current.fitOptions=ae_alpha_gamma_fit_options;
                         if isfield(config,'reduction'),current.reduction=config.reduction;end
                         current.thicknessReferenceSourceIndex=NaN;
                     end

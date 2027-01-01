@@ -1,7 +1,7 @@
 function [nativeResult, reused, physics] = fitOceInversionNative(study, assembly, experimental, physics, review, sourceFiles, family)
 %FITOCEINVERSIONNATIVE Reuse exact requests or delegate to native family fitting.
 % Families: "RayleighLamb", "mRLFE" (canonical SI physics translated here to the
-% native names), "AcoustoelasticIOPHGO" (physics.native) and "Plate".
+% native names), "AcoustoelasticIOPHGO" (physics.native) and "AEAlphaGamma".
 % No estimation of bandwidth, weights, model support or material parameters.
 family=string(family);
 existing=study.existingNativeResult;
@@ -11,12 +11,12 @@ if isempty(existing)&&isfile(study.resultFile)
     existing=saved.nativeResult;existingAssembly=saved.assembly;
 end
 reused=false;
-groupMean=family=="Plate" && isfield(study,'reduction') && study.reduction=="group_mean";
+groupMean=family=="AEAlphaGamma" && isfield(study,'reduction') && study.reduction=="group_mean";
 if groupMean
-    [experimental,groupMap]=reduceOcePlateGroups(assembly,experimental.validMask,@mean);
+    [experimental,groupMap]=reduceOceAlphaGammaGroups(assembly,experimental.validMask,@mean);
 end
 fitOptions=struct();
-if family=="Plate"
+if family=="AEAlphaGamma"
     fitOptions=study.fitOptions;
     if isempty(fieldnames(fitOptions)) && ~isempty(existing) && ...
             isfield(existing,'options')
@@ -30,7 +30,7 @@ if ~isempty(existing)&&~isempty(existingAssembly)
         recordedFiles=string({existingAssembly.lineage.resultFile})';
     end
     same=isequal(recordedFiles,string(sourceFiles(:)));
-    if family~="Plate"
+    if family~="AEAlphaGamma"
         % Exact native request, including the unchanged observations and fixed mask.
         % The builders validate without optimizing.
         if family=="RayleighLamb"
@@ -86,16 +86,16 @@ if ~reused
         nativeResult=lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData( ...
             experimental,physics.native);
     elseif study.excitationMode=="QH" && ~groupMean
-        outcome=fitOceQhPrestressedPlate(assembly,physics,review,fitOptions);
+        outcome=fitOceQhAlphaGamma(assembly,physics,review,fitOptions);
         nativeResult=outcome.nativeResult;
     else
-        nativeResult=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+        nativeResult=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
             experimental,physics,fitOptions);
     end
 end
 assert(isequal(nativeResult.validMask,experimental.validMask), ...
     'lamb:study:NativeMask','Native result must retain the reviewed mask.');
-if family~="Plate"
+if family~="AEAlphaGamma"
     assert(isequaln(nativeResult.frequency_Hz,experimental.frequency_Hz)&& ...
         isequaln(nativeResult.Cp_exp_mps,experimental.Cp_mps), ...
         'lamb:study:NativeRows','%s must retain the original observation rows.',family);

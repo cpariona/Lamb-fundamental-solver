@@ -227,7 +227,7 @@ verifyFalse(testCase,isfolder(plan.inversionsRoot));
 folders=string(preview.report.resultFile);
 verifySubstring(testCase,folders,fullfile("mRLFE","QH_initial_axis1_left"));
 % Existing families keep their own destinations and the same case identity.
-for family=["RayleighLamb","Plate"]
+for family=["RayleighLamb","AEAlphaGamma"]
     other=runOceInversionBatch(plan,family);
     verifySubstring(testCase,string(other.report.resultFile),family);
     verifyNotEqual(testCase,string(other.report.resultFile),folders);
@@ -245,9 +245,9 @@ function testRendererRoutesMrlfeToItsOwnPresentation(testCase)
 source=string(fileread(which('renderOceInversionStudy')));
 verifyTrue(testCase,contains(source,'plotMrlfeFitDiagnostics(nativeResult,provenance'));
 verifyTrue(testCase,contains(source,'plotRlFitDiagnostics(nativeResult,provenance'));
-% Persistence stores the canonical request for RL/mRLFE and PHYSICAL for Plate.
+% Persistence stores the canonical request for RL/mRLFE and PHYSICAL for AE alpha-gamma.
 persist=string(fileread(which('persistOceInversionStudy')));
-verifyTrue(testCase,contains(persist,'if family~="Plate"'));
+verifyTrue(testCase,contains(persist,'if family~="AEAlphaGamma"'));
 fit=string(fileread(which('fitOceInversionNative')));
 verifyTrue(testCase,contains(fit,'lamb.fitting.mrlfe.mrlfeFitDispersionData'));
 end

@@ -50,7 +50,7 @@ translated without modifying the solver's native `mu` result.
 No numeric unit conversion or material-state inference is performed.
 
 The model families are `rayleigh_lamb`, `mrlfe`, `acoustoelastic_iop_hgo`, and
-`acoustoelastic_prestressed_plate`. Each owns its physical formulation and
+`acoustoelastic_alpha_gamma`. Each owns its physical formulation and
 numerical selection pipeline; their internal structures reflect different physics.
 
 Rayleigh-Lamb keeps parameter validation, material/geometry construction,
@@ -71,10 +71,10 @@ owns the production atlas operations; `diagnostics` owns direct real-Cp solves
 and identity evidence. Diagnostic results do not replace official `atlasA0`
 arrays. The result owner is reused by atlas and requested-grid assembly.
 
-The acoustoelastic prestressed-plate family owns the dimensionless physical A0
+The Acoustoelastic α–γ (AE-αγ) family owns the dimensionless physical A0
 curve, forward prediction and principal-state interpretation in
-`models.acoustoelastic_prestressed_plate`.
-`fitting.acoustoelastic_prestressed_plate` owns its fixed-mask data validation, direct
+`models.acoustoelastic_alpha_gamma`.
+`fitting.acoustoelastic_alpha_gamma` owns its fixed-mask data validation, direct
 linear SVD regression and identification diagnostics. It accepts either
 a legacy reviewed constant full thickness or a separate full current thickness
 per selected original observation for q_i=pi*f_i*h_i/Cp_i, retaining one common
@@ -88,7 +88,7 @@ Model-family and principal API identifiers describe physical formulations,
 without publication-year branding or individual mode names. Established
 scientific model names such as Rayleigh-Lamb and HGO retain their conventional
 meaning; they are not identifiers derived from one publication. Mode-specific
-mathematical helpers may identify their mode, such as `aePlateA0MasterCurve`.
+mathematical helpers may identify their mode, such as `aeAlphaGammaA0MasterCurve`.
 
 Dependencies point toward scientific owners. Models do not depend on fitting,
 integration, visualization, app, studies, examples, tests or documentation. Fitting calls canonical public
@@ -139,7 +139,7 @@ uses unit-norm sensitivity columns, so rank, condition number and class do not
 depend on parameter units. `insensitive` marks a relative standard error above
 50%. That threshold is provisional and informative; no class rejects a fit.
 
-Acoustoelastic prestressed plate (current A0 support):
+Acoustoelastic α–γ (current A0 support):
 
 ```text
 q = k*currentHalfThickness -> deflated physical A0 master curve
@@ -162,7 +162,7 @@ are available. The family-specific physics contract takes precedence: this rule
 must not omit a prestress, deformation or other input genuinely required by a
 different model.
 
-For the supported Li-style prestressed-plate A0 inversion, applied loading mass,
+For the supported AE-αγ A0 inversion, applied loading mass,
 externally estimated force and DIC-derived stretch are not required to estimate
 the model's identifiable acoustoelastic coefficients from suitable wave
 observations, measured current thickness and independently supplied material
@@ -191,7 +191,7 @@ candidate files and exclude paths removed from the working tree.
 | Models and neutral scientific utilities | Canonical scientific owners; the sole cross-family seed is mRLFE to public RL |
 | Fitting | Public model APIs and scientific fitting utilities |
 | OCE preparation | Validated OCE products and integration-local operations; no fitting, physics, GUI or schema I/O |
-| QH Plate coordinator | Prepared QH observations and the native Plate fitting API |
+| QH AE-αγ coordinator | Prepared QH observations and the native AE-αγ fitting API |
 | Visualization | Native result values and public forward/interpretation APIs; no fitting, integration, GUI or OCE package dependency |
 | GUI/app | Integration, scientific APIs and visualization; no study or example implementation |
 | Human inversion workflows | Public scientific, integration and visualization APIs; no GUI internals, studies or tests |
@@ -208,9 +208,9 @@ forwarding wrappers remain in the former app locations.
 
 `visualization/` owns GUI-independent presentation of native inverse results,
 reviewed experimental coordinates, display-only Cp limits and FIG/TIF export.
-Its first scientific presentation is Plate A0: it consumes unchanged native
+Its first scientific presentation is AE-αγ A0: it consumes unchanged native
 coefficients, residuals, masks and acceptance diagnostics. Supported candidate
-predictions and conditional principal interpretation call existing public Plate
+predictions and conditional principal interpretation call existing public AE-αγ
 model APIs. It invokes no fitting engine, reads no OCE files and does not depend
 on studies or GUI initialization. See the [visualization contract](../../visualization/README.md).
 Native RL diagnostics consume stored phase-speed predictions and raw m/s residuals
@@ -218,7 +218,7 @@ without forward evaluation or fitting; they retain RL's own result semantics.
 Observation preparation, scientific inversion and presentation remain separate.
 Neither the GUI-specific normalized renderer in `app/fitting/` nor the study-only
 sensitivity presentation is moved or replaced. Reusable scale/export conventions
-do not impose Plate fields or thresholds on other model families.
+do not impose AE-αγ fields or thresholds on other model families.
 
 `prepareOceFitObservations` in `integrations/oce/` performs
 model-independent request translation from an already validated OCE scientific
@@ -241,7 +241,7 @@ and the reviewed fitting mask are distinct evidence; no mask is derived or repai
 
 Consumers pass `prepared.experimental` directly to the canonical family APIs:
 `rlFitDispersionData`, `mrlfeFitDispersionData`, `aeFitDispersionData`, or
-`aePlateFitDispersion`, in their respective `lamb.fitting` family packages.
+`aeAlphaGammaFitDispersion`, in their respective `lamb.fitting` family packages.
 Consumers explicitly supply each family's physical parameters, modal/branch choice,
 fit configuration and support assessment. The translator selects no model, density,
 mode, weighting, inverse equation or optimizer and invokes no family API. Measured
@@ -250,7 +250,7 @@ Family-specific restrictions, including full-axis frequency support, remain visi
 as errors/rejections; integration must not trim or average inputs to bypass them.
 
 Preparation has no dependency on model or fitting implementations. Nonlinear fitting
-normalizes its own inputs; the direct plate fit consumes the minimal numeric request
+normalizes its own inputs; the direct AE-αγ fit consumes the minimal numeric request
 without generated counts or empty uncertainty fields. Models/fitting never depend on
 the translator. OCE remains the schema/I/O authority; preparation neither invokes a
 family API nor owns its physics, optimizer or support decisions.
@@ -261,7 +261,7 @@ GUI import and native schema I/O in preparation, rather than prohibiting field a
 Studies and examples consume reusable integration/visualization domains directly;
 they do not depend on app components or maintain a duplicate adapter.
 
-The human Plate and RL inversion workflows share `prepareOceInversionObservations` for acquisition
+The human AE-αγ and RL inversion workflows share `prepareOceInversionObservations` for acquisition
 selection, original-bin mappings and calls to the existing preparation APIs, and
 `oceInversionProvenance` for current input/code evidence. These opt-in workflow operations
 own no external schema, native fitting policy or result format. Model-specific
@@ -275,11 +275,11 @@ repetitions, measured thickness, original masks and full preparation lineage.
 Request identity fixes one intended experiment and subexperiment, verifies original
 result identity and preserves optional specimen-ID availability. Summary row numbers
 remain local references; original result paths retain acquisition identity.
-`fitOceQhPrestressedPlate` coordinates only the current Plate A0 fit after explicit
+`fitOceQhAlphaGamma` coordinates only the current AE-αγ A0 fit after explicit
 physical review. When physical and observed-Hz frequency partitions differ, it
-passes explicit physical-frequency group codes to Plate's existing coverage
+passes explicit physical-frequency group codes to AE-αγ's existing coverage
 diagnostic while preserving observed Hz and the unweighted regression. Compatible
-partitions retain the historical call. A reviewed Plate request may use the
+partitions retain the historical call. A reviewed AE-αγ request may use the
 OCE-measured full current thickness aligned with each original observation:
 the workflow supplies `experimental.observationThickness_m` and the QH
 coordinator checks that it matches the recorded signed-direction values.
@@ -287,20 +287,20 @@ The experiment-wide human batch additionally requests
 `oce_median_per_case` through the existing shared physical review: one recorded
 directional current full thickness per distinct selected acquisition contributes
 to a single median scalar, without duplicating measurements for their frequency
-rows. This scalar reaches the same native RL and Plate fitting APIs; original
+rows. This scalar reaches the same native RL and AE-αγ fitting APIs; original
 measurements remain in the preparation assembly. The manual single defaults
 remain per-observation. A separately reviewed constant thickness or one chosen
 acquisition remains a supported explicit approximation. Excluded/missing OCT
 measurements remain visible; any selected acquisition lacking valid geometry is
 rejected for the OCE-derived median or per-observation policy. The original
 SVD, independent physical-frequency grouping and numerical acceptance belong
-to native Plate fitting, not the integration layer.
+to native AE-αγ fitting, not the integration layer.
 Compact OCT availability/range diagnostics remain descriptive.
 The OCE recovery dependency is optional and remains outside Lamb's scientific
-packages. Equations, SVD and acceptance thresholds remain owned by Plate;
+packages. Equations, SVD and acceptance thresholds remain owned by AE-αγ;
 integration neither rounds frequencies nor supplies alternative rank diagnostics.
 Mass, transmitted force and independent DIC strain do not enter this inversion.
-See the [QH integration contract](../../integrations/oce/README.md#reviewed-qh-target-assembly-and-plate-coordination)
+See the [QH integration contract](../../integrations/oce/README.md#reviewed-qh-target-assembly-and-ae-αγ-coordination)
 for the explicit-group contract and remaining physical thickness boundaries.
 
 App translates UI state into requests and coordinates, presents or persists

@@ -1,11 +1,11 @@
-function tests = test_ae_plate_fitting()
+function tests = test_ae_alpha_gamma_fitting()
 %TEST_AE_PLATE_FITTING Linear recovery, fixed masks and independent coverage.
 tests = functiontests(localfunctions);
 end
 
 function testIndependentSyntheticRecovery(testCase)
 [data, p] = independentData();
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyTrue(testCase, fit.accepted);
 verifyEqual(testCase, [fit.alpha_Pa, fit.gamma_Pa], [314300, 147200], 'AbsTol', 2e-7);
 verifyEqual(testCase, fit.regressionResidual_Pa, zeros(5, 1), 'AbsTol', 2e-7);
@@ -16,7 +16,7 @@ end
 function testTwoFrequencyStressByElimination(testCase)
 [data, p] = independentData();
 data.validMask = [true; false; false; false; true];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 % Eliminate alpha,gamma from Note 7 using tabulated eta at q=0.1,5.
 % With the F definition printed in Eq. (S.11), the sign before the F term
 % must be MINUS to agree with rho*Cp^2=alpha-gamma*eta^2 (see model docs).
@@ -37,14 +37,14 @@ data.validMask = [false; true(5, 1); false];
 data.conditionId = ["excluded"; repmat("state_1", 5, 1); "other"];
 data.directionId = ["opposite"; repmat("+x1", 5, 1); "-x1"];
 original = data;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyTrue(testCase, fit.accepted);
 verifyEqual(testCase, fit.experimental, original);
 verifyEqual(testCase, fit.validMask, data.validMask);
 verifyTrue(testCase, all(isnan(fit.regressionResidual_Pa(~data.validMask))));
 data.validMask(1) = true;
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:InvalidSelectedObservation');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:InvalidSelectedObservation');
 end
 
 function testReplicatesRemainSeparate(testCase)
@@ -52,7 +52,7 @@ function testReplicatesRemainSeparate(testCase)
 data.frequency_Hz = repelem(data.frequency_Hz, 3);
 data.Cp_mps = repelem(data.Cp_mps, 3);
 data.validMask = true(15, 1);
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyTrue(testCase, fit.accepted);
 verifyEqual(testCase, fit.diagnostics.observationCount, 15);
 verifyEqual(testCase, fit.diagnostics.independentFrequencyCount, 5);
@@ -63,7 +63,7 @@ end
 function testOneFrequencyScatterCannotCreateCoverage(testCase)
 [data, p] = independentData();
 data.frequency_Hz(:) = 1000;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyFalse(testCase, fit.accepted);
 verifyEqual(testCase, fit.diagnostics.designRank, 2);
 verifyEqual(testCase, fit.diagnostics.frequencyDesignRank, 1);
@@ -73,14 +73,14 @@ end
 function testSingleObservationAndRankDeficiency(testCase)
 [data, p] = independentData();
 data.validMask = [true; false(4, 1)];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyFalse(testCase, fit.accepted);
 verifyTrue(testCase, isnan(fit.alpha_Pa));
 verifyTrue(testCase, ismember("rank_deficient", fit.reasons));
 data.frequency_Hz(:) = 1000;
 data.Cp_mps(:) = 12;
 data.validMask(:) = true;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyEqual(testCase, fit.diagnostics.designRank, 1);
 verifyTrue(testCase, isnan(fit.gamma_Pa));
 end
@@ -88,12 +88,12 @@ end
 function testThinAndHighFrequencyPlateaus(testCase)
 [data, p] = independentData();
 p.thickness_m = 1e-8;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyFalse(testCase, fit.accepted);
 verifyTrue(testCase, ismember("poor_conditioning", fit.reasons));
 verifyTrue(testCase, ismember("insufficient_dispersion_coverage", fit.reasons));
 p.thickness_m = 1;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyFalse(testCase, fit.accepted);
 verifyTrue(testCase, ismember("rank_deficient", fit.reasons));
 end
@@ -101,7 +101,7 @@ end
 function testResidualUnitsAndOriginalOLS(testCase)
 [data, p] = independentData();
 data.Cp_mps = data.Cp_mps+[0.02; -0.03; 0.01; 0.04; -0.02];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 design = [ones(5, 1), -fit.etaSquared];
 y = p.density_kgpm3*data.Cp_mps.^2;
 % Independent QR via backslash, not the production SVD implementation.
@@ -117,12 +117,12 @@ end
 function testMixedConditionsAndOppositeDirectionsRejected(testCase)
 [data, p] = independentData();
 data.directionId = ["+x1"; "-x1"; "+x1"; "+x1"; "+x1"];
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:MixedGrouping');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:MixedGrouping');
 data.directionId = "+x1";
 data.conditionId = ["one"; "two"; "one"; "one"; "one"];
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:MixedGrouping');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:MixedGrouping');
 end
 
 function testNonphysicalCandidatePreservesMask(testCase)
@@ -130,7 +130,7 @@ function testNonphysicalCandidatePreservesMask(testCase)
 % Increasing q and decreasing Cp force a negative gamma in the regression.
 data.frequency_Hz = [100; 500; 1000; 5000; 10000];
 data.Cp_mps = [20; 18; 16; 14; 12];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyLessThan(testCase, fit.gamma_Pa, 0);
 verifyFalse(testCase, fit.accepted);
 verifyTrue(testCase, ismember("outside_tensile_model_support", fit.reasons));
@@ -141,7 +141,7 @@ end
 function testRankTwoButPoorCoverage(testCase)
 [data, p] = independentData();
 p.thickness_m = 2e-6;
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyEqual(testCase, fit.diagnostics.designRank, 2);
 verifyFalse(testCase, fit.accepted);
 verifyTrue(testCase, ismember("insufficient_dispersion_coverage", fit.reasons));
@@ -153,9 +153,9 @@ for stress = [0, 10e3, 200e3]
     parameters = p;
     parameters.gamma_Pa = 147200;
     parameters.alpha_Pa = parameters.gamma_Pa+stress;
-    mode = lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion(data.frequency_Hz, parameters);
+    mode = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion(data.frequency_Hz, parameters);
     data.Cp_mps = mode.phaseVelocity_mps;
-    fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+    fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
     verifyEqual(testCase, [fit.alpha_Pa, fit.gamma_Pa], ...
         [parameters.alpha_Pa, parameters.gamma_Pa], 'AbsTol', 2e-7);
     if stress > 0
@@ -176,7 +176,7 @@ order = [4, 2, 5, 1, 3];
 data.frequency_Hz = data.frequency_Hz(order).';
 data.Cp_mps = data.Cp_mps(order).';
 data.validMask = [true, false, true, true, true];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p);
 verifyEqual(testCase, fit.experimental, data);
 verifyEqual(testCase, fit.validMask, data.validMask(:));
 verifyEqual(testCase, fit.wavenumberThickness(data.validMask), [2; 5; 0.1; 1], 'AbsTol', 1e-13);
@@ -186,15 +186,15 @@ end
 function testInvalidMaskAndMetadataAreRejected(testCase)
 [data, p] = independentData();
 data.directionId = 1;
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:InvalidGrouping');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:InvalidGrouping');
 data.directionId = "";
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:MixedGrouping');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:MixedGrouping');
 data.directionId = "+x1";
 data.validMask(:) = false;
-verifyError(testCase, @() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data, p), ...
-    'lamb:aePlate:InvalidSelectedObservation');
+verifyError(testCase, @() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data, p), ...
+    'lamb:aeAlphaGamma:InvalidSelectedObservation');
 end
 
 function testExplicitGroupsKeepObservedBinsAndRegression(testCase)
@@ -202,9 +202,9 @@ function testExplicitGroupsKeepObservedBinsAndRegression(testCase)
 data.frequency_Hz = repelem(data.frequency_Hz,3)+repmat([0;.25;-.25],5,1);
 data.Cp_mps = repelem(data.Cp_mps,3);
 data.validMask = true(15,1);
-legacy = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+legacy = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 data.independentFrequencyGroupId = repelem((10:10:50)',3);
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyRegressionUnchanged(testCase,fit,legacy);
 verifyEqual(testCase,fit.experimental,data);
 verifyTrue(testCase,fit.accepted);
@@ -221,9 +221,9 @@ end
 
 function testOneExplicitGroupCannotManufactureCoverage(testCase)
 [data, p] = independentData();
-legacy = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+legacy = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 data.independentFrequencyGroupId = ones(5,1);
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyRegressionUnchanged(testCase,fit,legacy);
 verifyFalse(testCase,fit.accepted);
 verifyEqual(testCase,fit.diagnostics.designRank,2);
@@ -239,9 +239,9 @@ function testExplicitGroupsIgnoreExcludedRows(testCase)
 [data, p] = independentData();
 data.validMask = [true;true;false;false;false];
 data.frequency_Hz(3:end) = NaN; data.Cp_mps(3:end) = NaN;
-legacy = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+legacy = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 data.independentFrequencyGroupId = [7;7;NaN;9;9];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyRegressionUnchanged(testCase,fit,legacy);
 verifyEqual(testCase,fit.experimental,data);
 verifyEqual(testCase,fit.diagnostics.independentFrequencyGroupId,7);
@@ -258,11 +258,11 @@ invalid = {[],1,ones(4,1),ones(2,3),single(ones(5,1)),true(5,1), ...
     [1;2;3;4;-1],[1;2;3;4;1.5],[1;2;3;4;flintmax+2],ones(5,1)+1i};
 for index=1:numel(invalid)
     data.independentFrequencyGroupId = invalid{index};
-    verifyError(testCase,@() lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p), ...
-        'lamb:aePlate:InvalidIndependentFrequencyGroupId');
+    verifyError(testCase,@() lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p), ...
+        'lamb:aeAlphaGamma:InvalidIndependentFrequencyGroupId');
 end
 data.independentFrequencyGroupId = [1,2,3,4,flintmax];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyTrue(testCase,fit.accepted);
 verifyEqual(testCase,fit.experimental,data);
 verifyEqual(testCase,fit.diagnostics.independentFrequencyGroupId,[1;2;3;4;flintmax]);
@@ -272,10 +272,10 @@ function testSamePartitionPreservesLegacyDiagnostics(testCase)
 [data, p] = independentData();
 data.frequency_Hz = repelem(data.frequency_Hz,3);
 data.Cp_mps = repelem(data.Cp_mps,3); data.validMask = true(15,1);
-legacy = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+legacy = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyFalse(testCase,isfield(legacy.diagnostics,'frequencyGroupingSource'));
 data.independentFrequencyGroupId = repelem((1:5)',3);
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 fit.experimental = rmfield(fit.experimental,'independentFrequencyGroupId');
 fit.diagnostics = rmfield(fit.diagnostics, ...
     {'frequencyGroupingSource','independentFrequencyGroupId','observedFrequencyGroup'});
@@ -285,9 +285,9 @@ end
 function testRenumberedGroupsPreserveScientificConclusions(testCase)
 [data, p] = independentData();
 data.independentFrequencyGroupId = [30;30;10;10;20];
-first = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+first = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 data.independentFrequencyGroupId = [2;2;4;4;1];
-second = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+second = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyRegressionUnchanged(testCase,first,second);
 verifyEqual(testCase,first.accepted,second.accepted);
 verifyEqual(testCase,first.reasons,second.reasons);
@@ -302,8 +302,8 @@ function testExplicitGroupsPreserveQualificationRules(testCase)
 data.independentFrequencyGroupId = (1:5)';
 for thickness = [1e-8,2e-6,1]
     p.thickness_m = thickness;
-    fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
-    legacy = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+    fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
+    legacy = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
         rmfield(data,'independentFrequencyGroupId'),p);
     verifyRegressionUnchanged(testCase,fit,legacy);
     verifyFalse(testCase,fit.accepted);
@@ -311,13 +311,13 @@ for thickness = [1e-8,2e-6,1]
 end
 p.thickness_m = .0005;
 data.frequency_Hz = [100;500;1000;5000;10000]; data.Cp_mps = [20;18;16;14;12];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyFalse(testCase,fit.accepted);
 verifyTrue(testCase,ismember("outside_tensile_model_support",fit.reasons));
 % Full observation rank cannot replace rank of the declared group means.
 data.frequency_Hz = [1000;1000;2000;2000]; data.Cp_mps = [10;20;20;40];
 data.validMask = true(4,1); data.independentFrequencyGroupId = [1;1;2;2];
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,p);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,p);
 verifyEqual(testCase,fit.diagnostics.designRank,2);
 verifyEqual(testCase,fit.diagnostics.frequencyDesignRank,1);
 verifyTrue(testCase,ismember("rank_deficient",fit.reasons));
@@ -330,13 +330,13 @@ expected=physical;expected.alpha_Pa=314300;expected.gamma_Pa=147200;
 thickness=[.405;.406;.407;.408;.409]*1e-3;
 for j=1:numel(thickness)
     candidate=expected;candidate.thickness_m=thickness(j);
-    mode=lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion( ...
+    mode=lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion( ...
         data.frequency_Hz(j),candidate);
     data.Cp_mps(j)=mode.phaseVelocity_mps;
 end
 data.observationThickness_m=thickness;
 original=data;
-fit=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+fit=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     data,physical);
 verifyTrue(testCase,fit.accepted);
 verifyEqual(testCase,[fit.alpha_Pa fit.gamma_Pa], ...
@@ -352,16 +352,16 @@ verifyEqual(testCase,fit.diagnostics.selectedThicknessRange_m, ...
     [min(thickness) max(thickness)]);
 % Replacing all source measurements with one scalar changes the regression
 % for this synthetic variable-geometry experiment.
-constant=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+constant=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     rmfield(data,'observationThickness_m'),physical);
 verifyGreaterThan(testCase,abs(constant.gamma_Pa-fit.gamma_Pa),1);
 end
 
-function testUniformRecordedThicknessPreservesConstantPlateNumerics(testCase)
+function testUniformRecordedThicknessPreservesConstantAlphaGammaNumerics(testCase)
 [data,physical]=independentData();
-legacy=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,physical);
+legacy=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,physical);
 data.observationThickness_m=repmat(physical.thickness_m,numel(data.frequency_Hz),1);
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,physical);
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,physical);
 verifyEqual(testCase,[native.alpha_Pa native.gamma_Pa], ...
     [legacy.alpha_Pa legacy.gamma_Pa],'AbsTol',1e-8);
 verifyEqual(testCase,native.etaSquared,legacy.etaSquared,'AbsTol',1e-14);
@@ -380,12 +380,12 @@ invalid={single(ones(5,1)),ones(4,1),ones(2,3), ...
     ones(5,1)+1i};
 for j=1:numel(invalid)
     changed=data;changed.observationThickness_m=invalid{j};
-    verifyError(testCase,@()lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
-        changed,physical),'lamb:aePlate:InvalidObservationThickness');
+    verifyError(testCase,@()lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
+        changed,physical),'lamb:aeAlphaGamma:InvalidObservationThickness');
 end
 data.observationThickness_m(3)=NaN;
 data.validMask(3)=false;
-native=lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(data,physical);
+native=lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(data,physical);
 verifyTrue(testCase,isnan(native.etaSquared(3)));
 verifyTrue(testCase,isnan(native.regressionResidual_Pa(3)));
 verifyEqual(testCase,native.experimental,data);

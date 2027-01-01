@@ -1,21 +1,26 @@
-# Acoustoelastic prestressed plate: current A0 implementation
+# Acoustoelastic α–γ (AE-αγ): current A0 implementation
 
 ## Physical scope
 
 Native inverse results, including rejected candidates, can be inspected with
-`plotAePlateFitDiagnostics` and `plotAePlateParameterTrends` in
+`plotAeAlphaGammaFitDiagnostics` and `plotAeAlphaGammaParameterTrends` in
 [the visualization owner](../../visualization/README.md).
 These operations do not fit data, change the fixed mask or recompute residuals.
 The Li regression remains native and unweighted. A supported coefficient candidate
-may be evaluated through `aePlateSolveDispersion`; an unsupported candidate must
+may be evaluated through `aeAlphaGammaSolveDispersion`; an unsupported candidate must
 not produce a forward curve. Diagnostic unconstrained lines are distinct from
 physical acceptance. Display limits and source ridge flags are not eligibility
 rules. Native acceptance and model-conditional alpha-minus-gamma interpretation
 do not establish experimental A0 purity or physical validation.
 
+The name refers to the two in-situ coefficients that the inversion fits directly,
+under the reduction `2*beta = alpha + gamma` for a stress-free-face plate.
+AE IOP/HGO also has coefficients `alpha`, `beta` and `gamma`, but derives all three
+from IOP and constitutive parameters without this reduction.
+
 The family and principal APIs describe the physical formulation. The current
 implementation supports A0 only; the mode-specific mathematical helper is
-`aePlateA0MasterCurve`. These names do not imply S0 or higher-mode support.
+`aeAlphaGammaA0MasterCurve`. These names do not imply S0 or higher-mode support.
 
 The model follows Li, Gower, Destrade and Yun, *Non-destructive mapping of
 stress and strain in soft thin films through sound waves*, Communications
@@ -84,7 +89,7 @@ The universal Rayleigh-limit root is stored as its correctly rounded double
 residual. Nested evaluations reuse that immutable mathematical value without
 repeating its root search, adding cache state or changing any API.
 
-`aePlateA0MasterCurve(q)` divides the residual analytically by `1-eta^2`.
+`aeAlphaGammaA0MasterCurve(q)` divides the residual analytically by `1-eta^2`.
 For `q <= 0.05` it solves for `z=(1-eta^2)/q^2` using the deflated tanh
 series through its thirteenth-order term. This keeps the finite flexural
 correction when subtracting two nearly equal floating-point values would
@@ -103,7 +108,7 @@ its contribution to the scaled residual is below `1.2e-21` for `q <= 0.05`.
 This removes the spurious endpoint-sign failure without widening `[0,4/3]`,
 changing root tolerances, clipping a root or substituting an asymptotic answer.
 
-`aePlateSolveDispersion(frequency_Hz, physical)` solves `omega*h = q*Cp(q)` in `log(q)`
+`aeAlphaGammaSolveDispersion(frequency_Hz, physical)` solves `omega*h = q*Cp(q)` in `log(q)`
 to avoid an absolute tolerance erasing very small positive wavenumbers. Its
 physical struct requires `alpha_Pa`, `gamma_Pa`, `density_kgpm3`, `thickness_m`.
 Result vectors are columns in requested order, including duplicate frequencies.
@@ -120,20 +125,20 @@ physical = struct('density_kgpm3', 1070, 'thickness_m', 0.0005);
 parameters = physical;
 parameters.alpha_Pa = 314300;
 parameters.gamma_Pa = 147200;
-mode = lamb.models.acoustoelastic_prestressed_plate.aePlateSolveDispersion((2000:2000:20000)', parameters);
+mode = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaSolveDispersion((2000:2000:20000)', parameters);
 
 experimental = struct('frequency_Hz', mode.frequency_Hz, ...
     'Cp_mps', mode.phaseVelocity_mps, 'validMask', true(size(mode.frequency_Hz)), ...
     'conditionId', "single_state", 'directionId', "+principal_1");
-fit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion(experimental, physical);
+fit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion(experimental, physical);
 assert(fit.accepted);
-state = lamb.models.acoustoelastic_prestressed_plate.aePlateInterpretModuli(fit.alpha_Pa, fit.gamma_Pa);
+state = lamb.models.acoustoelastic_alpha_gamma.aeAlphaGammaInterpretModuli(fit.alpha_Pa, fit.gamma_Pa);
 ```
 
 Experimental vectors have equal lengths. `validMask` is required and logical.
 ## Optional observation-specific current thickness
 
-The native `aePlateFitDispersion` optionally accepts
+The native `aeAlphaGammaFitDispersion` optionally accepts
 `experimental.observationThickness_m`, a real double vector with one **current
 full** thickness in meters for each original observation row. All *selected*
 rows must contain finite positive thickness. Excluded rows may retain NaN
@@ -155,7 +160,7 @@ description with smoothly varying current thickness and that all selected
 observations share the same acoustoelastic parameters/physical state.
 It does not solve wave propagation through a globally heterogeneous plate,
 capture thickness-gradient scattering, or experimentally validate the
-assumed A0 branch. Plate's forward solver remains scalar-geometry; fitted
+assumed A0 branch. AE-αγ's forward solver remains scalar-geometry; fitted
 curves are presented separately for each **exactly equal** recorded
 thickness value. The native inverse retains the full row-aligned input,
 and adds geometry diagnostics only in this optional mode:
@@ -254,15 +259,17 @@ physical support fails; it is not an experimental error or confidence bound.
 This can occur at zero true stress. No coefficient or stress is rounded to zero.
 
 The fitting result identifies its family as
-`result.model="acoustoelastic_prestressed_plate"`. Family-specific exceptions
-use `lamb:aePlate:` identifiers. These identifiers and the public operation
+`result.model="acoustoelastic_prestressed_plate"`. This persisted value predates the
+AE-αγ name and stays unchanged, so new and archived results are read the same way.
+Family-specific exceptions
+use `lamb:aeAlphaGamma:` identifiers. These identifiers and the public operation
 names follow the physical formulation; the cited publication remains scientific
 provenance. Callers must use the documented package/API names directly.
 
 `regressionResidual_Pa` is fitted minus observed `rho*Cp^2` at the **measured**
 `kh`. `regressionRMSE_Pa` uses the number of selected observations; the sum of
 squares is `sumSquaredResidual_Pa2`. These are not speed residuals or
-frequency-domain forward-prediction residuals. Use `aePlateSolveDispersion` separately
+frequency-domain forward-prediction residuals. Use `aeAlphaGammaSolveDispersion` separately
 for a forward curve. Both response and predictor depend on measured speed;
 the original OLS fit therefore has errors in variables. It provides no
 calibrated uncertainty interval or statistical independence claim for repeated
@@ -278,7 +285,7 @@ alpha-gamma = sigma_propagation-sigma_normal
 sqrt(alpha/gamma) = lambda_propagation/lambda_normal
 ```
 
-`aePlateInterpretModuli(alpha_Pa, gamma_Pa)` returns exactly these two quantities.
+`aeAlphaGammaInterpretModuli(alpha_Pa, gamma_Pa)` returns exactly these two quantities.
 It requires positive finite moduli and does not return an absolute stress.
 A known normal traction is needed to set an absolute stress; in a verified
 traction-free membrane `sigma_normal=0`, so the difference equals the in-plane
@@ -312,8 +319,8 @@ From the repository root, targeted execution is:
 startup;
 addpath(fullfile(pwd, 'tests', 'tooling'));
 configureTestPath;
-results = runtests({'tests/models/acoustoelastic_prestressed_plate/test_ae_plate_model.m', ...
-    'tests/fitting/acoustoelastic_prestressed_plate/test_ae_plate_fitting.m'});
+results = runtests({'tests/models/acoustoelastic_alpha_gamma/test_ae_alpha_gamma_model.m', ...
+    'tests/fitting/acoustoelastic_alpha_gamma/test_ae_alpha_gamma_fitting.m'});
 assertSuccess(results);
 ```
 

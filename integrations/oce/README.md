@@ -3,7 +3,7 @@
 For manual model selection, native request requirements, distinct result semantics
 and the minimum reproducible study record, see the
 [OCE study contract](../../docs/oce_study_contract.md). Preparation does not select
-Plate or impose Plate's independent-frequency-group requirements on other families.
+AE-αγ or impose AE-αγ's independent-frequency-group requirements on other families.
 
 `prepareOceFitObservations(oceResult, selection, metadata)` translates an already
 validated OCE result into model-independent fitting observations. Normal Lamb
@@ -50,7 +50,7 @@ Preparation rejects selected nonfinite/nonpositive Hz or Cp before canonical fit
 normalization can intersect the mask with finiteness. Preparation itself does not
 call that normalizer: it returns the explicit mask and numeric column vectors
 without counts or empty uncertainty fields. Nonlinear fitting normalizes its own
-request; the direct plate fit needs no such additions. Tests verify exact masks
+request; the direct AE-αγ fit needs no such additions. Tests verify exact masks
 through downstream normalization and completed fits. No rows are removed, sorted,
 collapsed, averaged or reweighted.
 The GUI import APIs are intentionally bypassed: `guiPrepareExperimentalFitData`
@@ -81,7 +81,7 @@ requires positive finite frequencies. The study contract states how mRLFE
 [fitting maps the original rows](../../docs/oce_study_contract.md#shared-preparation-explicit-model-choice)
 and which axis its [public forward solver requires](../../docs/oce_study_contract.md#model-specific-contracts).
 AE IOP/HGO keeps its atlas
-support restrictions. The direct plate fit supports A0 only and requires explicit
+support restrictions. The direct AE-αγ fit supports A0 only and requires explicit
 current thickness/density and its physical assumptions. Errors/rejections must stay
 visible. This change does not trim/regrid arrays or modify inverse algorithms to
 make an unsupported request fit. No universal cross-family support is claimed.
@@ -97,9 +97,9 @@ a Pulse period or filter center cannot replace the measured dispersion axis.
 Authoritative producer contract:
 [OCE schema v4](https://github.com/cpariona/OCE_Workflow/blob/5d7f758cc95ff644a5817edbf5bf5daaf01e8d2d/docs/scientific_result_schema.md).
 
-## Reviewed QH target assembly and Plate coordination
+## Reviewed QH target assembly and AE-αγ coordination
 
-Plate studies require the exact-identity producer/recovery contract in
+AE-αγ studies require the exact-identity producer/recovery contract in
 [OCE PR #146](https://github.com/cpariona/OCE_Workflow/pull/146), commit
 `b2ea22b00423d3be08b03cd81db94fd397f2c581`, or a revision retaining that contract.
 Text design labels remain literal; stored doubles retain their exact identities.
@@ -116,7 +116,7 @@ Initialize OCE separately, load an existing summary with MATLAB `load`, then:
 recovered = oce.results.recoverSummaryObservations(experimentRoot, saved.experiment);
 assembly = prepareOceQhFitObservations(recovered, selection);
 % Only after physical review; do not run this line for unqualified experiments.
-outcome = fitOceQhPrestressedPlate(assembly, physical, review, options);
+outcome = fitOceQhAlphaGamma(assembly, physical, review, options);
 ```
 
 `selection` supplies explicit `experimentId`, `subexperimentId`, `conditionId`, a nonempty `condition` struct
@@ -171,22 +171,22 @@ and processing provenance retain source identity even when run IDs repeat.
 
 ### Current scientific boundaries
 
-Plate defaults to exact observed-Hz frequency groups. The QH coordinator compares
+AE-αγ defaults to exact observed-Hz frequency groups. The QH coordinator compares
 that partition with exact physical excitation-frequency values on the included
 rows. If they agree, the historical native call and output are preserved. If they
 differ, it supplies `experimental.independentFrequencyGroupId` to the same native
-Plate API: positive integer codes derived from the exact physical values, without
+AE-αγ API: positive integer codes derived from the exact physical values, without
 rounding or frequency tolerances. Numeric AcquisitionParams frequencies are
 preserved directly, without conversion through display text. Legacy numeric text
 is parsed as physical Hz; already-lost identities cannot be reconstructed.
 
 The original assembly remains unchanged. Only the native request copy receives
 the codes, with all original observed Hz, speeds, rows, masks and contributions to
-the unweighted regression retained. Native Plate owns the existing group-mean
+the unweighted regression retained. Native AE-αγ owns the existing group-mean
 eta-squared coverage, rank, conditioning and acceptance diagnostics; integration
 implements no SVD or alternative acceptance rule. Native diagnostics distinguish
 the observed-Hz index from physical coverage-group assignments; see the
-[Plate diagnostic contract](../../docs/models/acoustoelastic_prestressed_plate.md#linear-inverse-api).
+[AE-αγ diagnostic contract](../../docs/models/acoustoelastic_alpha_gamma.md#linear-inverse-api).
 
 `nativeGroupingCompatible` still reports compatibility with the legacy exact-Hz
 partition; false no longer blocks the fit. `nativeResult` retains the native fit,
@@ -199,7 +199,7 @@ former defines QH coverage. No groups are derived from repetition/run IDs, bin
 proximity or Pulse `period_us`. The QH preparer still rejects Pulse acquisitions;
 Pulse broadband preparation remains separate and gains no period-based grouping.
 
-Plate now accepts reviewed current full thickness for **each original
+AE-αγ now accepts reviewed current full thickness for **each original
 observation**, through `experimental.observationThickness_m`. For the
 `oce_directional_per_acquisition` policy, the workflow copies the recorded
 signed-direction measurement to each corresponding source row: QH retains each
@@ -220,7 +220,7 @@ Legacy `explicit_constant_current_thickness` and the reviewed
 `oce_reference_acquisition` workflow policy also retain scalar geometry.
 The QH coordinator accepts the effective native constant review for a selected
 reference acquisition; it does not introduce a third scientific equation.
-All Plate reviews require `review.modelBranch="A0"` and nonempty
+All AE-αγ reviews require `review.modelBranch="A0"` and nonempty
 `thicknessSource`, `thicknessJustification`, `densitySource` and
 `modelAssumptionsJustification`. The physical struct contains only
 `density_kgpm3` and `thickness_m`. Original measurements, including excluded

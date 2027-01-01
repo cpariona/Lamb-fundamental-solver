@@ -1,4 +1,4 @@
-function outcome = fitOceQhPrestressedPlate(assembly, physical, review, options)
+function outcome = fitOceQhAlphaGamma(assembly, physical, review, options)
 %FITOCEQHPRESTRESSEDPLATE Coordinate a reviewed scalar or row-thickness A0 request.
 % ASSEMBLY comes from prepareOceQhFitObservations. PHYSICAL contains only
 % density_kgpm3 and current full thickness_m (positive scalar SI values).
@@ -11,9 +11,9 @@ function outcome = fitOceQhPrestressedPlate(assembly, physical, review, options)
 % the workflow supplies one scalar acquisition-balanced thickness; under the
 % per-acquisition policy, the native solver uses each measured thickness in q_i.
 % OPTIONS is passed
-% unchanged to aePlateFitDispersion; its native result/diagnostics are retained.
+% unchanged to aeAlphaGammaFitDispersion; its native result/diagnostics are retained.
 % If physical QH groups and exact selected-Hz groups differ, explicit physical
-% group IDs qualify coverage in Plate without changing any observed Hz or Cp.
+% group IDs qualify coverage in AE alpha-gamma without changing any observed Hz or Cp.
 % Compatible partitions retain the historical native call and diagnostics.
 % Group identity does not itself prove identifiability or model support.
 % Original OCT thicknesses, including excluded NaNs, remain in assembly.
@@ -23,7 +23,7 @@ function outcome = fitOceQhPrestressedPlate(assembly, physical, review, options)
 if nargin < 4, options = struct(); end
 validateattributes(physical, {'struct'}, {'scalar'});
 if ~isempty(setxor(fieldnames(physical), {'density_kgpm3'; 'thickness_m'}))
-    error('lamb:oceQh:InvalidPhysicalInputs', 'Plate requires only explicit current thickness and density.');
+    error('lamb:oceQh:InvalidPhysicalInputs', 'AE alpha-gamma requires only explicit current thickness and density.');
 end
 for name = ["density_kgpm3", "thickness_m"]
     validateattributes(physical.(name), {'double'}, {'scalar', 'real', 'finite', 'positive'});
@@ -74,7 +74,7 @@ experimental = assembly.experimental;
 if ~compatible
     [~, ~, experimental.independentFrequencyGroupId] = unique(assembly.physicalFrequency_Hz);
 end
-native = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
+native = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
     experimental, physical, options);
 outcome.nativeResult = native;
 outcome.status = "rejected";

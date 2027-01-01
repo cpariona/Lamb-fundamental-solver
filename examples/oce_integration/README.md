@@ -24,10 +24,10 @@ a model comparison or a claim that all four families support the same experiment
 rlFit = lamb.fitting.rayleigh_lamb.rlFitDispersionData(experimental, rlConfig);
 mrlfeFit = lamb.fitting.mrlfe.mrlfeFitDispersionData(experimental, mrlfeConfig);
 aeFit = lamb.fitting.acoustoelastic_iop_hgo.aeFitDispersionData(experimental, aeConfig);
-platePhysical = struct('density_kgpm3', measuredDensity_kgpm3, ...
+alphaGammaPhysical = struct('density_kgpm3', measuredDensity_kgpm3, ...
     'thickness_m', prepared.measuredThickness_m);
-plateFit = lamb.fitting.acoustoelastic_prestressed_plate.aePlateFitDispersion( ...
-    experimental, platePhysical);
+alphaGammaFit = lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
+    experimental, alphaGammaPhysical);
 ```
 
 For the other three APIs, the consumer explicitly supplies measured thickness in
