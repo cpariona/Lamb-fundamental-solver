@@ -131,6 +131,8 @@ if execute
             [results{j},executionError,recovery]=executeOceInversionStudy( ...
                 fitOnly,family,plan.oceRepositoryRoot,recovery);
             native=results{j}.nativeResult;
+            assert(string(results{j}.study.resultFile)==outputs(j),'lamb:batch:OutputChanged', ...
+                'Another process wrote a result of this case during the batch.');
             selectedRows(j)=nnz(native.validMask);
             if family=="AEAlphaGamma"
                 metricValue(j)=native.regressionRMSE_Pa;
@@ -152,19 +154,29 @@ if execute
     end
     fitted=find(status=="completed")';
     if exportFigure && ~isempty(fitted)
-        displayLimits=comparableLimits(results(fitted),family);
-        for j=fitted
-            cases{j}.displayLimits=displayLimits;
-            results{j}.completedThrough="persistence";
-            try
-                [results{j}.figure,results{j}.figureEvidence,results{j}.figurePaths]= ...
-                    renderOceInversionStudy(cases{j},results{j},results{j}.nativeResult, ...
-                    results{j}.review,family);
-                results{j}.completedThrough="presentation";
-            catch exception
-                [status(j),messages(j),failureFiles(j)]=reportFailure( ...
-                    j,cases{j},family,exception,results{j},saveResult);
-                if ~continueOnError,rethrow(exception);end
+        % First draw each case alone, unsaved, to learn the limits it needs.
+        limits=cell(n,1);
+        for save=[false,true]
+            for j=fitted(status(fitted)=="completed")
+                drawing=cases{j};
+                if save
+                    drawing.displayLimits=envelope(limits);
+                else
+                    drawing.exportFigure=false;drawing.figureVisible=false;
+                end
+                results{j}.completedThrough="persistence";
+                try
+                    [results{j}.figure,results{j}.figureEvidence,results{j}.figurePaths]= ...
+                        renderOceInversionStudy(drawing,results{j},results{j}.nativeResult, ...
+                        results{j}.review,family);
+                    limits{j}=results{j}.figureEvidence.displayLimits;
+                    results{j}.completedThrough="presentation";
+                catch exception
+                    limits{j}=[];
+                    [status(j),messages(j),failureFiles(j)]=reportFailure( ...
+                        j,cases{j},family,exception,results{j},saveResult);
+                    if ~continueOnError,rethrow(exception);end
+                end
             end
         end
     end
@@ -183,30 +195,13 @@ if ~isempty(policy)
 end
 end
 
-function limits=comparableLimits(results,family)
-% Envelope of the limits that each case would get alone, so none is clipped more.
-native=cellfun(@(r) r.nativeResult,results,'UniformOutput',false);
-pick=@(read) cellfun(read,native,'UniformOutput',false);
-if family=="AEAlphaGamma"
-    speed=pick(@(r) r.experimental.Cp_mps(r.validMask));
-    limits=struct( ...
-        'PhaseSpeedLimits',resolveInversePhaseSpeedLimits(speed,'Mode',"robust"), ...
-        'RegressionLimits',resolveInversePhaseSpeedLimits( ...
-            pick(@(r) r.physical.density_kgpm3*r.experimental.Cp_mps(r.validMask).^2), ...
-            'Mode',"robust",'Quantity',"regression"), ...
-        'ResidualLimits',resolveInversePhaseSpeedLimits( ...
-            pick(@(r) r.regressionResidual_Pa(r.validMask)),'Mode',"robust",'Quantity',"residual"));
-else
-    limits=struct( ...
-        'PhaseSpeedLimits',resolveInversePhaseSpeedLimits(pick(@shownSpeeds)), ...
-        'ResidualLimits',resolveInversePhaseSpeedLimits( ...
-            pick(@(r) r.residualInfo.rawResiduals_mps),'Quantity',"speed_residual"));
+function common=envelope(limits)
+% Smallest common limits that clip no case more than its own figure would.
+limits=vertcat(limits{:});common=struct();
+for name=string(fieldnames(limits))'
+    values=vertcat(limits.(name));
+    common.(name)=[min(values(:,1)),max(values(:,2))];
 end
-end
-
-function values=shownSpeeds(r)
-rows=isfinite(r.frequency_Hz(:)) & r.frequency_Hz(:)>0;
-values=[r.Cp_exp_mps(rows);r.Cp_fit_mps(rows)];
 end
 
 function [status,message,file]=reportFailure(index,study,family,exception,result,saveResult)

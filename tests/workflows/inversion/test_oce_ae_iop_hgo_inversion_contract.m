@@ -85,7 +85,7 @@ fprintf(fid,'%s\n', ...
     'if nargin<4,recovery=[];end', ...
     'executionError=[];', ...
     'native=struct(''validMask'',[true;true;false],''metrics'',struct(''RMSE'',1.25));', ...
-    'result=struct(''nativeResult'',native,''completedThrough'',"presentation");', ...
+    'result=struct(''study'',study,''nativeResult'',native,''completedThrough'',"presentation");', ...
     'end');
 fclose(fid);
 addpath(mock,'-begin');
@@ -254,6 +254,11 @@ verifyError(testCase,@()fitOceInversionNative(mismatch,assembly,experimental,phy
     review,files,family),'lamb:study:RequestMismatch');
 
 [fig,evidence]=renderOceInversionStudy(study,inputs,native,review,family);
+% The limits asked for are the limits drawn.
+scaled=study;scaled.displayLimits=evidence.displayLimits;
+scaled.displayLimits.PhaseSpeedLimits(2)=50;
+[~,wider]=renderOceInversionStudy(scaled,inputs,native,review,family);
+verifyEqual(testCase,wider.displayLimits,scaled.displayLimits);
 verifyEmpty(testCase,fig);
 verifyEqual(testCase,evidence.observations.selected,mask);
 verifyEqual(testCase,evidence.observations.frequency_Hz,f);

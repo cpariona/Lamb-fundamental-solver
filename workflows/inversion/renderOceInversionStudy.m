@@ -1,7 +1,8 @@
 function [fig,figureEvidence,figurePaths] = renderOceInversionStudy(study, inputs, nativeResult, review, family)
 %RENDEROCEINVERSIONSTUDY Render original OCE rows without changing fit masks.
 % Optional study.displayLimits holds renderer limit options shared by
-% comparable cases, such as PhaseSpeedLimits and ResidualLimits.
+% comparable cases, such as PhaseSpeedLimits and ResidualLimits. The limits in
+% use are returned in figureEvidence.displayLimits.
 fig=[];figureEvidence=struct();figurePaths=struct();
 if ~study.showFigure,return;end
 review=normalizeInverseProvenance(review);
@@ -72,6 +73,10 @@ else
     end
     [fig,figureEvidence]=plotAeAlphaGammaFitDiagnostics(nativeResult,provenance, ...
         'DisplayMode',"robust",'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
+end
+for panel=["dispersion","regression","residuals";"PhaseSpeedLimits","RegressionLimits","ResidualLimits"]
+    ax=findall(fig,'Type','axes','-regexp','Tag',"_"+panel(1)+"$");
+    if ~isempty(ax),figureEvidence.displayLimits.(panel(2))=ax(1).YLim;end
 end
 if visible=="on",drawnow;end
 if study.exportFigure
