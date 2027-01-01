@@ -36,7 +36,11 @@ solvers or result builders must not create an alternate RL route.
 ## Limits
 
 - The waves are bound to the plate, so the phase speed must be below the fluid
-  sound speed. Leaky waves are not followed.
+  sound speed, also at the seed frequency, where S0 travels at about twice the
+  shear speed. Leaky waves are not followed.
+- With a fluid much lighter than the plate, such as air, `A0Like` and `S0Like`
+  approach each other at high frequency until they differ by less than 0.1 %.
+  They can then be exchanged, with an effect of that size on the speed.
 - At high frequency `A0Like` tends to an interface wave on the fluid side and
   `S0Like` to a surface wave on the free side.
 - With strong damping `-imag(k)` can exceed `real(k)`. The root is still correct,

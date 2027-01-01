@@ -28,7 +28,7 @@ assertNumericClose(rlResult.modes.S0.phaseVelocity_mps([1 5 10]), ...
     [24.300946817086412; 24.300906235398396; 24.300779416485691], 1e-12, ...
     'Rayleigh-Lamb S0 Cp snapshot changed.');
 
-%% mRLFE elastic real-k snapshot
+%% mRLFE elastic snapshot
 mrlfeParams = lamb.models.rayleigh_lamb.rlDefaultParams();
 mrlfeParams.mu = 158e3;
 mrlfeParams.rho = 1070;

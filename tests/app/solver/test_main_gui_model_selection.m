@@ -11,7 +11,7 @@ modes = findall(rlTab, 'Type', 'uicheckbox');
 assert(numel(modes) == 2 && all([modes.Enable]), 'Rayleigh-Lamb uses A0 and S0.');
 values = [modes.Value];
 
-for name = ["mRLFE real-k", "Compute AE A0-like"]
+for name = ["mRLFE", "Compute AE A0-like"]
     model = boxes(string({boxes.Text}) == name);
     select(model, true);
     assert(~any([modes.Enable]), '%s does not use the A0 and S0 boxes.', name);

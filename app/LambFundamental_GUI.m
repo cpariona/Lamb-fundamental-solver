@@ -442,7 +442,7 @@ updateAxisFieldState();
             case "RayleighLamb"
                 name = char(branchName);
             case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
-                name = ['mRLFE real-k ', char(mrlfeFormatBranchName(branchName))];
+                name = ['mRLFE ', char(mrlfeFormatBranchName(branchName))];
             case "AcoustoelasticIOPHGO"
                 name = 'AE IOP/HGO A0-like';
             otherwise

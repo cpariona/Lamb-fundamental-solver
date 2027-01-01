@@ -13,11 +13,12 @@ assert(all(complete.validMask) && ~complete.termination.applied && ...
 % a solved branch: first inside the grid, then at its first point.
 configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(request);
 problem = lamb.models.mrlfe.core.mrlfeBuildProblem(configuration);
-for cutIndex = [40, 1]
+for cutIndex = [40, 2, 1]
     branch = complete.debug.solverResult.branchSolve;
     branch.cutIndex = cutIndex;
     branch.Cp(cutIndex:end) = NaN;
     branch.validCp(cutIndex:end) = false;
+    branch.attenuation(cutIndex:end) = NaN;
     raw = lamb.models.mrlfe.results.mrlfeBuildInternalBranchResult(problem, configuration, branch);
     result = lamb.models.mrlfe.results.mrlfeBuildResult(configuration, raw, 0);
 
@@ -27,6 +28,8 @@ for cutIndex = [40, 1]
     assert(~any(result.validMask(termination.firstRejectedIndex:end)) && ...
         all(result.validMask(1:termination.firstRejectedIndex-1)), ...
         'The rejected index must refer to the requested frequencies.');
+    assert(result.validMask(1) == (cutIndex > 1), 'A solved point must not be lost.');
+    assert(isequal(isnan(result.attenuation_Npm), ~result.validMask));
     assert(all(isnan(result.phaseVelocity_mps(~result.validMask))) && ~result.fallback.applied, ...
         'A lost root must not be replaced.');
 end

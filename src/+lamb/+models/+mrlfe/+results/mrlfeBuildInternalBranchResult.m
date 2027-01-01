@@ -55,15 +55,10 @@ if isempty(valuesIn) || numel(valuesIn) ~= numel(frequencyIn)
     valuesOut = nan(size(frequencyOut));
     return;
 end
-valid = isfinite(frequencyIn) & isfinite(real(valuesIn)) & isfinite(imag(valuesIn));
-if nnz(valid) < 2
+valid = isfinite(frequencyIn) & isfinite(valuesIn);
+if nnz(valid) < 2 % interp1 needs two points; one point only gives its own frequency.
     valuesOut = nan(size(frequencyOut));
-    return;
-end
-if ~isreal(valuesIn)
-    realPart = interp1(frequencyIn(valid), real(valuesIn(valid)), frequencyOut, 'linear', nan);
-    imagPart = interp1(frequencyIn(valid), imag(valuesIn(valid)), frequencyOut, 'linear', nan);
-    valuesOut = realPart + 1i * imagPart;
+    valuesOut(ismember(frequencyOut, frequencyIn(valid))) = valuesIn(valid);
 else
     valuesOut = interp1(frequencyIn(valid), valuesIn(valid), frequencyOut, 'linear', nan);
 end
@@ -75,8 +70,11 @@ if isempty(valuesIn) || numel(valuesIn) ~= numel(frequencyIn)
     valuesOut = false(size(frequencyOut));
     return;
 end
-nearest = interp1(frequencyIn, double(valuesIn), frequencyOut, 'nearest', 0);
-valuesOut = logical(nearest(:));
+if isscalar(frequencyIn)
+    valuesOut = valuesIn & frequencyOut == frequencyIn;
+else
+    valuesOut = logical(interp1(frequencyIn, double(valuesIn), frequencyOut, 'nearest', 0));
+end
 end
 
 function validMask = branchValidMask(branch)

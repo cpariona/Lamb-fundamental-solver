@@ -64,5 +64,8 @@ termination.applied = true;
 termination.reason = "root_lost";
 termination.firstRejectedFrequency_Hz = rawResult.frequencySolve_Hz(cutIndex);
 lastSolved_Hz = max([0; rawResult.frequencySolve_Hz(1:cutIndex-1)]);
-termination.firstRejectedIndex = find(rawResult.frequency_Hz > lastSolved_Hz, 1);
+rejectedIndex = find(rawResult.frequency_Hz > lastSolved_Hz, 1);
+if ~isempty(rejectedIndex) % The solver grid can extend beyond the requested one.
+    termination.firstRejectedIndex = rejectedIndex;
+end
 end

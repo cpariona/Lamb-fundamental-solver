@@ -21,7 +21,7 @@ h.showS0 = uicheckbox(g, 'Text', 'S0', 'Value', true, 'ValueChangedFcn', callbac
 h.showS0.Layout.Row = 2;
 h.showS0.Layout.Column = [3 4];
 
-header = uilabel(g, 'Text', 'mRLFE real-k', 'FontWeight', 'bold', 'VerticalAlignment', 'center');
+header = uilabel(g, 'Text', 'mRLFE', 'FontWeight', 'bold', 'VerticalAlignment', 'center');
 header.Layout.Row = 3;
 header.Layout.Column = [1 4];
 

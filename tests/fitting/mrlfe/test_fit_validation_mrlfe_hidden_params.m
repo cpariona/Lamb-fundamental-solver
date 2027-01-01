@@ -15,11 +15,8 @@ trueParams.nu = 0.4999;
 frequency_Hz = linspace(1000, 8000, 10).';
 
 %% Case 1: A0Like thickness recovery with etaS = 0
-% This validates hidden/fixed parameter handling for mRLFE while using the
-% stable zero-viscosity A0Like fitting path. etaS recovery is intentionally
-% not part of this maintained synthetic validation case because the current
-% real-k A0Like etaS synthetic setup can produce no valid fitting points in
-% this frequency band.
+% This validates hidden/fixed parameter handling for mRLFE without viscosity.
+% test_mrlfe_etaS_fit covers the recovery of etaS.
 solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'EtaS', 0.0);
 CpSynthetic_mps = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(trueParams, frequency_Hz, "A0Like", solverOptions);
 experimental = struct('frequency_Hz', frequency_Hz, 'Cp_mps', CpSynthetic_mps, 'validMask', true(size(frequency_Hz)));
