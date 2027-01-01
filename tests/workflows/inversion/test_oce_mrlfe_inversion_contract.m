@@ -57,12 +57,33 @@ for name=["thickness_m","fluidDensity_kgpm3","fluidSoundSpeed_mps"]
     config.initialGuess=struct(char(name),1);config.bounds=struct(char(name),[.5 2]);
     verifyError(testCase,@()translateOceMrlfeConfig(config),'lamb:study:MrlfeConfig');
 end
+% An unknown field is not dropped silently.
+config=reviewedConfig();config.fitOption=struct('useStandardErrorWeights',true);
+verifyError(testCase,@()translateOceMrlfeConfig(config),'lamb:study:MrlfeConfig');
 end
 
 function testUnknownSolverOptionIsRejectedBeforeFitting(testCase)
 [assembly,~]=assemblyFixture([1000;2000;3000;4000],logical([1;1;0;1]),[]);
 native=translateOceMrlfeConfig(reviewedConfig());
 native.solverOptions=lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like",'EtaS',5);
+native.solverOptions.numerics=struct('preset',"fast");
+native.solverOptions.forwardModel=lamb.fitting.mrlfe.mrlfeDefaultFitGridPolicy();
+problem=lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native);
+verifyEqual(testCase,problem.solverOptions,native.solverOptions);
+verifyEqual(testCase,problem.baseParams.fluidDensity_kgm3,1000);
+verifyEqual(testCase,problem.baseParams.fluidSoundSpeed_mps,1500);
+for group=["numerics","forwardModel"]
+    bad=native;bad.solverOptions.(group).unreadKey=1;
+    message="";
+    try
+        lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,bad);
+    catch exception
+        verifyEqual(testCase,exception.identifier,'mrlfe:UnknownSolverOption');
+        message=string(exception.message);
+    end
+    verifySubstring(testCase,message,group);
+    verifySubstring(testCase,message,'unreadKey');
+end
 native.solverOptions.terminationPolicy="physicalTail";
 verifyError(testCase,@()lamb.fitting.mrlfe.mrlfeBuildFitProblem(assembly.experimental,native), ...
     'mrlfe:UnknownSolverOption');

@@ -47,4 +47,10 @@ switch string(p.Results.Context)
         error('aeValidateRequest:InvalidContext', ...
             'Unknown AE validation context "%s".', string(p.Results.Context));
 end
+
+unknown = setdiff(fieldnames(params), [required, {'frequency'}]);
+if ~isempty(unknown)
+    error('lamb:ae:UnknownParameter', ...
+        'Unknown AE IOP/HGO parameter: %s.', strjoin(unknown, ', '));
+end
 end

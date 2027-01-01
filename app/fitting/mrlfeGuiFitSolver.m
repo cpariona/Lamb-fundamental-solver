@@ -24,10 +24,14 @@ fixedParams = request.fixedParams;
 if ~any(string(request.freeParams) == "etaS") && ~isfield(fixedParams, 'etaS')
     fixedParams.etaS = controls.etaS;
 end
+fitOptions = request.fitOptions;
+if isfield(fitOptions, 'forwardModel')
+    fitOptions = rmfield(fitOptions, 'forwardModel'); % Already in solverOptions.
+end
 fitConfig = struct('branchName', branchName, 'freeParams', request.freeParams, ...
     'fixedParams', fixedParams, 'initialGuess', request.initialGuess, ...
     'bounds', request.bounds, 'solverOptions', solverOptions, ...
-    'fitOptions', request.fitOptions);
+    'fitOptions', fitOptions);
 
 timerStart = tic;
 fitResult = lamb.fitting.mrlfe.mrlfeFitDispersionData(request.experimental, fitConfig);

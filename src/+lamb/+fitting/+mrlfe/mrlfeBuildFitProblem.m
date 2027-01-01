@@ -54,8 +54,24 @@ unknown = setdiff(fieldnames(solverOptions), ...
 if ~isempty(unknown)
     error('mrlfe:UnknownSolverOption', 'Unknown mRLFE solver option: %s.', strjoin(unknown, ', '));
 end
+validKeys = struct('numerics', {{'preset'}}, ...
+    'forwardModel', {fieldnames(lamb.fitting.mrlfe.mrlfeDefaultFitGridPolicy())});
+for group = ["numerics", "forwardModel"]
+    values = lamb.fitting.getFitConfigValue(solverOptions, group, struct());
+    if ~isstruct(values)
+        continue;
+    end
+    unknown = setdiff(fieldnames(values), validKeys.(group));
+    if ~isempty(unknown)
+        error('mrlfe:UnknownSolverOption', 'Unknown mRLFE solver option in %s: %s.', ...
+            group, strjoin(unknown, ', '));
+    end
+end
 
 baseParams = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
+% The fluid properties are optional parameters without a default here.
+lamb.fitting.validateFitConfigNames(fitConfig, [fieldnames(baseParams); ...
+    {'etaS'; 'fluidDensity_kgm3'; 'fluidSoundSpeed_mps'}]);
 baseParams.etaS = localEtaSFromOptions(solverOptions);
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct()));

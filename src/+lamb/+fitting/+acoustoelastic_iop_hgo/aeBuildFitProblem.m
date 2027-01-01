@@ -43,7 +43,8 @@ if branchName ~= "atlasA0"
 end
 
 baseParams = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
-baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
+lamb.fitting.validateFitConfigNames(fitConfig, fieldnames(baseParams));
+baseParams =lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct()));
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'initialGuess', struct()));

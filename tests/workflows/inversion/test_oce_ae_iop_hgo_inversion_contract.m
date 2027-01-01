@@ -48,6 +48,9 @@ bad=base;bad.freeParams="thickness_m";
 verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
 bad=base;bad.initialGuess.mu_Pa=300e3;
 verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
+% An unknown field is not dropped silently.
+bad=base;bad.solverOptions=struct();
+verifyError(testCase,@()buildOceAeIopHgoFitConfig(bad),'lamb:study:AEConfiguration');
 % NaN placeholders are unapproved inputs.
 bad=base;bad.fixedPhysical.radius_m=NaN;
 failed=false;

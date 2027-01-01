@@ -40,6 +40,18 @@ assertErrorContains(@()lamb.models.acoustoelastic_iop_hgo.configuration.aeValida
     'Context', "fitting", 'Frequency', [1000, NaN]), ...
     'frequency_Hz must contain positive finite values.');
 
+% An unknown field of a direct request must not be ignored.
+direct = struct('alpha', [], 'beta', [], 'gamma', [], 'thickness', [], 'rho', [], ...
+    'rhoF', [], 'fluidBulkModulus', [], 'frequency', []);
+lamb.models.acoustoelastic_iop_hgo.configuration.aeValidateRequest(direct, 'Context', "directAtlas");
+fitted = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
+accepted.thikness = 1;
+direct.thikness = 1;
+fitted.thikness = 1;
+assertUnknownParameter(@()lamb.models.acoustoelastic_iop_hgo.aeSolveBranch(accepted));
+assertUnknownParameter(@()lamb.models.acoustoelastic_iop_hgo.solvers.aeSolveAtlasBranch(direct));
+assertUnknownParameter(@()lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(fitted, 1000));
+
 gridOptions = struct('atlasInitializationMinFrequency_Hz', 300, ...
     'atlasInitializationNumFrequencyPoints', 4);
 assertGrid([1000, 2000, 4000], gridOptions, ...
@@ -67,6 +79,16 @@ assert(numel(actual) == numel(expected));
 assert(isequal(actual(2:end-1), expected(2:end-1)), 'Internal log grid changed.');
 assert(actual(1) == min(max(options.atlasInitializationMinFrequency_Hz, eps), max(positiveRequested)));
 assert(actual(end) == max(positiveRequested), 'Requested upper endpoint must be tracked exactly.');
+end
+
+function assertUnknownParameter(fcn)
+didReject = false;
+try
+    fcn();
+catch ME
+    didReject = strcmp(ME.identifier, 'lamb:ae:UnknownParameter') && contains(ME.message, 'thikness');
+end
+assert(didReject, 'Expected rejection of the unknown parameter thikness.');
 end
 
 function assertErrorContains(fcn, expectedText)

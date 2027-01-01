@@ -114,9 +114,60 @@ rlExperimental = struct('frequency_Hz', [1000; 2000], ...
 rlConfig = struct('freeParams', "mu", ...
     'fitOptions', struct('useStandardErrorWeights', false, 'minValidFraction', 0.8));
 assertError(@() lamb.fitting.rayleigh_lamb.rlBuildFitProblem( ...
-    rlExperimental, rlConfig), 'lamb:fitting:PartialCoverageNotSupported');
+    rlExperimental, rlConfig), 'lamb:fitting:UnknownName');
+
+%% A misspelled configuration name cannot leave a default in use silently.
+builders = {@lamb.fitting.rayleigh_lamb.rlBuildFitProblem, ...
+    @lamb.fitting.mrlfe.mrlfeBuildFitProblem, ...
+    @lamb.fitting.acoustoelastic_iop_hgo.aeBuildFitProblem};
+mrlfeDefaults = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
+mrlfeDefaults.etaS = 0.05;
+defaults = {lamb.models.rayleigh_lamb.rlDefaultParams(), mrlfeDefaults, ...
+    lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters()};
+for i = 1:numel(builders)
+    build = builders{i};
+    config = struct('freeParams', "mu", 'fixedParms', struct('mu', 1));
+    assertUnknownName(@() build(domain, config), "fitConfig", "fixedParms");
+    for group = ["fixedParams", "initialGuess", "bounds"]
+        config = struct('freeParams', "mu");
+        config.(group) = struct('thikness', [1e-4, 1e-3], 'muu', [1e4, 1e5]);
+        assertUnknownName(@() build(domain, config), group, ["thikness", "muu"]);
+    end
+    config = struct('freeParams', "mu", 'fitOptions', struct('useStandardErorWeights', true));
+    assertUnknownName(@() build(domain, config), "fitOptions", "useStandardErorWeights");
+
+    % Omitted and empty groups keep the defaults.
+    omitted = build(domain, struct('freeParams', "mu"));
+    empty = build(domain, struct('freeParams', "mu", 'fixedParams', [], ...
+        'initialGuess', struct(), 'bounds', [], 'solverOptions', [], 'fitOptions', struct()));
+    for problem = {omitted, empty}
+        assert(isequal(problem{1}.baseParams, defaults{i}));
+        assert(problem{1}.lowerBounds == -Inf && problem{1}.upperBounds == Inf);
+        assert(isequal(problem{1}.fitOptions, struct('useStandardErrorWeights', false)));
+    end
+    assert(isequal(omitted.solverOptions, empty.solverOptions));
+
+    % A bound for a valid parameter that is not free is accepted and unused.
+    bounded = build(domain, struct('freeParams', "mu", ...
+        'bounds', struct('mu', [2e4, 2e5], 'thickness', [1e-4, 1e-3])));
+    assert(bounded.lowerBounds == 2e4 && bounded.upperBounds == 2e5);
+end
 
 fprintf('Fitting objective coverage contract test passed.\n');
+end
+
+function assertUnknownName(fcn, group, names)
+try
+    fcn();
+catch ME
+    assert(strcmp(ME.identifier, 'lamb:fitting:UnknownName'), ...
+        'Expected an unknown name error, got %s: %s', ME.identifier, ME.message);
+    for text = [group, names]
+        assert(contains(ME.message, text), 'The message must give %s: %s', text, ME.message);
+    end
+    return;
+end
+error('The unknown name in %s was not rejected.', group);
 end
 
 function residuals = localCoverageResidual(x, experimental)
