@@ -121,6 +121,7 @@ try
     root=strip(replace(string(study.experimentRoot),char(92),"/"),'right',"/")+"/";
     recordedFiles=replace(recordedFiles,char(92),"/");
     listedPaths=replace(string(inputFiles.path),char(92),"/");
+    if numel(unique(listedPaths))~=numel(listedPaths),return;end
     for k=1:numel(sourceFiles)
         current=replace(sourceFiles(k),char(92),"/");
         if ~startsWith(current,root,'IgnoreCase',true),return;end

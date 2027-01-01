@@ -1267,7 +1267,7 @@ for family=families
     payload=load(file);
     source=endsWith(payload.studyRecord.inputFiles.path,"/r1/PhaseSpeed.mat");
     verifyEqual(testCase,nnz(source),1);
-    altered=repmat({payload},6,1);
+    altered=repmat({payload},7,1);
     altered{1}.studyRecord.inputFiles.sha256(source)="different";
     altered{2}.studyRecord.selection.experimentId="another";
     altered{3}.studyRecord.inputFiles(source,:)=[];
@@ -1278,6 +1278,9 @@ for family=families
     else
         altered{6}.nativeResult.physical.density_kgpm3=1051;
     end
+    summary=endsWith(payload.studyRecord.inputFiles.path,"/summary.mat");
+    verifyEqual(testCase,nnz(summary),1);
+    altered{7}.studyRecord.inputFiles=payload.studyRecord.inputFiles([1:end,find(summary)],:);
     plan.saveResult=false; % No failure record, so the same case can run again.
     for k=1:numel(altered)
         variables=altered{k};save(file,'-struct','variables');
