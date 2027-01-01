@@ -19,6 +19,11 @@ addpath(fullfile(oceRepositoryRoot,'src'),'-end');
 assertOceInversionProducerPath(oceRepositoryRoot);
 family=string(family);
 study=resolveOceInversionPaths(study,family);
+if isfield(study,'plannedResultFile')
+    % A batch checked this path before its first fit.
+    assert(string(study.resultFile)==study.plannedResultFile,'lamb:study:OutputChanged', ...
+        'Another process wrote a result of this case during the batch.');
+end
 % Fail before fitting if requested outputs already exist.
 if study.saveResult
     assert(study.reuseOnly || ~isfile(study.resultFile),'lamb:study:OutputExists', ...

@@ -128,11 +128,10 @@ if execute
     for j=1:n
         try
             fitOnly=cases{j};fitOnly.deferFigure=true;
+            fitOnly.plannedResultFile=outputs(j);
             [results{j},executionError,recovery]=executeOceInversionStudy( ...
                 fitOnly,family,plan.oceRepositoryRoot,recovery);
             native=results{j}.nativeResult;
-            assert(string(results{j}.study.resultFile)==outputs(j),'lamb:batch:OutputChanged', ...
-                'Another process wrote a result of this case during the batch.');
             selectedRows(j)=nnz(native.validMask);
             if family=="AEAlphaGamma"
                 metricValue(j)=native.regressionRMSE_Pa;
@@ -157,10 +156,11 @@ if execute
         % First draw each case alone, unsaved, to learn the limits it needs.
         limits=cell(n,1);
         for save=[false,true]
+            if save,common=envelope(limits);end
             for j=fitted(status(fitted)=="completed")
                 drawing=cases{j};
                 if save
-                    drawing.displayLimits=envelope(limits);
+                    drawing.displayLimits=common;
                 else
                     drawing.exportFigure=false;drawing.figureVisible=false;
                 end
@@ -172,7 +172,6 @@ if execute
                     limits{j}=results{j}.figureEvidence.displayLimits;
                     results{j}.completedThrough="presentation";
                 catch exception
-                    limits{j}=[];
                     [status(j),messages(j),failureFiles(j)]=reportFailure( ...
                         j,cases{j},family,exception,results{j},saveResult);
                     if ~continueOnError,rethrow(exception);end
@@ -198,6 +197,7 @@ end
 function common=envelope(limits)
 % Smallest common limits that clip no case more than its own figure would.
 limits=vertcat(limits{:});common=struct();
+if isempty(limits),return;end
 for name=string(fieldnames(limits))'
     values=vertcat(limits.(name));
     common.(name)=[min(values(:,1)),max(values(:,2))];

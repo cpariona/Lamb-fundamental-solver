@@ -74,6 +74,8 @@ else
     [fig,figureEvidence]=plotAeAlphaGammaFitDiagnostics(nativeResult,provenance, ...
         'DisplayMode',"robust",'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
 end
+% Also close a hidden figure if a later step fails.
+if visible=="off",closeHidden=onCleanup(@()close(fig));end %#ok<NASGU>
 for panel=["dispersion","regression","residuals";"PhaseSpeedLimits","RegressionLimits","ResidualLimits"]
     ax=findall(fig,'Type','axes','-regexp','Tag',"_"+panel(1)+"$");
     if ~isempty(ax),figureEvidence.displayLimits.(panel(2))=ax(1).YLim;end
@@ -82,5 +84,5 @@ if visible=="on",drawnow;end
 if study.exportFigure
     figurePaths=saveInverseFigure(fig,study.figureFolder,study.figureName);
 end
-if visible=="off",close(fig);fig=[];end
+if visible=="off",clear closeHidden;fig=[];end
 end
