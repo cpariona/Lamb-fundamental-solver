@@ -48,8 +48,6 @@ request.fluid = struct( ...
     'soundSpeed_mps', fluidValue(source, options, ["fluidSoundSpeed_mps", "fluidSoundSpeed", "soundSpeed_mps"], ...
         "fluidSoundSpeed", defaults.fluidSoundSpeed_mps, 'fluid sound speed'));
 request.numerics = struct('preset', numericalPreset(options));
-request.selection = struct('strategy', "adaptive");
-request.fallback = struct('policy', "none");
 
 validatePhysicalScalars(request);
 end

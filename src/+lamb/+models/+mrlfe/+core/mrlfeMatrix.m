@@ -17,17 +17,12 @@ rhoF = mrlfeParams.fluidDensity;
 cF = mrlfeParams.fluidSoundSpeed;
 d = geometry.thickness / 2;
 
-useComplexLambda = getFieldOrDefault(mrlfeParams, 'useComplexLambda', false);
-if useComplexLambda
-    lambdaValue = material.lambda + 1i * omega * getFieldOrDefault(mrlfeParams, 'etaL', 0);
-else
-    lambdaValue = material.lambda;
-end
-muStar = material.mu + 1i * omega * getFieldOrDefault(mrlfeParams, 'etaS', 0);
+% Only the shear modulus is viscous. The first Lame parameter stays elastic.
+muStar = material.mu + 1i * omega * mrlfeParams.etaS;
 
 % sqrt returns the root with nonnegative real part.
 alphaF = sqrt(k.^2 - (omega / cF).^2);
-alpha = sqrt(k.^2 - rhoS * omega.^2 ./ (lambdaValue + 2 * muStar));
+alpha = sqrt(k.^2 - rhoS * omega.^2 ./ (material.lambda + 2 * muStar));
 beta = sqrt(k.^2 - rhoS * omega.^2 ./ muStar);
 sinhAlpha = k * sinhOver(alpha, d);
 sinhBeta = k * sinhOver(beta, d);
@@ -80,13 +75,5 @@ if s == 0
     y = d;
 else
     y = sinh(s * d) / s;
-end
-end
-
-function value = getFieldOrDefault(s, name, defaultValue)
-if isfield(s, name)
-    value = s.(name);
-else
-    value = defaultValue;
 end
 end

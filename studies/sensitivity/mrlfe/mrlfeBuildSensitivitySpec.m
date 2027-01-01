@@ -14,7 +14,7 @@ end
 sweepSpec = struct();
 caseInfo = struct();
 caseInfo.sweepName = sweepName;
-caseInfo.modelName = "mRLFERealK";
+caseInfo.modelName = "mRLFE";
 caseInfo.fixedEtaS = 0.05;
 caseInfo.showLastValidPoint = false;
 

@@ -79,10 +79,6 @@ if isfinite(elapsed)
     lines(end+1) = sprintf("model elapsed %.6g s", elapsed);
 end
 metadata = getField(guiResult, 'metadata', struct());
-if isfield(metadata, 'seedBranchesHiddenFromPlotSurface')
-    lines(end+1) = sprintf("seed branches hidden from plotting surface: %d", ...
-        logical(metadata.seedBranchesHiddenFromPlotSurface));
-end
 lines(end+1) = "";
 end
 
@@ -101,8 +97,6 @@ if isfield(metadata, 'status')
 end
 if modelKey == "mrlfe"
     extra = appendExecutionSummary(extra, getField(metadata, 'execution', struct()));
-    extra = appendPolicySummary(extra, "termination", getField(metadata, 'termination', struct()), "policy");
-    extra = appendPolicySummary(extra, "fallback", getField(metadata, 'fallback', struct()), "policy");
     extra = appendQualitySummary(extra, getField(metadata, 'quality', struct()));
 end
 
@@ -115,7 +109,7 @@ formatted = guiFormatExecutionProfileDiagnostics(metadata.executionProfile, ...
     'ValidCount', validCount, ...
     'TotalCount', totalCount, ...
     'ElapsedSeconds', guiElapsedSeconds(guiResult), ...
-    'Fallback', mainFallbackText(metadata, modelResult, modelKey), ...
+    'Fallback', mainFallbackText(modelResult, modelKey), ...
     'ExtraLines', extra);
 lines = [lines(:); "  " + formatted(:)];
 lines(end+1) = "";
@@ -132,14 +126,11 @@ switch modelKey
 end
 end
 
-function fallback = mainFallbackText(metadata, modelResult, modelKey)
+function fallback = mainFallbackText(modelResult, modelKey)
 fallback = "";
 if modelKey == "ae" && isfield(modelResult, 'quality') && ...
         isfield(modelResult.quality, 'selectionFallbackUsed')
     fallback = string(logical(modelResult.quality.selectionFallbackUsed));
-elseif isfield(metadata, 'executionProfile') && ...
-        isfield(metadata.executionProfile, 'anyFallbackApplied')
-    fallback = string(logical(metadata.executionProfile.anyFallbackApplied));
 end
 end
 
@@ -290,16 +281,10 @@ for i = 1:numel(names)
     valid = logical(getField(result, 'validMask', []));
     lines(end+1) = sprintf("  %s valid %d/%d", branch, nnz(valid), numel(valid)); %#ok<AGROW>
     execution = getField(result, 'execution', struct());
-    if isfield(execution, 'internalEngine')
-        lines(end+1) = "    engine: " + string(execution.internalEngine); %#ok<AGROW>
-    end
     if isfield(execution, 'effectivePreset')
         lines(end+1) = "    numerical preset: " + string(execution.effectivePreset); %#ok<AGROW>
     end
     termination = getField(result, 'termination', struct());
-    if isfield(termination, 'policy')
-        lines(end+1) = "    termination: " + string(termination.policy); %#ok<AGROW>
-    end
     if isfield(termination, 'applied')
         lines(end+1) = "    termination applied: " + string(logical(termination.applied)); %#ok<AGROW>
     end
@@ -308,13 +293,6 @@ for i = 1:numel(names)
     end
     if isfield(termination, 'firstRejectedFrequency_Hz') && isfinite(termination.firstRejectedFrequency_Hz)
         lines(end+1) = sprintf("    first rejected frequency: %.6g Hz", termination.firstRejectedFrequency_Hz); %#ok<AGROW>
-    end
-    fallback = getField(result, 'fallback', struct());
-    if isfield(fallback, 'policy')
-        lines(end+1) = "    fallback: " + string(fallback.policy); %#ok<AGROW>
-    end
-    if isfield(fallback, 'applied')
-        lines(end+1) = "    fallback applied: " + string(logical(fallback.applied)); %#ok<AGROW>
     end
     quality = getField(result, 'quality', struct());
     if isfield(quality, 'accepted')
@@ -345,12 +323,6 @@ end
 branches = getField(options, 'branchNames', getField(requestedOptions, 'branchNames', strings(0,1)));
 if ~isempty(branches)
     lines(end+1) = "  requested branches: " + strjoin(string(branches), ", ");
-end
-if isfield(params, 'etaL')
-    lines(end+1) = "  etaL: " + string(params.etaL);
-end
-if isfield(params, 'useComplexLambda')
-    lines(end+1) = "  useComplexLambda: " + string(logical(params.useComplexLambda));
 end
 end
 
@@ -448,25 +420,8 @@ linesOut = linesIn;
 names = fieldnames(execution);
 for i = 1:numel(names)
     value = execution.(names{i});
-    if isstruct(value) && isfield(value, 'internalEngine')
-        linesOut(end+1) = string(names{i}) + " engine: " + string(value.internalEngine); %#ok<AGROW>
-    end
     if isstruct(value) && isfield(value, 'effectivePreset')
         linesOut(end+1) = string(names{i}) + " numerical preset: " + string(value.effectivePreset); %#ok<AGROW>
-    end
-end
-end
-
-function linesOut = appendPolicySummary(linesIn, label, policies, fieldName)
-linesOut = linesIn;
-names = fieldnames(policies);
-for i = 1:numel(names)
-    value = policies.(names{i});
-    if isstruct(value) && isfield(value, fieldName)
-        linesOut(end+1) = string(names{i}) + " " + label + ": " + string(value.(fieldName)); %#ok<AGROW>
-    end
-    if label == "fallback" && isstruct(value) && isfield(value, 'applied')
-        linesOut(end+1) = string(names{i}) + " fallback applied: " + string(logical(value.applied)); %#ok<AGROW>
     end
 end
 end

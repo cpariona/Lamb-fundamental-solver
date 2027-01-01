@@ -35,9 +35,9 @@ label = uilabel(gM, 'Text', 'Fluid-loaded model', 'FontWeight', 'bold', 'FontSiz
 label.Layout.Row = 1;
 label.Layout.Column = [1 4];
 
-h.mrlfe.computeRealK = uicheckbox(gM, 'Text', 'mRLFE', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
-h.mrlfe.computeRealK.Layout.Row = 2;
-h.mrlfe.computeRealK.Layout.Column = [1 4];
+h.mrlfe.compute = uicheckbox(gM, 'Text', 'mRLFE', 'Value', false, 'ValueChangedFcn', callbacks.onModelSelectionChanged);
+h.mrlfe.compute.Layout.Row = 2;
+h.mrlfe.compute.Layout.Column = [1 4];
 
 label = uilabel(gM, 'Text', 'Branches', 'FontWeight', 'bold', 'FontSize', 11);
 label.Layout.Row = 3;

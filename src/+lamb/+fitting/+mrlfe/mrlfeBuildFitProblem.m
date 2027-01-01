@@ -74,16 +74,11 @@ if ~isfield(fitOptions, 'useStandardErrorWeights')
     fitOptions.useStandardErrorWeights = false;
 end
 
-% No solver reads an elastic reference, so none is computed. The field keeps the
-% values stored in saved fits, which are reused only when the problem is equal.
-forwardCache = struct('enabled', false, 'kind', "none", ...
-    'reason', "free_parameter_not_etaS_only");
-if isequal(freeParams, "etaS")
-    forwardCache.reason = "not_used_by_solver";
-end
-
 problem = struct();
 problem.modelFamily = "mrlfe";
+% Saved fits are reused only when this value matches. Change it whenever the
+% same request would give different speeds.
+problem.solverRevision = "complex-root-1";
 problem.branchName = branchName;
 problem.experimental = experimental;
 problem.baseParams = baseParams;
@@ -93,7 +88,6 @@ problem.lowerBounds = lowerBounds;
 problem.upperBounds = upperBounds;
 problem.parameterInfo = parameterInfo;
 problem.solverOptions = solverOptions;
-problem.forwardCache = forwardCache;
 problem.fitOptions = fitOptions;
 problem.optimizerOptions = struct( ...
     'fminbnd', optimset('Display', 'off', 'MaxIter', 45, ...

@@ -13,8 +13,6 @@ assert(params.thickness_m == 0.5e-3, 'Unexpected default thickness.');
 
 options = lamb.models.mrlfe.mrlfeDefaultOptions();
 assert(options.numerics.preset == "fast", 'Default numerical preset must be fast.');
-assert(options.selection.strategy == "adaptive", 'Default selection strategy must be adaptive.');
-assert(options.fallback.policy == "none", 'Default fallback policy must be none.');
 
 fast = lamb.models.mrlfe.configuration.mrlfeGetNumericalPreset("fast");
 assert(fast.name == "fast", 'Fast preset name mismatch.');

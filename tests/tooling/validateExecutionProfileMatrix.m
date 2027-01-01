@@ -101,7 +101,6 @@ switch string(scenario.Model)
     case "mRLFE"
         [out, cp] = runMainMRLFE(profile, scenario.EtaS);
         metadata = out.metadata.executionProfile;
-        notes = "mRLFE main route " + strjoin(out.metadata.executionProfile.internalEngines, ",");
     otherwise
         error('validateExecutionProfileMatrix:UnknownModel', ...
             'Unknown model %s.', scenario.Model);
@@ -127,11 +126,7 @@ switch string(scenario.Model)
         out = guiRunFit(request);
         metadata = out.executionProfile;
         cp = out.normalized.Cp_fit_mps(:);
-        route = "";
-        if isfield(out, 'routePolicy') && isfield(out.routePolicy, 'actualPath')
-            route = string(out.routePolicy.actualPath);
-        end
-        notes = "mRLFE fit route " + route + "; " + maxDiffNote(cp, cpReference);
+        notes = maxDiffNote(cp, cpReference);
     otherwise
         error('validateExecutionProfileMatrix:UnknownModel', ...
             'Unknown model %s.', scenario.Model);
@@ -144,8 +139,8 @@ params = shortRLParams();
     'Surface', "main", 'EtaS', etaS);
 options.branchNames = "A0Like";
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
-    'mrlfeParams', options.mrlfeParams, 'computeVisco', etaS > 0));
-cp = extractMainCp(out, "mRLFERealK", "A0Like");
+    'mrlfeParams', options.mrlfeParams));
+cp = extractMainCp(out, "mRLFE", "A0Like");
 end
 
 function [request, cp] = makeRLFitRequest(profile)

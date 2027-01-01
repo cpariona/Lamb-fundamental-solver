@@ -47,7 +47,7 @@ params.nu = 0.4999;
 options.branchNames = branchName;
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
-    'mrlfeParams', options.mrlfeParams, 'computeVisco', etaS > 0));
+    'mrlfeParams', options.mrlfeParams));
 end
 
 function assertVectorEqual(a, b, message)

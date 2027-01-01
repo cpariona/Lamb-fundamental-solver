@@ -1,9 +1,8 @@
 function fig = plotParametricSweepCp(sweepResults, modelName, branchName, varargin)
 %PLOTPARAMETRICSWEEPCP Plot RL/mRLFE sweep curves with the shared renderer.
 %
-% Supported maintained model names include RayleighLamb, mRLFERealK, and
-% mRLFEViscoRealK. The function adapts runParametricSweep output to the
-% neutral plotSweepCpFigure contract.
+% MODELNAME is RayleighLamb or mRLFE. The function adapts runParametricSweep
+% output to the neutral plotSweepCpFigure contract.
 
 p = inputParser;
 addParameter(p, 'Title', "", @(x)ischar(x) || isstring(x) || iscellstr(x));

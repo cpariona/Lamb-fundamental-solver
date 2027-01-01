@@ -36,6 +36,4 @@ request.material = struct('mu_Pa', 75e3, 'etaS_Pas', etaS, 'rho_kgm3', 1000, 'nu
 request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', "fast");
-request.selection = struct('strategy', "adaptive");
-request.fallback = struct('policy', "none");
 end

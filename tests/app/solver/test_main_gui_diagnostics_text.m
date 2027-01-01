@@ -10,8 +10,7 @@ setup = struct('modelType', "ShearPoisson", 'rho', 1070, 'mu', 158e3, ...
 assertRlDiagnostics(setup);
 assertMrlfeStatus();
 for branchName = ["A0Like", "S0Like"]
-    txt = assertMrlfeDiagnostics(setup, branchName);
-    assertContains(txt, "termination policies = none");
+    assertMrlfeDiagnostics(setup, branchName);
 end
 assertAeDiagnostics(setup);
 
@@ -35,7 +34,7 @@ assertContains(txt, "lambda_Lame");
 assertNotContains(txt, "Rayleigh-Lamb seed");
 end
 
-function txt = assertMrlfeDiagnostics(setup, branchName)
+function assertMrlfeDiagnostics(setup, branchName)
 result = struct();
 result.model = "mrlfe";
 result.branch = branchName;
@@ -43,27 +42,23 @@ result.frequency_Hz = [300; 1000];
 result.phaseVelocity_mps = [2; 3];
 result.validMask = [true; true];
 result.quality = struct('accepted', true, 'reason', "accepted");
-result.execution = struct('internalEngine', "elastic_adaptive", ...
-    'requestedPreset', "balanced", 'effectivePreset', "balanced");
-result.termination = struct('policy', "none", 'applied', false, ...
+result.configuration.effective.parameters.etaS_Pas = 0;
+result.execution = struct('requestedPreset', "balanced", 'effectivePreset', "balanced");
+result.termination = struct('applied', false, ...
     'reason', "none", 'firstRejectedFrequency_Hz', nan);
-result.fallback = struct('policy', "none", 'applied', false, 'reason', "none");
 
 [~, profile] = mrlfeResolveExecutionProfile(branchName, ...
     struct('executionProfile', "Balanced"), ...
     'Surface', "solver", 'DefaultProfile', "Balanced", ...
     'DefaultSource', "Main GUI default", 'EtaS', 0);
 profile = mrlfeBuildSurfaceExecutionMetadata(profile, {result}, ...
-    'SurfaceDefault', "Balanced", ...
-    'RoutePolicy', "lamb.models.mrlfe.mrlfeSolve", ...
-    'EtaS', 0);
+    'SurfaceDefault', "Balanced");
 
-view = makeView("mRLFERealK", branchName, result.phaseVelocity_mps, result.validMask, profile);
+view = makeView("mRLFE", branchName, result.phaseVelocity_mps, result.validMask, profile);
 view.metadata.modelResult = result;
 view.metadata.modelResults = struct(branchName, result);
 view.metadata.execution = struct(branchName, result.execution);
 view.metadata.termination = struct(branchName, result.termination);
-view.metadata.fallback = struct(branchName, result.fallback);
 view.metadata.quality = struct(branchName, result.quality);
 params = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
 params.etaS = 0;
@@ -74,7 +69,7 @@ options = view.metadata.options;
 txt = guiBuildMainDiagnosticsText(view, result, options, setup);
 assertContains(txt, "mRLFE diagnostics");
 assertContains(txt, "numerical preset: balanced");
-assertContains(txt, "termination: none");
+assertContains(txt, "termination applied: false");
 assertNotContains(txt, "atlas preset:");
 end
 

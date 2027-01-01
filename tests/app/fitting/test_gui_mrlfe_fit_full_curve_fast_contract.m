@@ -14,9 +14,7 @@ params.etaS = etaS;
 
 solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', etaS);
 
-[CpSynthetic, rawSynthetic] = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, solverOptions);
-assert(rawSynthetic.evaluationPath.routeFamily == "public_solver", 'Synthetic setup should use public solver route family.');
-assert(rawSynthetic.evaluationPath.path == "viscoelastic_adaptive", 'Synthetic setup should use viscoelastic adaptive engine.');
+CpSynthetic = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, solverOptions);
 assert(any(isfinite(CpSynthetic)), 'Synthetic data must contain at least one finite Cp value.');
 
 experimental = struct();
@@ -62,7 +60,6 @@ assert(isempty(normalized.fullCurve.denseSolver.rawResult), ...
 assert(contains(string(normalized.fullCurve.denseSolver.errorMessage), "skipped until requested"), ...
     'Dense-solver metadata must record that reevaluation is deferred.');
 
-fprintf('Fit path:       %s\n', fitResult.modelEvaluation.evaluationPath.path);
 fprintf('Fit funcCount:  %d\n', fitResult.optimizer.output.funcCount);
 fprintf('Display source: %s\n', normalized.fullCurve.source);
 fprintf('Full curve:     %s\n', normalized.fullCurve.extension.errorMessage);

@@ -107,7 +107,7 @@ updateAxisFieldState();
 
     function updateRayleighLambModeState()
         % mRLFE and AE replace the Rayleigh-Lamb run and ignore its mode boxes.
-        rlOn = ~modelControls.mrlfe.computeRealK.Value && ~modelControls.ae.computeAtlasA0.Value;
+        rlOn = ~modelControls.mrlfe.compute.Value && ~modelControls.ae.computeAtlasA0.Value;
         modelControls.rl.computeA0.Enable = onOff(rlOn);
         modelControls.rl.computeS0.Enable = onOff(rlOn);
     end
@@ -177,7 +177,7 @@ updateAxisFieldState();
 
         options.computeA0 = logical(modelControls.rl.computeA0.Value);
         options.computeS0 = logical(modelControls.rl.computeS0.Value);
-        options.runMRLFE = logical(modelControls.mrlfe.computeRealK.Value);
+        options.runMRLFE = logical(modelControls.mrlfe.compute.Value);
         requestedA0Like = logical(modelControls.mrlfe.computeA0Like.Value);
         requestedS0Like = logical(modelControls.mrlfe.computeS0Like.Value);
 
@@ -229,7 +229,6 @@ updateAxisFieldState();
         mrlfeParams.fluidDensity = modelControls.mrlfe.fluidDensity.Value;
         mrlfeParams.fluidSoundSpeed = modelControls.mrlfe.fluidSoundSpeed.Value;
         mrlfeParams.etaS = modelControls.mrlfe.etaS.Value;
-        mrlfeParams.useComplexLambda = false;
     end
 
     function physicalParameters = readPhysicalParametersFromGui(params, options)
@@ -272,8 +271,6 @@ updateAxisFieldState();
         end
 
         if getOptionValueLocal(options, 'runMRLFE', false)
-            guiRequest.computeElastic = true;
-            guiRequest.computeVisco = isfield(options, 'mrlfeParams') && options.mrlfeParams.etaS > 0;
             guiResult = mrlfeGuiRunModel(guiRequest);
         else
             guiResult = rlGuiRunModel(guiRequest);
@@ -315,7 +312,7 @@ updateAxisFieldState();
                         plotControls.showS0.Value = true;
                     end
                     updated = true;
-                case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
+                case "mRLFE"
                     if branchName == "A0Like"
                         plotControls.showMRLFEA0.Value = true;
                     elseif branchName == "S0Like"
@@ -427,7 +424,7 @@ updateAxisFieldState();
             case "RayleighLamb"
                 tf = (branchName == "A0" && plotControls.showA0.Value) || ...
                      (branchName == "S0" && plotControls.showS0.Value);
-            case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
+            case "mRLFE"
                 tf = (branchName == "A0Like" && plotControls.showMRLFEA0.Value) || ...
                      (branchName == "S0Like" && plotControls.showMRLFES0.Value);
             case "AcoustoelasticIOPHGO"
@@ -441,7 +438,7 @@ updateAxisFieldState();
         switch modelName
             case "RayleighLamb"
                 name = char(branchName);
-            case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
+            case "mRLFE"
                 name = ['mRLFE ', char(mrlfeFormatBranchName(branchName))];
             case "AcoustoelasticIOPHGO"
                 name = 'AE IOP/HGO A0-like';
@@ -460,7 +457,7 @@ updateAxisFieldState();
                 color = [0 0 0];
         end
         switch string(branch.modelName)
-            case {"mRLFERealK", "mRLFEElasticRealK", "mRLFEViscoRealK"}
+            case "mRLFE"
                 lineStyle = '-.';
             case "AcoustoelasticIOPHGO"
                 lineStyle = ':';

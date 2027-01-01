@@ -350,7 +350,6 @@ mapped = lamb.fitting.mrlfe.mrlfeFitDispersionData(prepared.experimental,config)
 direct = lamb.fitting.mrlfe.mrlfeFitDispersionData(manualData(source,selection,metadata),config);
 verifyNativeFitEquivalent(testCase,mapped,direct,prepared);
 verifyEqual(testCase,mapped.modelFamily,"mrlfe");
-verifyTrue(testCase,mapped.modelEvaluation.evaluationPath.usedPublicSolver);
 verifyEqual(testCase,mapped.branchName,"A0Like");
 end
 

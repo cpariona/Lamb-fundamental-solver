@@ -25,10 +25,8 @@ for branchName = branches
             assert(guiResult.branch == directResult.branch, 'Branch identity changed.');
             assert(guiResult.execution.effectivePreset == directResult.execution.effectivePreset, ...
                 'Effective preset changed.');
-            assert(guiResult.termination.policy == directResult.termination.policy, ...
-                'Termination policy changed.');
-            assert(guiResult.fallback.policy == "none" && directResult.fallback.policy == "none", ...
-                'Fallback policy must be none.');
+            assert(isequaln(guiResult.termination, directResult.termination), ...
+                'Termination changed.');
 
             bothFinite = isfinite(guiResult.phaseVelocity_mps(:)) & isfinite(directResult.phaseVelocity_mps(:));
             if any(bothFinite)
@@ -71,6 +69,6 @@ params.nu = 0.4999;
 options.branchNames = branchName;
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
-    'mrlfeParams', options.mrlfeParams, 'computeVisco', etaS > 0));
+    'mrlfeParams', options.mrlfeParams));
 request = lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params, lamb.grids.buildFrequencyVector(params), branchName, options);
 end

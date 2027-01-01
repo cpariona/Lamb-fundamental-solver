@@ -46,17 +46,9 @@ for j = 1:numel(omega)
 end
 
 branch = struct();
-branch.name = problem.branch;
-branch.family = problem.branch;
-branch.frequency = problem.frequencySolve_Hz(:);
-branch.omega = omega;
 branch.k = k;
-branch.kReal = real(k);
-branch.attenuation = -imag(k);
 branch.Cp = omega ./ real(k);
-branch.kThickness = real(k) * problem.geometry.thickness;
-branch.validCp = isfinite(branch.Cp);
-branch.valid = branch.validCp;
+branch.attenuation = -imag(k);
 branch.cutIndex = cutIndex;
 end
 

@@ -17,7 +17,7 @@ switch string(modelResult.model)
         branches = normalizeRLBranches(modelResult);
         modelName = "RayleighLamb";
     case "mrlfe"
-        branches = normalizeBranch(modelResult, "mRLFERealK", modelResult.branch);
+        branches = normalizeBranch(modelResult, "mRLFE", modelResult.branch);
         modelName = "mRLFE";
     case "acoustoelastic_iop_hgo"
         branches = normalizeBranch(modelResult, "AcoustoelasticIOPHGO", modelResult.branch);

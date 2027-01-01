@@ -38,16 +38,24 @@ solvers or result builders must not create an alternate RL route.
 - The waves are bound to the plate, so the phase speed must be below the fluid
   sound speed, also at the seed frequency, where S0 travels at about twice the
   shear speed. Leaky waves are not followed.
-- With a fluid much lighter than the plate, such as air, `A0Like` and `S0Like`
-  approach each other at high frequency until they differ by less than 0.1 %.
-  They can then be exchanged, with an effect of that size on the speed.
-- At high frequency `A0Like` tends to an interface wave on the fluid side and
-  `S0Like` to a surface wave on the free side.
+- The names `A0Like` and `S0Like` describe the path from the Rayleigh-Lamb seed,
+  not which side of the plate moves. With a dense fluid such as water the two
+  modes stay apart: at high frequency `A0Like` moves the fluid side and `S0Like`
+  the free side.
+- With a fluid much lighter than the plate, such as air, both modes move both
+  sides equally and their speeds converge. Above omega*thickness/cT of about 18
+  they differ by less than 0.2 %, and above about 40 the follower can exchange
+  them. Speed and attenuation stay right within that difference, but the name no
+  longer tells which side moves. Do not add a mechanism to separate them: a
+  measured speed cannot tell them apart.
 - With strong damping `-imag(k)` can exceed `real(k)`. The root is still correct,
   but its phase speed is hardly measurable.
 
 ## Results
 
-Production fallback remains `none`. Preserve termination evidence, quality
-evaluation, neutral engine names, requested/effective configuration, and the
-public result schema.
+The result has one branch and no substitute for it. Preserve termination
+evidence, quality evaluation, requested/effective configuration and the public
+result schema. Unknown request fields are errors.
+
+`solverRevision` in `mrlfeBuildFitProblem` keeps fits saved by an earlier solver
+from being reused. Change it whenever the same request would give other speeds.

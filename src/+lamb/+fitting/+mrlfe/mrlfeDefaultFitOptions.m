@@ -20,5 +20,4 @@ options.robustness = "Fast";
 options.mrlfeNumericalPreset = "fast";
 options.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
 options.mrlfeParams.etaS = p.Results.EtaS;
-options.mrlfeParams.useComplexLambda = false;
 end

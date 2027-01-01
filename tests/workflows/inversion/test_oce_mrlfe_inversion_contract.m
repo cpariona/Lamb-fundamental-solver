@@ -170,6 +170,10 @@ study.existingNativeResult=native;study.existingAssembly=assembly;study.reuseOnl
 [again,reused]=fitOceInversionNative(study,assembly,experimental,config, ...
     struct(),"synthetic/PhaseSpeed.mat","mRLFE");
 verifyTrue(testCase,reused);verifyEqual(testCase,again,native);
+% A fit saved before the solver correction is never reused.
+old=study;old.existingNativeResult.problem=rmfield(native.problem,'solverRevision');
+verifyError(testCase,@()fitOceInversionNative(old,assembly,experimental,config, ...
+    struct(),"synthetic/PhaseSpeed.mat","mRLFE"),'lamb:study:RequestMismatch');
 % Each changed value field is a mismatch, never a silent new fit.
 changed=config;changed.bounds.mu_Pa=[2000 100000];
 verifyError(testCase,@()fitOceInversionNative(study,assembly,experimental,changed, ...

@@ -17,8 +17,6 @@ request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct( ...
     'preset', "fast", ...
     'frequencySolveOverride_Hz', solveFrequency_Hz);
-request.selection = struct('strategy', "adaptive");
-request.fallback = struct('policy', "none");
 
 configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(request);
 problem = lamb.models.mrlfe.core.mrlfeBuildProblem(configuration);

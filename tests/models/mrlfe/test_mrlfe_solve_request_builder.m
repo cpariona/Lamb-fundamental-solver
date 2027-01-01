@@ -48,8 +48,6 @@ end
 function assertRequest(request, branch, preset, etaS)
 assert(request.branch == branch);
 assert(request.numerics.preset == preset);
-assert(request.selection.strategy == "adaptive");
-assert(request.fallback.policy == "none");
 assert(request.material.etaS_Pas == etaS);
 end
 

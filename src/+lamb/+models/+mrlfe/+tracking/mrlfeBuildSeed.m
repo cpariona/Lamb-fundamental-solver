@@ -23,10 +23,7 @@ seedResult = lamb.models.rayleigh_lamb.rlComputeFundamentalLambModes(params, opt
 mode = seedResult.modes.(modeName);
 
 seed = struct();
-seed.family = configuration.branch;
-seed.frequency = frequency_Hz;
 seed.omega = 2*pi*frequency_Hz;
 seed.Cp = mode.phaseVelocity_mps(1);
 seed.k = mode.wavenumber_radpm(1);
-seed.valid = mode.validMask(1);
 end

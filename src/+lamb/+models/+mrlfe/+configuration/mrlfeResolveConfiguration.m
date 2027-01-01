@@ -13,18 +13,12 @@ lamb.models.mrlfe.configuration.mrlfeValidateRequest(resolvedRequest);
 
 defaultOptions = lamb.models.mrlfe.mrlfeDefaultOptions();
 preset = lamb.models.mrlfe.configuration.mrlfeGetNumericalPreset(resolvedRequest.numerics.preset);
-etaS = resolvedRequest.material.etaS_Pas;
 
 configuration = struct();
-configuration.model = "mrlfe";
 configuration.branch = string(resolvedRequest.branch);
-configuration.materialRegime = ternary(etaS > 0, "viscoelastic", "elasticZeroViscosity");
 configuration.requestedPreset = string(resolvedRequest.numerics.preset);
 configuration.effectivePreset = preset.name;
 configuration.numericalPreset = preset;
-configuration.selectionStrategy = string(resolvedRequest.selection.strategy);
-configuration.fallbackPolicy = string(resolvedRequest.fallback.policy);
-configuration.internalEngine = ternary(etaS > 0, "viscoelastic_adaptive", "elastic_adaptive");
 configuration.request = resolvedRequest;
 configuration.parameters = publicParametersFromRequest(resolvedRequest);
 configuration.solverParams = buildSolverParams(resolvedRequest);
@@ -68,8 +62,6 @@ requestOut.fluid = setDefault(requestOut.fluid, 'density_kgm3', defaults.fluidDe
 requestOut.fluid = setDefault(requestOut.fluid, 'soundSpeed_mps', defaults.fluidSoundSpeed_mps);
 
 requestOut.numerics = mergeStructField(requestOut, 'numerics', defaultOptions.numerics);
-requestOut.selection = mergeStructField(requestOut, 'selection', defaultOptions.selection);
-requestOut.fallback = mergeStructField(requestOut, 'fallback', defaultOptions.fallback);
 end
 
 function s = setDefault(s, fieldName, defaultValue)
@@ -116,21 +108,15 @@ function options = requestedOptionsFromRequest(request)
 options = struct( ...
     'branch', directField(request, 'branch'), ...
     'frequency_Hz', directField(request, 'frequency_Hz'), ...
-    'numerics', directStructField(request, 'numerics'), ...
-    'selection', directStructField(request, 'selection'), ...
-    'fallback', directStructField(request, 'fallback'));
+    'numerics', directStructField(request, 'numerics'));
 end
 
 function options = effectiveOptionsFromRequest(request, configuration, preset)
 options = struct( ...
     'branch', configuration.branch, ...
-    'materialRegime', configuration.materialRegime, ...
     'frequency_Hz', request.frequency_Hz(:), ...
     'numerics', request.numerics, ...
-    'selection', request.selection, ...
-    'fallback', request.fallback, ...
-    'numericalPreset', preset, ...
-    'internalEngine', configuration.internalEngine);
+    'numericalPreset', preset);
 end
 
 function value = nestedField(s, parentName, fieldName)
@@ -162,11 +148,7 @@ params = struct( ...
     'etaS', request.material.etaS_Pas, ...
     'rho', request.material.rho_kgm3, ...
     'nu', request.material.nu, ...
-    'thickness', request.geometry.thickness_m, ...
-    'fmin', request.frequency_Hz(1), ...
-    'fmax', request.frequency_Hz(end), ...
-    'numFrequencyPoints', numel(request.frequency_Hz), ...
-    'frequencySpacing', "linspace");
+    'thickness', request.geometry.thickness_m);
 end
 
 function options = buildInternalOptions(request)
@@ -175,12 +157,4 @@ options.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParame
 options.mrlfeParams.fluidDensity = request.fluid.density_kgm3;
 options.mrlfeParams.fluidSoundSpeed = request.fluid.soundSpeed_mps;
 options.mrlfeParams.etaS = request.material.etaS_Pas;
-end
-
-function out = ternary(condition, a, b)
-if condition
-    out = a;
-else
-    out = b;
-end
 end

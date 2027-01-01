@@ -9,7 +9,7 @@ switch kind
         switch lower(value)
             case {"rayleigh_lamb", "rayleighlamb"}
                 label = "Rayleigh-Lamb";
-            case {"mrlfe", "mrlferealk"}
+            case "mrlfe"
                 label = "mRLFE";
             case {"acoustoelastic_iop_hgo", "acoustoelasticiophgo"}
                 label = "AE IOP/HGO";

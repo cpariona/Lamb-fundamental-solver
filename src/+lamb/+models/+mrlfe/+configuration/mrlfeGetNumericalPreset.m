@@ -12,32 +12,24 @@ switch name
         preset.name = "fast";
         preset.description = "Reduced preset with the coarsest production frequency grid.";
         preset.frequencyStep_Hz = 50;
-        preset.internalFitAtlasPreset = "fast";
-        preset.useFitAtlasPreset = true;
 
     case "balanced"
         preset = basePreset();
         preset.name = "balanced";
         preset.description = "Balanced production preset with intermediate frequency-grid resolution.";
         preset.frequencyStep_Hz = 25;
-        preset.internalFitAtlasPreset = "fast";
-        preset.useFitAtlasPreset = true;
 
     case "robust"
         preset = basePreset();
         preset.name = "robust";
         preset.description = "Robust production preset with fine frequency-grid resolution.";
         preset.frequencyStep_Hz = 20;
-        preset.internalFitAtlasPreset = "dense";
-        preset.useFitAtlasPreset = false;
 
     case "dense"
         preset = basePreset();
         preset.name = "dense";
         preset.description = "Reference preset with the finest frequency grid.";
         preset.frequencyStep_Hz = 10;
-        preset.internalFitAtlasPreset = "dense";
-        preset.useFitAtlasPreset = false;
 
     otherwise
         error('mrlfe:InvalidNumericalPreset', ...

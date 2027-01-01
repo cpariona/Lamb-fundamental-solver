@@ -60,7 +60,6 @@ for i = 1:numel(profiles)
     assert(fitMetadata.effectiveExecutionProfile == profiles(i), 'mRLFE Fit effective metadata mismatch.');
     assert(fitMetadata.effectiveNumericalPreset == presets(i), 'mRLFE Fit numerical preset metadata mismatch.');
     assert(fitMetadata.profileOverrideApplied == false, 'mRLFE Fit should not report a profile override.');
-    assert(fitMetadata.internalAtlasPreset == presets(i), 'mRLFE Fit internal preset metadata mismatch.');
 end
 
 fprintf('Model execution profile resolver tests passed.\n');

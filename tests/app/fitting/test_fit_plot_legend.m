@@ -7,7 +7,7 @@ warningState = warning('error', 'MATLAB:legend:IgnoringExtraEntries');
 restoreWarning = onCleanup(@() warning(warningState)); %#ok<NASGU>
 r = struct('frequency_Hz', [300;500;700], 'Cp_exp_mps', [2;3;4], ...
     'Cp_fit_mps', [2;3;4], 'validMask', true(3,1), ...
-    'modelName', "mRLFERealK", 'branchName', "A0Like");
+    'modelName', "mRLFE", 'branchName', "A0Like");
 for scenario = [4,1,2,3,5,6,7,4,1]
     input = r;
     switch scenario
