@@ -69,7 +69,6 @@ end
 
 function options = fastTestOptions()
 [options, ~] = aeResolveExecutionProfile("Fast");
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasBranchPolicy = "atlasA0";
 options.atlasNumYPoints = 120;

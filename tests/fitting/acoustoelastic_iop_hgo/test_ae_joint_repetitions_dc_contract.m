@@ -9,7 +9,6 @@ p = struct('R', 7.8e-3, 'thickness', 550e-6, 'mu', 50e3, ...
     'fluidBulkModulus', 2.2e9, 'IOP', 15 * 133.322, ...
     'frequency', logspace(log10(300), log10(15e3), 20));
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasNumYPoints = 300;
 options.atlasTopNMinima = 12;

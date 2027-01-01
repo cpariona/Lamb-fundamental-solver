@@ -20,7 +20,6 @@ solverOptions = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
 fitDefaults = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitOptions();
 assert(fitDefaults.normalizeRows == solverOptions.normalizeRows, ...
     'AE fitting must inherit the canonical row-scaling default.');
-solverOptions.M54_variant = "corrected";
 solverOptions.normalizeRows = false;
 solverOptions.atlasNumYPoints = 300;
 solverOptions.atlasTopNMinima = 12;

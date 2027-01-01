@@ -155,28 +155,18 @@ function conditionList = makeConditionList(baseOptions)
 conditionList = struct([]);
 
 opt = baseOptions;
-opt.M54_variant = "corrected";
 opt.normalizeRows = true;
-conditionList(1).label = "corrected_row_normalized";
-conditionList(1).description = "Corrected M54, row-normalized matrix";
+conditionList(1).label = "row_normalized";
+conditionList(1).description = "Row-normalized matrix";
 conditionList(1).options = opt;
 conditionList(1).overlayTrackers = true;
 
 opt = baseOptions;
-opt.M54_variant = "paper";
-opt.normalizeRows = true;
-conditionList(2).label = "paperM54_row_normalized";
-conditionList(2).description = "Paper M54 expression, row-normalized matrix";
+opt.normalizeRows = false;
+conditionList(2).label = "raw_matrix";
+conditionList(2).description = "No row normalization";
 conditionList(2).options = opt;
 conditionList(2).overlayTrackers = false;
-
-opt = baseOptions;
-opt.M54_variant = "corrected";
-opt.normalizeRows = false;
-conditionList(3).label = "corrected_raw_matrix";
-conditionList(3).description = "Corrected M54, no row normalization";
-conditionList(3).options = opt;
-conditionList(3).overlayTrackers = false;
 end
 
 function [directParams, state] = buildDirectParamsFromIOP(params)

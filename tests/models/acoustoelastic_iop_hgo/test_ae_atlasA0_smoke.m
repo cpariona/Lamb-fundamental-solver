@@ -14,7 +14,6 @@ params.frequency = logspace(log10(300), log10(15e3), 35);
 params.IOP = 15 * 133.322;
 
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasNumYPoints = 300;
 options.atlasTopNMinima = 12;

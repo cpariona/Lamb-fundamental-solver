@@ -565,6 +565,5 @@ else
     diagnostics.medianMAC = nan;
     diagnostics.minMAC = nan;
 end
-diagnostics.M54_variant = string(result.options.M54_variant);
 diagnostics.gridInfo = result.gridInfo;
 end

@@ -38,7 +38,6 @@ assertRequestedCurve(mrlfeOutput, "mrlfe", "A0Like");
 aeParams = localDefaultAEParams();
 aeFrequency_Hz = aeParams.frequency(:);
 [aeOptions, ~] = aeResolveExecutionProfile("Fast", 'DefaultProfile', "Fast", 'DefaultSource', "test");
-aeOptions.M54_variant = "corrected";
 aeOptions.normalizeRows = false;
 aeOptions.usePhysicalCpWindow = false;
 aeOptions.atlasBranchPolicy = "atlasA0";

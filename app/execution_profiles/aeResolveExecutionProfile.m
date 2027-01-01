@@ -50,7 +50,6 @@ function overrides = buildSurfaceOverrides(surface, requestedOverrides)
 overrides = struct();
 if ismember(surface, ["SolverGUI", "FitTool"])
     overrides = struct( ...
-        'M54_variant', "corrected", ...
         'atlasBranchPolicy', "atlasA0");
 end
 overrides = guiMergeStructs(overrides, requestedOverrides);

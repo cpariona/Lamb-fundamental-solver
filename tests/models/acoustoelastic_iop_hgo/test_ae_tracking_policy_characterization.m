@@ -47,6 +47,7 @@ fallbackOptions = representativeOptions("Fast");
 fallbackOptions.atlasNumYPoints = 300;
 fallbackOptions.atlasTopNMinima = 12;
 fallbackOptions.useInternalAtlasTrackingGrid = false;
+fallbackOptions.atlasMaxStartY = 0.50; % Reject this A0 branch, which starts at 1 kHz.
 fallbackOptions.invalidateAtlasFallbackOutput = true;
 fallbackResult = lamb.models.acoustoelastic_iop_hgo.aeSolveBranch(fallbackParams, fallbackOptions);
 assertDiscreteMinima(fallbackResult);
@@ -66,7 +67,6 @@ function assertContinuousRefinement()
 % values enter these objective, identity, or convergence assertions.
 params = representativeParams(logspace(log10(300), log10(15e3), 35));
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.usePhysicalCpWindow = false;
 options.atlasNumYPoints = 300;
@@ -197,7 +197,6 @@ end
 
 function options = representativeOptions(profile)
 options = lamb.models.acoustoelastic_iop_hgo.configuration.aeResolveConfiguration(struct(), 'NumericalPreset', profile);
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasBranchPolicy = "atlasA0";
 options.invalidateAtlasFallbackOutput = false;
