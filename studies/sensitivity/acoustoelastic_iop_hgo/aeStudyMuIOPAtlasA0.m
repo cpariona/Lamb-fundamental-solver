@@ -1,18 +1,12 @@
 clear; clc; close all;
-launchFolder = pwd;
-scriptFile = mfilename('fullpath');
 repoRoot = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 addpath(repoRoot);
 addpath(fullfile(repoRoot, 'studies'));
 configureStudyPath(repoRoot);
+outputRoot = ""; % Temporary run. To keep results: an absolute folder outside the repository.
 
 %AE_STUDY_MU_IOP_ATLASA0 Combined mu and IOP sensitivity study for AE IOP/HGO atlasA0.
-%
-% Tables/workspace are written to:
-%   Results/ae_iop_hgo/mu_iop_sweep
-%
-% Static figures are written next to this script under:
-%   figures/mu_iop_sweep
+% Tables, workspace and figures go to <output root>/ae_iop_hgo/mu_iop_sweep/<run time>.
 
 baseParams = aeSensitivityParameters();
 options = aeSensitivityOptions("Robust");
@@ -56,7 +50,6 @@ sweepMetadata.sweepAxes = sweepAxes;
 sweepMetadata.sweepConfig = sweepConfig;
 
 fprintf('\nAE IOP/HGO combined mu-IOP sensitivity study\n');
-fprintf('Launch folder: %s\n', launchFolder);
 fprintf('mu values: %s kPa\n', mat2str(mu_kPa));
 fprintf('IOP values: %s mmHg\n', mat2str(IOP_mmHg));
 fprintf('Frequency range: %.3g Hz to %.3g kHz\n', min(baseParams.frequency), max(baseParams.frequency)/1e3);
@@ -66,22 +59,19 @@ fprintf('Branch policy: %s\n\n', string(options.atlasBranchPolicy));
 sweepResult = aeRunGridSensitivity(baseParams, sweepAxes, options, sweepConfig);
 summary = aeSummarizeGridSensitivity(sweepResult);
 
-outputFolder = aeWriteSensitivityOutputs(launchFolder, "mu_iop_sweep", "mu_iop_sweep", ...
+outputFolder = aeWriteSensitivityOutputs(outputRoot, "mu_iop_sweep", "mu_iop_sweep", ...
     baseParams, options, sweepMetadata, sweepResult, summary);
 
 figs = aePlotGridSensitivityByAxis(sweepResult, "IOP", "mu", ...
     "TitlePrefix", "AE IOP/HGO atlasA0 sensitivity to \mu");
-figureFolder = "";
 for i = 1:numel(figs)
     filePrefix = "mu_iop_sweep_cp_iop_" + replace(sprintf('%.1f', IOP_mmHg(i)), '.', 'p') + "mmHg";
-    figureFolder = saveStudyFigure(figs(i), scriptFile, "mu_iop_sweep", filePrefix);
+    saveInverseFigure(figs(i), outputFolder, filePrefix);
 end
 fprintf('\nCondition summary\n');
 disp(summary.conditionTable);
-fprintf('\nData files written to:\n%s\n', outputFolder);
-fprintf('Static figure files written to:\n%s\n', figureFolder);
+fprintf('\nFiles written to:\n%s\n', outputFolder);
 
 assignin('base', 'AcoustoelasticIOPHGOMuIOPSweepResult', sweepResult);
 assignin('base', 'AcoustoelasticIOPHGOMuIOPSweepSummary', summary);
 assignin('base', 'AcoustoelasticIOPHGOMuIOPSweepOutputFolder', outputFolder);
-assignin('base', 'AcoustoelasticIOPHGOMuIOPSweepFigureFolder', figureFolder);

@@ -32,10 +32,20 @@ assert(height(result) == 1 && result.Entrypoint == probeName, ...
 assert(result.Passed && result.Status == "passed", ...
     'Runtime schema fixture must complete successfully.');
 
-source = string(fileread(fullfile(repoRoot, 'tests', 'tooling', ...
-    'measureTestRuntime.m')));
-assert(contains(source, '"Results/test_runtime/test_runtime_measurements.csv"'), ...
-    'Default runtime output must be repository-root-aware ignored evidence.');
+outputFile = string(tempname) + ".csv";
+outputCleanup = onCleanup(@() delete(outputFile)); %#ok<NASGU>
+measureTestRuntime(probeName, 'WriteCsv', true, 'OutputFile', outputFile);
+assert(isfile(outputFile), 'The requested CSV was not written.');
+refused = [outputFile, fullfile(repoRoot, "Results", "runtime.csv")];
+identifiers = ["testTooling:OutputExists", "testTooling:OutputFile"];
+for k = 1:2
+    try
+        measureTestRuntime(probeName, 'WriteCsv', true, 'OutputFile', refused(k));
+        error('test:NotRefused', 'Output was accepted: %s', refused(k));
+    catch exception
+        assert(exception.identifier == identifiers(k), exception.message);
+    end
+end
 
 fprintf('Runtime measurement output-schema contract passed.\n');
 end

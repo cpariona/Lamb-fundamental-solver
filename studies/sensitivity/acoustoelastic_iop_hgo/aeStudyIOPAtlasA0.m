@@ -1,18 +1,12 @@
 clear; clc; close all;
-launchFolder = pwd;
-scriptFile = mfilename('fullpath');
 repoRoot = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 addpath(repoRoot);
 addpath(fullfile(repoRoot, 'studies'));
 configureStudyPath(repoRoot);
+outputRoot = ""; % Temporary run. To keep results: an absolute folder outside the repository.
 
 %AE_STUDY_IOP_ATLASA0 Maintained IOP sensitivity study for the AE IOP/HGO atlasA0 branch.
-%
-% Tables/workspace are written to:
-%   Results/ae_iop_hgo/iop_sweep
-%
-% Figures are written next to this script under:
-%   figures/iop_sweep
+% Tables, workspace and figures go to <output root>/ae_iop_hgo/iop_sweep/<run time>.
 
 baseParams = aeSensitivityParameters();
 options = aeSensitivityOptions("Robust");
@@ -33,7 +27,6 @@ sweepMetadata.IOP_Pa = IOP_Pa;
 sweepMetadata.sweepConfig = sweepConfig;
 
 fprintf('\nAE IOP/HGO IOP sensitivity study\n');
-fprintf('Launch folder: %s\n', launchFolder);
 fprintf('IOP values: %s mmHg\n', mat2str(IOP_mmHg));
 fprintf('Frequency range: %.3g Hz to %.3g kHz\n', min(baseParams.frequency), max(baseParams.frequency)/1e3);
 fprintf('Branch policy: %s\n\n', string(options.atlasBranchPolicy));
@@ -41,18 +34,16 @@ fprintf('Branch policy: %s\n\n', string(options.atlasBranchPolicy));
 sweepResult = aeRunSensitivity(baseParams, "IOP", IOP_Pa, options, sweepConfig);
 summary = aeSummarizeSensitivity(sweepResult);
 
-outputFolder = aeWriteSensitivityOutputs(launchFolder, "iop_sweep", "iop_sweep", ...
+outputFolder = aeWriteSensitivityOutputs(outputRoot, "iop_sweep", "iop_sweep", ...
     baseParams, options, sweepMetadata, sweepResult, summary);
 
 fig = aePlotSensitivity(sweepResult, "Title", "AE IOP/HGO atlasA0 sensitivity to IOP");
-figureFolder = saveStudyFigure(fig, scriptFile, "iop_sweep", "iop_sweep_cp");
+saveInverseFigure(fig, outputFolder, "iop_sweep_cp");
 
 fprintf('\nCondition summary\n');
 disp(summary.conditionTable);
-fprintf('\nData files written to:\n%s\n', outputFolder);
-fprintf('Figure files written to:\n%s\n', figureFolder);
+fprintf('\nFiles written to:\n%s\n', outputFolder);
 
 assignin('base', 'AcoustoelasticIOPHGOIOPSweepResult', sweepResult);
 assignin('base', 'AcoustoelasticIOPHGOIOPSweepSummary', summary);
 assignin('base', 'AcoustoelasticIOPHGOIOPSweepOutputFolder', outputFolder);
-assignin('base', 'AcoustoelasticIOPHGOIOPSweepFigureFolder', figureFolder);

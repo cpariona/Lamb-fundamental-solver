@@ -6,7 +6,7 @@ function matrix = validateExecutionProfileMatrix(varargin)
 
 p = inputParser;
 addParameter(p, 'WriteCsv', false, @(x)islogical(x) || isnumeric(x));
-addParameter(p, 'OutputFile', fullfile('Results', 'validation', 'execution_profile_validation_matrix.csv'), ...
+addParameter(p, 'OutputFile', string(tempname) + "_execution_profiles.csv", ...
     @(x)ischar(x) || isstring(x));
 parse(p, varargin{:});
 
@@ -37,9 +37,7 @@ matrix = cell2table(rows, 'VariableNames', ...
     'SyntheticFittingApplicability', 'Notes', 'ElapsedSeconds'});
 
 if logical(p.Results.WriteCsv)
-    outputFile = fullfile(testRepositoryRoot(), char(p.Results.OutputFile));
-    if ~isfolder(fileparts(outputFile)), mkdir(fileparts(outputFile)); end
-    writetable(matrix, outputFile);
+    writeMeasurements(matrix, p.Results.OutputFile);
 end
 
 disp(matrix);

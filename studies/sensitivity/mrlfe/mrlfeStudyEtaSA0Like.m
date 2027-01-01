@@ -1,27 +1,19 @@
 clear; clc; close all;
-launchFolder = pwd;
-scriptFile = mfilename('fullpath');
 repoRoot = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 addpath(repoRoot);
 addpath(fullfile(repoRoot, 'studies'));
 configureStudyPath(repoRoot);
+outputRoot = ""; % Temporary run. To keep results: an absolute folder outside the repository.
 
 %MRLFE_STUDY_ETAS_A0LIKE Maintained shear-viscosity sensitivity study for mRLFE A0-like.
-%
-% Tables/workspace are written to:
-%   Results/mrlfe/etaS_sweep
-%
-% Figures are written next to this script under:
-%   figures/etaS_sweep
+% Tables, workspace and figures go to <output root>/mrlfe/etaS_sweep/<run time>.
 
-[sweepResults, sweepSummary, fig, outputFolder, figureFolder] = mrlfeRunSensitivity( ...
+[sweepResults, sweepSummary, fig, outputFolder] = mrlfeRunSensitivity( ...
     'viscosity', 'A0Like', ...
     'AssignToBase', true, ...
     'WriteOutputs', true, ...
-    'LaunchFolder', launchFolder, ...
-    'ScriptFile', scriptFile);
+    'OutputRoot', outputRoot);
 
 fprintf('\nBranch summary\n');
 disp(sweepSummary);
-fprintf('\nData files written to:\n%s\n', outputFolder);
-fprintf('Figure files written to:\n%s\n', figureFolder);
+fprintf('\nFiles written to:\n%s\n', outputFolder);
