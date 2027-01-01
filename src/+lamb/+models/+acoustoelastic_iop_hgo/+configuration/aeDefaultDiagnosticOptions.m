@@ -52,6 +52,11 @@ if ~isstruct(overrides) || ~isscalar(overrides)
         'Diagnostic AE option overrides must be a scalar struct.');
 end
 names = fieldnames(overrides);
+unknown = setdiff(names, fieldnames(options));
+if ~isempty(unknown)
+    error('aeDefaultDiagnosticOptions:UnknownOption', ...
+        'Unknown AE diagnostic option: %s.', strjoin(unknown, ', '));
+end
 for i = 1:numel(names)
     if ~isempty(overrides.(names{i}))
         options.(names{i}) = overrides.(names{i});

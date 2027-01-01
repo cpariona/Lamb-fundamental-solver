@@ -145,7 +145,16 @@ try
     end
     title(layout,cellstr(displayLabel),'Interpreter','tex', ...
         'FontName','Arial','FontSize',10.5,'FontWeight','normal');
-    notes = [textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
+    % A fit saved before solverRevision existed comes from an earlier solver.
+    evidence.solverRevision = "not recorded";
+    revisionNote = {};
+    if isfield(result.problem,'solverRevision')
+        evidence.solverRevision = string(result.problem.solverRevision);
+    else
+        revisionNote = {'Fit from an earlier solver: no solver revision is recorded.'};
+    end
+    notes = [revisionNote; ...
+        textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
         {char(fixedCaption(result)); ...
         'Numerical fit only; it does not validate the biomechanical model or its assumptions.'}];
     xlabel(layout,notes,'Interpreter','tex','FontName','Arial','FontSize',9,'FontWeight','normal');

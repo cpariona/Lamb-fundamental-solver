@@ -32,16 +32,20 @@ for n = 1:height(branchPoints)
 
     lowerLogCp = log(cGrid(centerIdx - 1));
     upperLogCp = log(cGrid(centerIdx + 1));
-    objectiveFunction = @(logCp) evaluateObjective(exp(logCp), frequency, params, options);
+    % The objective is the logarithm of a quantity that falls linearly to zero
+    % at the root. Its square has the same minimum without the cusp, so the
+    % bounded search converges instead of exhausting its evaluations.
+    squaredSigma = @(logCp) 10^(2*evaluateObjective(exp(logCp), frequency, params, options));
 
     try
-        [refinedLogCp, refinedObjective, exitFlag] = fminbnd( ...
-            objectiveFunction, lowerLogCp, upperLogCp, optimOptions);
+        [refinedLogCp, refinedSquare, exitFlag] = fminbnd( ...
+            squaredSigma, lowerLogCp, upperLogCp, optimOptions);
     catch
         continue;
     end
 
     refinedCp = exp(refinedLogCp);
+    refinedObjective = 0.5*log10(refinedSquare);
     if exitFlag <= 0 || ~isfinite(refinedCp) || ~isfinite(refinedObjective) || ...
             refinedCp <= cGrid(centerIdx - 1) || refinedCp >= cGrid(centerIdx + 1)
         continue;

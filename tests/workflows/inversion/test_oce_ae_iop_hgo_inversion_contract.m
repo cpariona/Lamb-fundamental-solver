@@ -172,6 +172,10 @@ study=struct('existingNativeResult',existing,'existingAssembly',assembly, ...
     files,"AcoustoelasticIOPHGO");
 verifyTrue(testCase,reused);
 verifyEqual(testCase,native,existing);
+% A fit saved before the solver correction is never reused.
+old=study;old.existingNativeResult.problem=rmfield(existing.problem,'solverRevision');
+verifyError(testCase,@()fitOceInversionNative(old,assembly,experimental,physics,review, ...
+    files,"AcoustoelasticIOPHGO"),'lamb:study:RequestMismatch');
 changed=experimental;changed.validMask(2)=false;
 verifyError(testCase,@()fitOceInversionNative(study,assembly,changed,physics,review, ...
     files,"AcoustoelasticIOPHGO"),'lamb:study:RequestMismatch');

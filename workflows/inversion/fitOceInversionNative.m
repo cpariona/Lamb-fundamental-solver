@@ -75,7 +75,8 @@ if ~isempty(existing)&&~isempty(existingAssembly)
     if same,nativeResult=existing;reused=true;end
 end
 assert(reused||~study.reuseOnly,'lamb:study:RequestMismatch', ...
-    'No identical native result: review mask and configuration before enabling a new fit.');
+    ['No identical native result from the current solver: review mask, ' ...
+    'configuration and solver revision before enabling a new fit.']);
 if ~reused
     if family=="RayleighLamb"
         nativeResult=lamb.fitting.rayleigh_lamb.rlFitDispersionData(experimental,physics);

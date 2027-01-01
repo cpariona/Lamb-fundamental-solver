@@ -21,6 +21,11 @@ if strlength(string(p.Results.NumericalPreset)) > 0
     options = applyFields(options, presetValues);
 end
 
+unknown = setdiff(fieldnames(overrides), fieldnames(options));
+if ~isempty(unknown)
+    error('aeResolveConfiguration:UnknownOption', ...
+        'Unknown AE option: %s.', strjoin(unknown, ', '));
+end
 options = applyFields(options, overrides, true);
 options.atlasBranchPolicy = lamb.models.acoustoelastic_iop_hgo.configuration.aeNormalizeBranchPolicy(options.atlasBranchPolicy);
 

@@ -25,6 +25,10 @@ selected. It may improve the selected point inside its bounded neighborhood but
 must not alter candidate discovery, ranking, linking, branch identity, or the
 valid mask established by selection.
 
+Unknown option names are errors. When a change makes the same request give
+different speeds, change `solverRevision` in `aeBuildFitProblem`, so that saved
+fits are not reused as if the new solver had produced them.
+
 ## Grid, validity, and diagnostics
 
 Preserve the separation between the internal atlas tracking grid and requested

@@ -294,6 +294,11 @@ requested-frequency assembly, without duplicating grouping logic. Legacy outcome
 containers can be opened manually and their canonical `nativeResult`/`assembly`
 supplied explicitly. No generic legacy MAT decoder is added.
 
+mRLFE and AE IOP/HGO problems also carry `solverRevision`, which changes when the
+solver gives different speeds for the same request. A result saved with another
+revision, or without one, is never reused. It stays as it is: it is neither
+recalculated nor migrated.
+
 That reuse check establishes numerical request compatibility, not historical
 provenance equality. A compatible archived native result remains reusable even
 when it lacks input hashes. Matching `processing_run_id` alone never authenticates

@@ -51,6 +51,7 @@ fallbackOptions.atlasNumYPoints = 300;
 fallbackOptions.atlasTopNMinima = 12;
 fallbackOptions.invalidateAtlasFallbackOutput = true;
 fallbackOptions.useInternalAtlasTrackingGrid = false;
+fallbackOptions.atlasMaxStartY = 0.50; % Reject this A0 branch, which starts at 1 kHz.
 fallbackResult = lamb.models.acoustoelastic_iop_hgo.aeSolveBranch(fallbackParams, fallbackOptions);
 assert(fallbackResult.quality.selectionFallbackUsed == true);
 assert(fallbackResult.quality.accepted == false);
@@ -69,7 +70,6 @@ end
 
 function options = representativeOptions()
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasBranchPolicy = "atlasA0";
 options.atlasNumYPoints = 180;

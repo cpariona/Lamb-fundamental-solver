@@ -76,6 +76,7 @@ entries = [ ...
     "numerical_regression" "tests/models/mrlfe/test_mrlfe_robust_start_contract.m"
     "numerical_regression" "tests/models/mrlfe/test_mrlfe_termination_policy.m"
     "numerical_regression" "tests/models/mrlfe/test_mrlfe_public_contract_result_schema.m"
+    "numerical_regression" "tests/models/acoustoelastic_iop_hgo/test_ae_exact_secular_roots.m"
     "numerical_regression" "tests/models/acoustoelastic_iop_hgo/test_ae_result_schema_characterization.m"
     "numerical_regression" "tests/models/acoustoelastic_iop_hgo/test_ae_tracking_policy_characterization.m"
     "numerical_regression" "tests/models/acoustoelastic_iop_hgo/test_ae_tracking_policy_ownership.m"

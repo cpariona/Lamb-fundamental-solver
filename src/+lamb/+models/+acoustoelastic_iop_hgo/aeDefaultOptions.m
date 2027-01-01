@@ -6,8 +6,7 @@ function options = aeDefaultOptions(varargin)
 % lamb.models.acoustoelastic_iop_hgo.configuration.aeDefaultDiagnosticOptions.
 
 options = struct();
-options.M54_variant = "corrected";
-options.normalizeRows = false; % The atlas policy is qualified on the raw matrix.
+options.normalizeRows = false; % The atlas policy is qualified without row scaling.
 
 options.atlasBranchPolicy = "atlasA0";
 options.invalidateAtlasFallbackOutput = true;
@@ -23,7 +22,9 @@ options.atlasTopNMinima = 18;
 options.atlasMaxLogYJump = 0.075;
 options.atlasMinBranchPoints = 12;
 options.atlasSplitOnLargeCpJump = true;
-options.atlasMaxRelativeCpJump = 0.05;
+% A0 grows at most as f^(3/5) (fluid-loaded bending), that is 5.8 % per step of
+% the 50-point internal grid. The limit adds one step of the coarsest y grid.
+options.atlasMaxRelativeCpJump = 0.08;
 
 options.atlasCoverageWeight = 1.40;
 options.atlasRoughnessWeight = 1.20;
@@ -36,7 +37,7 @@ options.atlasStartRankWeight = 0.55;
 options.atlasStartCpWeight = 0.65;
 options.atlasPreferPositiveSlope = true;
 options.atlasRequireLowStartY = true;
-options.atlasMaxStartY = 0.50;
+options.atlasMaxStartY = 1; % A0 starts below the bulk shear speed.
 options.atlasRequireStartRank = true;
 options.atlasMaxStartRank = 3;
 options.atlasFallbackToUnfilteredSelection = true;
@@ -54,6 +55,9 @@ if mod(numel(varargin), 2) ~= 0
     error('Options must be supplied as name-value pairs.');
 end
 for i = 1:2:numel(varargin)
+    if ~isfield(options, varargin{i})
+        error('aeDefaultOptions:UnknownOption', 'Unknown AE option: %s.', varargin{i});
+    end
     options.(char(varargin{i})) = varargin{i+1};
 end
 options.atlasBranchPolicy = lamb.models.acoustoelastic_iop_hgo.configuration.aeNormalizeBranchPolicy(options.atlasBranchPolicy);

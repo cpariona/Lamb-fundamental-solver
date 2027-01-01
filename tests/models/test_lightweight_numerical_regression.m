@@ -120,7 +120,6 @@ aeParams.frequency = logspace(log10(300), log10(15e3), 35);
 aeParams.IOP = 15 * 133.322;
 
 aeOptions = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-aeOptions.M54_variant = "corrected";
 aeOptions.atlasNumYPoints = 300;
 aeOptions.atlasTopNMinima = 12;
 aeOptions.atlasBranchPolicy = "atlasA0";
@@ -130,8 +129,13 @@ assert(nnz(aeResult.validMask) == 35 && numel(aeResult.validMask) == 35, ...
     'AE IOP/HGO validMask snapshot changed.');
 assert(string(aeResult.quality.policyName) == "atlasA0", ...
     'AE IOP/HGO policy snapshot changed.');
+% Independent provenance: the cosh/sinh determinant A17 of Li et al. 2024 with
+% the element (5,4) corrected, evaluated in 250-digit arithmetic, has its A0
+% roots at 2.455677151763336, 4.939957931673697 and 6.728343210856783 m/s. The
+% production values are within 6e-9 of them in relative terms. The previous
+% snapshot, from the unscaled basis, was within 1.8e-7.
 assertNumericClose(aeResult.phaseVelocity_mps([1 18 35]), ...
-    [2.455677508988490; 4.939957050001901; 6.728343229778789], 1e-12, ...
+    [2.455677155838596; 4.939957950084748; 6.728343248996545], 1e-12, ...
     'AE IOP/HGO atlasA0 Cp snapshot changed.');
 
 fprintf('test_lightweight_numerical_regression passed. Solver snapshots are unchanged.\n');

@@ -14,7 +14,6 @@ params.fluidBulkModulus = 2.2e9;
 params.frequency = logspace(log10(1000), log10(15e3), 35);
 
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 options.atlasBranchPolicy = "atlasA0";
 options.atlasNumYPoints = 600;

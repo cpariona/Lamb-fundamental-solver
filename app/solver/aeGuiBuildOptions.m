@@ -4,5 +4,6 @@ function aeOptions = aeGuiBuildOptions(executionProfile)
     'DefaultProfile', "Balanced", ...
     'DefaultSource', "Solver GUI default", ...
     'Surface', "SolverGUI");
+aeOptions.executionProfile = profileMetadata.requestedExecutionProfile;
 aeOptions.executionProfileMetadata = profileMetadata;
 end

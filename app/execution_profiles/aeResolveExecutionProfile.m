@@ -20,8 +20,6 @@ surface = canonicalSurface(p.Results.Surface);
 surfaceOverrides = buildSurfaceOverrides(surface, p.Results.Overrides);
 [options, configurationMetadata] = lamb.models.acoustoelastic_iop_hgo.configuration.aeResolveConfiguration(surfaceOverrides, ...
     'NumericalPreset', numericalPreset);
-options.executionProfile = profile;
-options.robustness = profile;
 
 metadata.internalSolverPreset = "";
 metadata.internalAtlasPreset = configurationMetadata.internalAtlasPreset;
@@ -50,9 +48,12 @@ function overrides = buildSurfaceOverrides(surface, requestedOverrides)
 overrides = struct();
 if ismember(surface, ["SolverGUI", "FitTool"])
     overrides = struct( ...
-        'M54_variant', "corrected", ...
         'atlasBranchPolicy', "atlasA0");
 end
+% The application carries the profile next to the solver options.
+applicationFields = {'executionProfile', 'robustness', 'executionProfileMetadata'};
+requestedOverrides = rmfield(requestedOverrides, ...
+    intersect(applicationFields, fieldnames(requestedOverrides)));
 overrides = guiMergeStructs(overrides, requestedOverrides);
 end
 

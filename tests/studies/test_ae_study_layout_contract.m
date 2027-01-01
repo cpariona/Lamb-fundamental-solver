@@ -62,7 +62,6 @@ end
 
 function options = diagnosticOptions()
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
-options.M54_variant = "corrected";
 options.normalizeRows = false;
 end
 

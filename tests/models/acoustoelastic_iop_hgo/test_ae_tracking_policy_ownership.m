@@ -13,8 +13,7 @@ end
 function assertLocalMinimaContract()
 cGrid = [10; 20; 30; 40; 50];
 objective = [5; 1; 5; 2; 6];
-options = struct('refineLocalMinima', false);
-minima = lamb.models.acoustoelastic_iop_hgo.tracking.aeFindAtlasLocalMinima(cGrid, objective, 10, 4, options);
+minima = lamb.models.acoustoelastic_iop_hgo.tracking.aeFindAtlasLocalMinima(cGrid, objective, 10, 4);
 assert(isequal(minima.Cp_mps, [20; 40]));
 assert(isequal(minima.y, [2; 4]));
 assert(isequal(minima.Objective, [1; 2]));
