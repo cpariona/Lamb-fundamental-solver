@@ -263,9 +263,8 @@ verifyEqual(testCase,wider.displayLimits,scaled.displayLimits);
 blocked=study;blocked.exportFigure=true;blocked.figureFolder=fullfile(root,'blocked');
 mkdir(blocked.figureFolder);fclose(fopen(fullfile(blocked.figureFolder,'inversion.fig'),'w'));
 before=numel(findall(groot,'Type','figure'));
-failed=false;
-try renderOceInversionStudy(blocked,inputs,native,review,family);catch,failed=true;end
-verifyTrue(testCase,failed);
+verifyError(testCase,@()renderOceInversionStudy(blocked,inputs,native,review,family), ...
+    'lamb:visualization:OutputExists');
 verifyEqual(testCase,numel(findall(groot,'Type','figure')),before);
 verifyEmpty(testCase,fig);
 verifyEqual(testCase,evidence.observations.selected,mask);
