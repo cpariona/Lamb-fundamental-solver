@@ -12,6 +12,13 @@ assert(isfolder(first) && isfolder(second) && first ~= second && ...
     'Every run must create its own folder under <root>/<model>/<task>.');
 
 repoRoot = testRepositoryRoot(mfilename('fullpath'));
+[parentFolder, name] = fileparts(repoRoot);
+try
+    resolveStudyOutputFolder(parentFolder, name, 'case_a');
+    error('test:NotRefused', 'A model folder led back into the repository.');
+catch exception
+    assert(strcmp(exception.identifier, 'lamb:study:OutputRoot'), exception.message);
+end
 for refused = [string(repoRoot), fullfile(repoRoot, "studies"), ...
         fullfile(repoRoot, "..", upper(extractAfter(repoRoot, fileparts(repoRoot) + string(filesep)))), "Results"]
     try

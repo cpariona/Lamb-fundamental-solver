@@ -1012,6 +1012,10 @@ c=baseCase(root,"Stretch_1p00000");
 c.outputTag="review.";
 verifyError(testCase,@()resolveOceInversionPaths(c,"AEAlphaGamma"), ...
     'lamb:study:UnsafeOutputPath');
+repository=fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
+c.inversionsRoot=repository;c.outputTag="review";
+verifyError(testCase,@()resolveOceInversionPaths(c,"AEAlphaGamma"),'lamb:study:InversionsRoot');
+c=rmfield(c,'inversionsRoot');
 c.outputTag="review";c.outputRelativeFolder="Results/review./AEAlphaGamma";
 verifyError(testCase,@()resolveOceInversionPaths(c,"AEAlphaGamma"), ...
     'lamb:study:UnsafeOutputPath');

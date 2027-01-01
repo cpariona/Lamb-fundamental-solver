@@ -33,7 +33,9 @@ fprintf('aeRunAtlasBranch complete. Valid points: %d/%d\n', ...
     nnz(validMask), numel(result.phaseVelocity_mps));
 
 figure('Color', 'w');
-plot(result.frequency_Hz(validMask) ./ 1e3, result.phaseVelocity_mps(validMask), 'o-', 'LineWidth', 1.2);
+phaseSpeed = result.phaseVelocity_mps(:);
+phaseSpeed(~validMask) = nan; % Keep solver gaps visible.
+plot(result.frequency_Hz(:) ./ 1e3, phaseSpeed, 'o-', 'LineWidth', 1.2);
 grid on;
 xlabel('Frequency [kHz]');
 ylabel('Phase speed [m/s]');

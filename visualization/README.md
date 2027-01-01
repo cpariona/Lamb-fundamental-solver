@@ -314,8 +314,7 @@ it does not crop to content, so different labels cannot change output dimensions
 Review PNGs use the same full-canvas print operation. It requires an explicit output root
 and deterministic safe basename, rejects an existing destination of either type,
 and never writes a native MAT result. No callbacks or cleanup objects are stored
-in figure data. The existing GUI renderer/export and sensitivity FIG/PNG owner
-are unchanged; integration does not depend on study functions.
+in figure data. Sensitivity studies use the same export, in the folder of their run.
 
 Future renderers should consume their family's native outputs and reuse only
 appropriate display-limit/export conventions. They must preserve each family's
