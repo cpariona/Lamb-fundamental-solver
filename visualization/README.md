@@ -316,7 +316,7 @@ and deterministic safe basename, rejects an existing destination of either type,
 and never writes a native MAT result. No callbacks or cleanup objects are stored
 in figure data. Sensitivity studies use the same export, in the folder of their run.
 `isInsideRepository` tells every writer whether a destination lies in the checkout,
-also through a link or junction.
+also through a link, a junction or a network share.
 
 Future renderers should consume their family's native outputs and reuse only
 appropriate display-limit/export conventions. They must preserve each family's

@@ -123,6 +123,7 @@ results = table(Entrypoint, Path, EntryType, OwningArea, Category, ...
     ErrorIdentifier, ErrorMessage, HardTimeoutAvailable, TimeoutSeconds, ...
     MeasuredAtCommit, MATLABRelease, Platform, Notes);
 if options.WriteCsv
+    addpath(fullfile(repoRoot, 'visualization')); % isInsideRepository; the session path is restored on exit.
     writeMeasurements(sortrows(results, 'Entrypoint'), options.OutputFile);
 end
 end

@@ -19,8 +19,10 @@ try
 catch exception
     assert(strcmp(exception.identifier, 'lamb:study:OutputRoot'), exception.message);
 end
+checkout = string(name);
+if ispc, checkout = upper(checkout); end % Letter case does not separate folders there.
 for refused = [string(repoRoot), fullfile(repoRoot, "studies"), ...
-        fullfile(repoRoot, "..", upper(extractAfter(repoRoot, fileparts(repoRoot) + string(filesep)))), "Results"]
+        fullfile(repoRoot, "..", checkout), "Results"]
     try
         resolveStudyOutputFolder(refused, 'unit_model', 'case_a');
         error('test:NotRefused', 'Output root was accepted: %s', refused);
