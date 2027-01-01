@@ -20,7 +20,6 @@ trueParams.IOP = 15 * 133.322;
 trueParams.frequency = logspace(log10(300), log10(15e3), 35);
 
 solverOptions = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitOptions("Fast");
-solverOptions.usePhysicalCpWindow = false;
 
 [CpSynthetic_mps, syntheticRaw] = lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(trueParams, trueParams.frequency, "atlasA0", solverOptions);
 validMask = syntheticRaw.validMask(:);

@@ -27,6 +27,10 @@ diagnostic = lamb.models.acoustoelastic_iop_hgo.configuration.aeDefaultDiagnosti
 assert(diagnostic.numCpScanPoints == 555);
 assert(diagnostic.trackingMethod == "globalScan");
 
+% A misspelt or retired option must not be ignored.
+assertErrorContains(@()lamb.models.acoustoelastic_iop_hgo.configuration.aeResolveConfiguration( ...
+    struct('M54_variant', "typo")), 'Unknown AE option: M54_variant');
+
 accepted = struct('IOP', [], 'R', [], 'thickness', [], 'mu', [], 'k1', [], ...
     'k2', [], 'rho', [], 'rhoF', [], 'fluidBulkModulus', [], 'frequency', []);
 lamb.models.acoustoelastic_iop_hgo.configuration.aeValidateRequest(accepted, 'Context', "iopSolver");

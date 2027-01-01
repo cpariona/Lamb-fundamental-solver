@@ -55,6 +55,9 @@ if mod(numel(varargin), 2) ~= 0
     error('Options must be supplied as name-value pairs.');
 end
 for i = 1:2:numel(varargin)
+    if ~isfield(options, varargin{i})
+        error('aeDefaultOptions:UnknownOption', 'Unknown AE option: %s.', varargin{i});
+    end
     options.(char(varargin{i})) = varargin{i+1};
 end
 options.atlasBranchPolicy = lamb.models.acoustoelastic_iop_hgo.configuration.aeNormalizeBranchPolicy(options.atlasBranchPolicy);

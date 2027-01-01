@@ -68,6 +68,9 @@ end
 
 problem = struct();
 problem.modelFamily = "acoustoelastic_iop_hgo";
+% Saved fits are reused only when this value matches. Change it whenever the
+% same request would give different speeds.
+problem.solverRevision = "stable-basis-1";
 problem.branchName = branchName;
 problem.experimental = experimental;
 problem.baseParams = baseParams;

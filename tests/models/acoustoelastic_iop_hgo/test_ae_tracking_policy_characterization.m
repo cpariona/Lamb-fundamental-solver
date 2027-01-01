@@ -68,7 +68,6 @@ function assertContinuousRefinement()
 params = representativeParams(logspace(log10(300), log10(15e3), 35));
 options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
 options.normalizeRows = false;
-options.usePhysicalCpWindow = false;
 options.atlasNumYPoints = 300;
 options.atlasTopNMinima = 12;
 options.atlasBranchPolicy = "atlasA0";

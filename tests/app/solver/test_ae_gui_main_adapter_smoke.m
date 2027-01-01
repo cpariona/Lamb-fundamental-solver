@@ -129,7 +129,7 @@ end
 baseParams.fmin = 300;
 request = aeGuiBuildRequest(baseParams, controls, "Balanced");
 request.params.frequency = unique(supportedFrequency);
-comparison = lamb.models.acoustoelastic_iop_hgo.aeSolveBranch(request.params, request.options);
+comparison = aeGuiRunModel(request).metadata.modelResult;
 assert(all(comparison.validMask));
 assert(isequaln(comparison.selectedBranch, reference.selectedBranch));
 for i = 1:numel(results)

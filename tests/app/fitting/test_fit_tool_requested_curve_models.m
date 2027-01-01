@@ -39,7 +39,6 @@ aeParams = localDefaultAEParams();
 aeFrequency_Hz = aeParams.frequency(:);
 [aeOptions, ~] = aeResolveExecutionProfile("Fast", 'DefaultProfile', "Fast", 'DefaultSource', "test");
 aeOptions.normalizeRows = false;
-aeOptions.usePhysicalCpWindow = false;
 aeOptions.atlasBranchPolicy = "atlasA0";
 aeOptions.atlasInitializationNumFrequencyPoints = 50;
 [aeCp_mps, aeRaw] = lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(aeParams, aeFrequency_Hz, "atlasA0", aeOptions);
