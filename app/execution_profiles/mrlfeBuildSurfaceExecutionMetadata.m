@@ -7,9 +7,6 @@ addParameter(p, 'RoutePolicy', "lamb.models.mrlfe.mrlfeSolve", @(x)ischar(x) || 
 addParameter(p, 'OptimizerProfile', "", @(x)ischar(x) || isstring(x));
 addParameter(p, 'GridPolicy', "", @(x)ischar(x) || isstring(x));
 addParameter(p, 'EtaS', [], @(x)isempty(x) || (isnumeric(x) && isscalar(x)));
-% Fixed compatibility input; reported termination policies come from modelResults.
-addParameter(p, 'A0Policy', "physicalTail", ...
-    @(x)(ischar(x) || isstring(x)) && isequal(string(x), "physicalTail"));
 parse(p, varargin{:});
 
 results = normalizeResults(modelResults);

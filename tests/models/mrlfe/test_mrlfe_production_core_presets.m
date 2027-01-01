@@ -6,7 +6,7 @@ fprintf('-------------------------------------------\n');
 
 for preset = ["fast", "balanced", "robust", "dense"]
     for branch = ["A0Like", "S0Like"]
-        result = lamb.models.mrlfe.mrlfeSolve(localRequest(branch, 0.05, preset, "physicalTail"));
+        result = lamb.models.mrlfe.mrlfeSolve(localRequest(branch, 0.05, preset));
         assert(result.execution.requestedPreset == preset, 'Requested preset mismatch.');
         assert(result.execution.effectivePreset == preset, 'Effective preset mismatch.');
         assert(any(result.validMask & isfinite(result.phaseVelocity_mps)), ...
@@ -17,7 +17,7 @@ end
 fprintf('mRLFE production core preset test passed.\n');
 end
 
-function request = localRequest(branch, etaS, preset, terminationPolicy)
+function request = localRequest(branch, etaS, preset)
 request = struct();
 request.branch = string(branch);
 request.frequency_Hz = linspace(1000, 6000, 10).';
@@ -26,6 +26,5 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', string(preset));
 request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', string(terminationPolicy));
 request.fallback = struct('policy', "none");
 end

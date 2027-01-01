@@ -15,25 +15,35 @@ remain explicit.
 `tracking/mrlfeBuildSeed` owns the sole intentional cross-family dependency and
 must obtain its seed through
 `lamb.models.rayleigh_lamb.rlComputeFundamentalLambModes`. Core construction,
-solvers, policies, or result builders must not create an alternate RL route.
+solvers or result builders must not create an alternate RL route.
 
 ## Numerical invariants
 
-- Preserve elastic and viscoelastic branch identity, candidate generation,
-  prediction, residual scoring, adaptive continuation, and robust-start rules.
-- Coarse scanning and rescue scanning have distinct established roles. Do not
-  change their densities, windows, candidate counts, or activation semantics
-  during structural work.
-- Discrete candidate identity is selected before continuous refinement of the
-  selected candidate. Refinement improves that candidate; it must not select a
-  different branch.
-- `trackerEdgeGuardPoints` is `4` on the maintained route. Do not replace it
-  with a solver-local fallback or surface-specific value.
+- The wavenumber k is a root of `det(M) = 0`. It is real without viscosity and
+  complex with it. Do not replace it by the real k that minimizes a residual.
+- Fields vary as `exp(1i*(omega*t - k*x))`, so that `imag(k) <= 0`. Report
+  `omega/real(k)` as phase speed and `-imag(k)` as attenuation in Np/m.
+- The mode is set by the public Rayleigh-Lamb seed at a frequency that depends
+  only on the plate. `tracking/mrlfeFollowRoot` keeps it by continuity. Do not
+  rank candidates or let the requested frequencies select the mode.
+- A root is accepted only when it converges next to its prediction and makes M
+  singular. If it is lost, the branch ends and `termination` reports it. Do not
+  interpolate over it, smooth it or replace it.
 - Preserve requested-frequency coverage, internal-grid precedence, numerical
-  presets, and diagnostic override reporting.
+  presets, and diagnostic override reporting. Presets set the step of the
+  internal frequency grid, not the accuracy of each root.
 
-## Policy and results
+## Limits
 
-`A0Like` uses `physicalTail`; `S0Like` uses `none`. Production fallback remains
-`none`. Preserve termination evidence, quality evaluation, neutral engine names,
-requested/effective configuration, and the public result schema.
+- The waves are bound to the plate, so the phase speed must be below the fluid
+  sound speed. Leaky waves are not followed.
+- At high frequency `A0Like` tends to an interface wave on the fluid side and
+  `S0Like` to a surface wave on the free side.
+- With strong damping `-imag(k)` can exceed `real(k)`. The root is still correct,
+  but its phase speed is hardly measurable.
+
+## Results
+
+Production fallback remains `none`. Preserve termination evidence, quality
+evaluation, neutral engine names, requested/effective configuration, and the
+public result schema.

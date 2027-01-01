@@ -15,7 +15,6 @@ options.executionProfile = profile;
 options.effectiveExecutionProfile = profile;
 options.robustness = profile;
 options.mrlfeParams = mrlfeResolveParams(guiRequest, options);
-options.mrlfeA0Policy = "physicalTail";
 
 branchNames = mrlfeSelectedBranches(options);
 [resolvedProfileOptions, ~] = mrlfeResolveExecutionProfile(branchNames(1), profile, ...
@@ -36,8 +35,7 @@ profileMetadata.effectiveExecutionProfile = profile;
 profileMetadata.internalSolverPreset = profile;
 profileMetadata = mrlfeBuildSurfaceExecutionMetadata(profileMetadata, modelResults, ...
     'SurfaceDefault', "Balanced", 'RoutePolicy', "lamb.models.mrlfe.mrlfeSolve", ...
-    'EtaS', modelResults{1}.configuration.effective.parameters.etaS_Pas, ...
-    'A0Policy', "physicalTail");
+    'EtaS', modelResults{1}.configuration.effective.parameters.etaS_Pas);
 status = "success";
 if ~profileMetadata.qualityAccepted
     status = "partial";
@@ -70,7 +68,6 @@ mrlfeParams = guiGetStructField(options, 'mrlfeParams', lamb.models.mrlfe.config
 if isfield(guiRequest, 'mrlfeParams') && isstruct(guiRequest.mrlfeParams)
     mrlfeParams = guiRequest.mrlfeParams;
 end
-mrlfeParams.solveComplexK = false;
 mrlfeParams.etaL = 0;
 mrlfeParams.useComplexLambda = false;
 end

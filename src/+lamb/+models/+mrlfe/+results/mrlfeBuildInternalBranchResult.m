@@ -1,4 +1,4 @@
-function solverResult = mrlfeBuildInternalBranchResult(problem, configuration, branchSolve, engineName, referenceOracle)
+function solverResult = mrlfeBuildInternalBranchResult(problem, configuration, branchSolve)
 %MRLFEBUILDINTERNALBRANCHRESULT Build normalized internal solver output.
 
 [branch, Cp_mps] = resampleBranch(branchSolve, problem.frequencyRequested_Hz);
@@ -14,8 +14,7 @@ solverResult.branchSolve = branchSolve;
 solverResult.params = problem.params;
 solverResult.options = configuration.internalOptions;
 solverResult.executionPath = struct( ...
-    'engine', string(engineName), ...
-    'referenceOracle', string(referenceOracle), ...
+    'engine', configuration.internalEngine, ...
     'requestedPreset', configuration.requestedPreset, ...
     'effectivePreset', configuration.effectivePreset);
 solverResult.routeQuality = summarizeBranchQuality(branchSolve);
@@ -31,7 +30,7 @@ branchOut.frequency = frequencyRequested_Hz;
 branchOut.omega = 2 * pi * frequencyRequested_Hz;
 branchOut.Cp = interpolateNumeric(CpSolve_mps, frequencySolve_Hz, frequencyRequested_Hz);
 
-numericFields = {'k', 'kReal', 'kImag', 'attenuation', 'kThickness', 'residual', 'score', 'seedK', 'seedCp'};
+numericFields = {'k', 'kReal', 'attenuation', 'kThickness'};
 for i = 1:numel(numericFields)
     fieldName = numericFields{i};
     if isfield(branchIn, fieldName)
@@ -39,7 +38,7 @@ for i = 1:numel(numericFields)
     end
 end
 
-logicalFields = {'validResidual', 'validReference', 'validSmooth', 'validCp', 'validAttenuation', 'valid'};
+logicalFields = {'validCp', 'valid'};
 for i = 1:numel(logicalFields)
     fieldName = logicalFields{i};
     if isfield(branchIn, fieldName)

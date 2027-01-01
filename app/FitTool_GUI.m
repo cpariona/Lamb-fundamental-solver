@@ -80,7 +80,6 @@ onFitModelChanged();
         fitControls.freeParam.Value = char(fitIds(1));
         fitParameterState = guiBuildFitParameterState(modelFamily, fitIds(1));
         updateParameterTable();
-        updateModelSpecificControls(modelFamily);
         fitControls.status.Text = sprintf('Fit status: selected model %s.', string(family.label));
     end
 
@@ -447,7 +446,6 @@ onFitModelChanged();
 
         switch getSelectedModelFamily()
             case "mrlfe"
-                parts.controls.mrlfeA0Policy = "physicalTail";
                 parts.fitOptions.optimizerOptions = optimset( ...
                     'Display', 'off', 'MaxIter', 35, 'MaxFunEvals', 80, 'TolX', 1e-5);
             case "acoustoelastic_iop_hgo"
@@ -493,8 +491,7 @@ onFitModelChanged();
                 [params, resolvedControls] = guiResolveFitModelSetup(modelFamily, lamb.fitting.mrlfe.mrlfeDefaultFitParameters(), parts);
                 frequency_Hz = linspace(1000, 8000, 10).';
                 options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, ...
-                    'EtaS', resolvedControls.etaS, ...
-                    'A0Policy', "physicalTail");
+                    'EtaS', resolvedControls.etaS);
                 options.mrlfeParams.fluidDensity = resolvedControls.fluidDensity;
                 options.mrlfeParams.fluidSoundSpeed = resolvedControls.fluidSoundSpeed;
                 Cp_mps = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, options);
@@ -511,16 +508,6 @@ onFitModelChanged();
             otherwise
                 error('Unsupported fitting model family: %s.', modelFamily);
         end
-    end
-
-    function updateModelSpecificControls(modelFamily)
-        if modelFamily == "mrlfe"
-            visibility = 'on';
-        else
-            visibility = 'off';
-        end
-        fitControls.a0PolicyLabel.Visible = visibility;
-        fitControls.a0Policy.Visible = visibility;
     end
 
     function modelFamily = getSelectedModelFamily()
@@ -644,10 +631,7 @@ onFitModelChanged();
                     'Surface', "fit", ...
                     'DefaultProfile', "Fast", ...
                     'DefaultSource', "FitTool synthetic default", ...
-                    'EtaS', etaS, ...
-                    'A0Policy', string(getControlField(parts.controls, 'mrlfeA0Policy', "physicalTail")));
-                % The resolver reports the A0 policy as route, also for S0Like.
-                metadata.routePolicy = "lamb.models.mrlfe.mrlfeSolve";
+                    'EtaS', etaS);
             case "acoustoelastic_iop_hgo"
                 [~, metadata] = aeResolveExecutionProfile(parts.controls, ...
                     'DefaultProfile', "Fast", ...

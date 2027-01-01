@@ -30,7 +30,6 @@ geometry = getRequired(request, 'geometry', 'mrlfe:InvalidGeometry');
 fluid = getRequired(request, 'fluid', 'mrlfe:InvalidFluid');
 numerics = getRequired(request, 'numerics', 'mrlfe:InvalidNumericalPreset');
 selection = getRequired(request, 'selection', 'mrlfe:InvalidSelectionStrategy');
-termination = getRequired(request, 'termination', 'mrlfe:InvalidTerminationPolicy');
 fallback = getRequired(request, 'fallback', 'mrlfe:InvalidFallbackPolicy');
 
 validatePositive(material, 'mu_Pa', 'mrlfe:InvalidMaterial');
@@ -50,11 +49,6 @@ lamb.models.mrlfe.configuration.mrlfeGetNumericalPreset(getRequired(numerics, 'p
 strategy = string(getRequired(selection, 'strategy', 'mrlfe:InvalidSelectionStrategy'));
 if strategy ~= "adaptive"
     error('mrlfe:InvalidSelectionStrategy', 'Unsupported mRLFE selection strategy "%s".', strategy);
-end
-
-policy = string(getRequired(termination, 'policy', 'mrlfe:InvalidTerminationPolicy'));
-if ~(policy == "physicalTail" || policy == "none" || policy == "continuity")
-    error('mrlfe:InvalidTerminationPolicy', 'Unsupported mRLFE termination policy "%s".', policy);
 end
 
 fallbackPolicy = string(getRequired(fallback, 'policy', 'mrlfe:InvalidFallbackPolicy'));

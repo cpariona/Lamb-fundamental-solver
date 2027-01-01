@@ -27,13 +27,6 @@ switch kind
             otherwise
                 label = value;
         end
-    case "policy"
-        switch value
-            case "physicalTail"
-                label = "Physical tail";
-            otherwise
-                label = value;
-        end
     case "quality"
         text = replace(value, "_", " ");
         if strlength(text) == 0

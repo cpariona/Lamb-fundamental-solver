@@ -48,10 +48,5 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', string(preset));
 request.selection = struct('strategy', "adaptive");
-if branch == "A0Like"
-    request.termination = struct('policy', "physicalTail");
-else
-    request.termination = struct('policy', "none");
-end
 request.fallback = struct('policy', "none");
 end

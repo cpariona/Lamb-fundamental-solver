@@ -41,7 +41,7 @@ assertPlotDataIsValid(rlPlotDataK, 'Rayleigh-Lamb normalized kThickness plot dat
 
 %% mRLFE normalized adapter, etaS = 0 elastic limit
 [mrlfeOptions, ~] = mrlfeResolveExecutionProfile("A0Like", "Fast", ...
-    'Surface', "main", 'EtaS', 0, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', 0);
 mrlfeOptions.branchNames = "A0Like";
 mrlfeOptions.mrlfeParams.solveComplexK = false;
 mrlfeOptions.mrlfeParams.etaS = 0;

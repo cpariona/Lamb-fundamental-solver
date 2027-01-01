@@ -67,7 +67,7 @@ params.rho = 1070;
 params.nu = 0.4999;
 
 [options, ~] = mrlfeResolveExecutionProfile(branchName, "Fast", ...
-    'Surface', "main", 'EtaS', etaS, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', etaS);
 options.branchNames = branchName;
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...

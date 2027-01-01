@@ -180,7 +180,6 @@ updateAxisFieldState();
         options.runMRLFE = logical(modelControls.mrlfe.computeRealK.Value);
         requestedA0Like = logical(modelControls.mrlfe.computeA0Like.Value);
         requestedS0Like = logical(modelControls.mrlfe.computeS0Like.Value);
-        options.mrlfeA0Policy = "physicalTail";
 
         if options.runMRLFE
             if ~requestedA0Like && ~requestedS0Like

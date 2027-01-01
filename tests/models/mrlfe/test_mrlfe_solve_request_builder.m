@@ -15,19 +15,19 @@ params = struct('mu', 81e3, 'etaS', 0.07, 'rho', 1060, 'nu', 0.495, ...
 options = struct('mrlfeNumericalPreset', "balanced", ...
     'mrlfeParams', struct('etaS', 0.09, 'fluidDensity', 1010, 'fluidSoundSpeed', 1510));
 a0 = lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params, frequency_Hz, "A0Like", options);
-assertRequest(a0, "A0Like", "balanced", "physicalTail", 0.07);
+assertRequest(a0, "A0Like", "balanced", 0.07);
 assert(a0.material.mu_Pa == params.mu && a0.material.rho_kgm3 == params.rho);
 assert(a0.material.nu == params.nu && a0.geometry.thickness_m == params.thickness);
 assert(a0.fluid.density_kgm3 == params.fluidDensity);
 assert(a0.fluid.soundSpeed_mps == params.fluidSoundSpeed);
 
 s0 = lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(rmfield(params, 'etaS'), frequency_Hz, "S0Like", options);
-assertRequest(s0, "S0Like", "balanced", "none", 0.09);
+assertRequest(s0, "S0Like", "balanced", 0.09);
 
 canonical = struct('mu_Pa', 82e3, 'etaS_Pas', 0, 'rho_kgm3', 1070, 'nu', 0.49, ...
     'thickness_m', 0.55e-3, 'fluidDensity_kgm3', 997, 'fluidSoundSpeed_mps', 1492);
 canonicalRequest = lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(canonical, frequency_Hz, "A0Like", struct());
-assertRequest(canonicalRequest, "A0Like", "fast", "physicalTail", 0);
+assertRequest(canonicalRequest, "A0Like", "fast", 0);
 assert(canonicalRequest.fluid.density_kgm3 == canonical.fluidDensity_kgm3);
 assert(canonicalRequest.fluid.soundSpeed_mps == canonical.fluidSoundSpeed_mps);
 
@@ -45,11 +45,10 @@ assertErrorId(@() lamb.models.mrlfe.configuration.mrlfeBuildSolveRequest(params,
 fprintf('Model-owned mRLFE solve-request builder test passed.\n');
 end
 
-function assertRequest(request, branch, preset, termination, etaS)
+function assertRequest(request, branch, preset, etaS)
 assert(request.branch == branch);
 assert(request.numerics.preset == preset);
 assert(request.selection.strategy == "adaptive");
-assert(request.termination.policy == termination);
 assert(request.fallback.policy == "none");
 assert(request.material.etaS_Pas == etaS);
 end

@@ -23,13 +23,12 @@ configuration.requestedPreset = string(resolvedRequest.numerics.preset);
 configuration.effectivePreset = preset.name;
 configuration.numericalPreset = preset;
 configuration.selectionStrategy = string(resolvedRequest.selection.strategy);
-configuration.terminationPolicy = string(resolvedRequest.termination.policy);
 configuration.fallbackPolicy = string(resolvedRequest.fallback.policy);
 configuration.internalEngine = ternary(etaS > 0, "viscoelastic_adaptive", "elastic_adaptive");
 configuration.request = resolvedRequest;
 configuration.parameters = publicParametersFromRequest(resolvedRequest);
 configuration.solverParams = buildSolverParams(resolvedRequest);
-configuration.internalOptions = buildInternalOptions(resolvedRequest, preset);
+configuration.internalOptions = buildInternalOptions(resolvedRequest);
 configuration.qualityOptions = defaultOptions.quality;
 configuration.public = struct( ...
     'requested', struct( ...
@@ -71,18 +70,6 @@ requestOut.fluid = setDefault(requestOut.fluid, 'soundSpeed_mps', defaults.fluid
 requestOut.numerics = mergeStructField(requestOut, 'numerics', defaultOptions.numerics);
 requestOut.selection = mergeStructField(requestOut, 'selection', defaultOptions.selection);
 requestOut.fallback = mergeStructField(requestOut, 'fallback', defaultOptions.fallback);
-
-if ~isfield(requestOut, 'termination') || ~isstruct(requestOut.termination)
-    requestOut.termination = struct();
-end
-if ~isfield(requestOut.termination, 'policy') || isempty(requestOut.termination.policy)
-    branch = string(requestOut.branch);
-    if branch == "A0Like"
-        requestOut.termination.policy = defaultOptions.termination.A0Like;
-    else
-        requestOut.termination.policy = defaultOptions.termination.S0Like;
-    end
-end
 end
 
 function s = setDefault(s, fieldName, defaultValue)
@@ -131,7 +118,6 @@ options = struct( ...
     'frequency_Hz', directField(request, 'frequency_Hz'), ...
     'numerics', directStructField(request, 'numerics'), ...
     'selection', directStructField(request, 'selection'), ...
-    'termination', directStructField(request, 'termination'), ...
     'fallback', directStructField(request, 'fallback'));
 end
 
@@ -142,7 +128,6 @@ options = struct( ...
     'frequency_Hz', request.frequency_Hz(:), ...
     'numerics', request.numerics, ...
     'selection', request.selection, ...
-    'termination', request.termination, ...
     'fallback', request.fallback, ...
     'numericalPreset', preset, ...
     'internalEngine', configuration.internalEngine);
@@ -184,30 +169,12 @@ params = struct( ...
     'frequencySpacing', "linspace");
 end
 
-function options = buildInternalOptions(request, preset)
-branch = string(request.branch);
-etaS = request.material.etaS_Pas;
-options = struct( ...
-    'residualTolerance', 1e-4, ...
-    'residualMethod', "minSingularValueRatio", ...
-    'residualFloor', 1e-14, ...
-    'trackerEdgeGuardPoints', 4);
+function options = buildInternalOptions(request)
+options = struct();
 options.mrlfeParams = lamb.models.mrlfe.configuration.mrlfeDefaultInternalParameters();
 options.mrlfeParams.fluidDensity = request.fluid.density_kgm3;
 options.mrlfeParams.fluidSoundSpeed = request.fluid.soundSpeed_mps;
-options.mrlfeParams.etaS = etaS;
-options.mrlfeParams.etaL = 0;
-options.mrlfeParams.useComplexLambda = false;
-options.mrlfeParams.solveComplexK = false;
-options.trackerCpScanPoints = preset.scanPoints;
-options.trackerRescueCpScanPoints = preset.rescueScanPoints;
-options.trackerCandidateCount = preset.candidateCount;
-options.trackerRefineCandidates = false;
-options.trackerWindows = preset.adaptiveWindows;
-options.robustStartEnabled = branch == "A0Like";
-options.robustStartCandidateFrequencies_Hz = [75 100 150 200 300 500 750 1000];
-options.robustStartMinValidRun = 8;
-options.robustStartMaxCandidates = 8;
+options.mrlfeParams.etaS = request.material.etaS_Pas;
 end
 
 function out = ternary(condition, a, b)

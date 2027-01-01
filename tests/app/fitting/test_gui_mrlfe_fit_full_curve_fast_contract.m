@@ -12,8 +12,7 @@ params = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 params.mu = 75e3;
 params.etaS = etaS;
 
-solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', etaS, ...
-    'A0Policy', "physicalTail");
+solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', etaS);
 
 [CpSynthetic, rawSynthetic] = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, branchName, solverOptions);
 assert(rawSynthetic.evaluationPath.routeFamily == "public_solver", 'Synthetic setup should use public solver route family.');
@@ -44,8 +43,7 @@ request = guiBuildFitRequest("mrlfe", ...
     'initialGuess', fitConfig.initialGuess, ...
     'bounds', fitConfig.bounds, ...
     'controls', struct('robustness', "Fast", 'etaS', fitConfig.initialGuess.etaS, ...
-        'fluidDensity', 1000, 'fluidSoundSpeed', 1500, ...
-        'mrlfeA0Policy', "physicalTail"));
+        'fluidDensity', 1000, 'fluidSoundSpeed', 1500));
 
 normalized = guiNormalizeFitResult(fitResult, request);
 assert(isfield(normalized, 'fullCurve'), 'Normalized fit must include the display curve.');

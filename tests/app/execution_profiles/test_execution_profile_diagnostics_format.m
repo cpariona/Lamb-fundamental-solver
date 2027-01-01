@@ -55,8 +55,7 @@ assertNotContains(aeLines, "solver preset:");
     'Surface', "fit", ...
     'DefaultProfile', "Fast", ...
     'DefaultSource', "FitTool default", ...
-    'EtaS', 0, ...
-    'A0Policy', "physicalTail");
+    'EtaS', 0);
 mrlfeMetadata.actualRoute = "elastic_adaptive";
 mrlfeLines = guiFormatExecutionProfileDiagnostics(mrlfeMetadata, ...
     'Surface', "FitTool", ...
@@ -67,7 +66,7 @@ mrlfeLines = guiFormatExecutionProfileDiagnostics(mrlfeMetadata, ...
     'TotalCount', 10, ...
     'ElapsedSeconds', 7.5, ...
     'Fallback', false, ...
-    'ExtraLines', ["termination policy: physicalTail"]);
+    'ExtraLines', ["termination policy: none"]);
 assertContains(mrlfeLines, "requested: Balanced");
 assertContains(mrlfeLines, "effective: Balanced");
 assertContains(mrlfeLines, "support mode: direct");
@@ -75,28 +74,14 @@ assertContains(mrlfeLines, "solver preset: Balanced");
 assertContains(mrlfeLines, "numerical preset: balanced");
 assertNotContains(mrlfeLines, "atlas preset:");
 assertContains(mrlfeLines, "actual route: elastic_adaptive");
-assertContains(mrlfeLines, "termination policy: physicalTail");
+assertContains(mrlfeLines, "termination policy: none");
 
-%% mRLFE diagnostics report the solved termination policy of each branch.
+%% mRLFE diagnostics report the termination of the solved result.
 quality = struct('accepted', true, 'reason', "accepted");
-a0Result = struct('termination', struct('policy', "physicalTail"), 'quality', quality);
-s0Result = struct('termination', struct('policy', "none"), 'quality', quality);
-a0Lines = guiFormatExecutionProfileDiagnostics( ...
-    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, a0Result, 'A0Policy', "physicalTail"), ...
-    'Model', "mRLFE");
-s0Lines = guiFormatExecutionProfileDiagnostics( ...
-    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, s0Result, 'A0Policy', "physicalTail"), ...
-    'Model', "mRLFE");
-assertContains(a0Lines, "termination policies = physicalTail");
-assertContains(s0Lines, "termination policies = none");
-assertNotContains(s0Lines, "physicalTail");
-try
-    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, a0Result, 'A0Policy', "none");
-    error('test:ExpectedRejection', 'Unsupported A0Policy was accepted.');
-catch exception
-    assert(strcmp(exception.identifier, 'MATLAB:InputParser:ArgumentFailedValidation'), ...
-        'Unexpected error: %s', exception.message);
-end
+result = struct('termination', struct('policy', "none"), 'quality', quality);
+lines = guiFormatExecutionProfileDiagnostics( ...
+    mrlfeBuildSurfaceExecutionMetadata(mrlfeMetadata, result), 'Model', "mRLFE");
+assertContains(lines, "termination policies = none");
 fitToolSource = fileread(which('FitTool_GUI'));
 assert(contains(fitToolSource, '"fit numerical preset: "'));
 assert(~contains(fitToolSource, '"fit atlas preset: "'));

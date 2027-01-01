@@ -8,8 +8,7 @@ params = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
 params.mu = 75e3;
 params.etaS = 0.05;
 frequency_Hz = linspace(1000, 5000, 8).';
-options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'EtaS', params.etaS, ...
-    'A0Policy', "physicalTail");
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions("A0Like", 'EtaS', params.etaS);
 
 [Cp_mps, raw] = lamb.fitting.mrlfe.mrlfeEvaluateFitModel(params, frequency_Hz, "A0Like", options);
 assert(any(isfinite(Cp_mps)), 'Public-solver fitting evaluation must return finite Cp values.');

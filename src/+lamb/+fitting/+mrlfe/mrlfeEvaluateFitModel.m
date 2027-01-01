@@ -9,8 +9,7 @@ if nargin < 3 || isempty(branchName)
     branchName = "A0Like";
 end
 if nargin < 4 || isempty(solverOptions)
-    solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', 0.05, ...
-        'A0Policy', "physicalTail");
+    solverOptions = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', 0.05);
 end
 
 branchName = string(branchName);
@@ -103,10 +102,6 @@ summary.useFitAtlasPreset = logical(preset.useFitAtlasPreset);
 summary.preset = string(modelResult.execution.effectivePreset);
 summary.publicPreset = string(modelResult.execution.effectivePreset);
 summary.internalFitAtlasPreset = string(modelResult.execution.effectivePreset);
-summary.atlasCpScanPoints = preset.scanPoints;
-summary.rescueCpScanPoints = preset.rescueScanPoints;
-summary.a0DpCandidates = preset.candidateCount;
-summary.adaptiveWindows = preset.adaptiveWindows;
 summary.requestedPreset = string(modelResult.execution.requestedPreset);
 summary.effectivePreset = string(modelResult.execution.effectivePreset);
 summary.gridPolicy = string(fitGridMetadata.gridPolicy);
@@ -126,7 +121,6 @@ summary.usedUnifiedAtlas = false;
 summary.requestedDirectViscoAtlas = false;
 summary.usedDirectViscoAtlas = false;
 summary.etaS = modelResult.configuration.effective.parameters.etaS_Pas;
-summary.mrlfeA0Policy = modelResult.termination.policy;
 summary.fitAtlasPreset = string(modelResult.execution.effectivePreset);
 summary.internalFitAtlasPreset = string(modelResult.execution.effectivePreset);
 summary.requestedPreset = string(modelResult.execution.requestedPreset);

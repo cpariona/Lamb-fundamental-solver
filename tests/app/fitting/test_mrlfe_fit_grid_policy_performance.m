@@ -26,7 +26,7 @@ for iCase = 1:numel(cases)
     params.rho = 1070;
     params.nu = 0.4999;
 
-    options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(c.branchName, 'EtaS', c.etaS, 'A0Policy', "physicalTail");
+    options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(c.branchName, 'EtaS', c.etaS);
     options.executionProfile = "Fast";
     options.effectiveExecutionProfile = "Fast";
     options.robustness = "Fast";

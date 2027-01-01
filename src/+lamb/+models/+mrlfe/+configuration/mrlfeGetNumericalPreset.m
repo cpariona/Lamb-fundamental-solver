@@ -10,12 +10,8 @@ switch name
     case "fast"
         preset = basePreset();
         preset.name = "fast";
-        preset.description = "Reduced adaptive preset with coarse Cp scanning and dense rescue.";
+        preset.description = "Reduced preset with the coarsest production frequency grid.";
         preset.frequencyStep_Hz = 50;
-        preset.scanPoints = 100;
-        preset.rescueScanPoints = 260;
-        preset.candidateCount = 5;
-        preset.adaptiveWindows = [0.20 0.40 0.80];
         preset.internalFitAtlasPreset = "fast";
         preset.useFitAtlasPreset = true;
 
@@ -24,10 +20,6 @@ switch name
         preset.name = "balanced";
         preset.description = "Balanced production preset with intermediate frequency-grid resolution.";
         preset.frequencyStep_Hz = 25;
-        preset.scanPoints = 420;
-        preset.rescueScanPoints = 420;
-        preset.candidateCount = 6;
-        preset.adaptiveWindows = [0.20 0.35 0.50 0.80];
         preset.internalFitAtlasPreset = "fast";
         preset.useFitAtlasPreset = true;
 
@@ -36,22 +28,14 @@ switch name
         preset.name = "robust";
         preset.description = "Robust production preset with fine frequency-grid resolution.";
         preset.frequencyStep_Hz = 20;
-        preset.scanPoints = 620;
-        preset.rescueScanPoints = 620;
-        preset.candidateCount = 8;
-        preset.adaptiveWindows = [0.20 0.35 0.50 0.80 1.20];
         preset.internalFitAtlasPreset = "dense";
         preset.useFitAtlasPreset = false;
 
     case "dense"
         preset = basePreset();
         preset.name = "dense";
-        preset.description = "Maintained dense/reference atlas configuration.";
+        preset.description = "Reference preset with the finest frequency grid.";
         preset.frequencyStep_Hz = 10;
-        preset.scanPoints = 900;
-        preset.rescueScanPoints = 900;
-        preset.candidateCount = 8;
-        preset.adaptiveWindows = [0.20 0.35 0.50 0.80 1.20];
         preset.internalFitAtlasPreset = "dense";
         preset.useFitAtlasPreset = false;
 

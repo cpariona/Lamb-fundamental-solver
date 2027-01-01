@@ -26,16 +26,9 @@ for i = 1:numel(removedRequestBuilders)
 end
 
 configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(fastRequest());
-assert(configuration.numericalPreset.scanPoints == 100, ...
-    'Fast numerical preset coarse scan density changed.');
-assert(configuration.numericalPreset.rescueScanPoints == 260, ...
-    'Fast numerical preset rescue scan density changed.');
-assert(configuration.internalOptions.trackerCpScanPoints == 100, ...
-    'Fast coarse scan density did not propagate to the tracker configuration.');
-assert(configuration.internalOptions.trackerRescueCpScanPoints == 260, ...
-    'Fast rescue scan density did not propagate to the tracker configuration.');
-assert(configuration.internalOptions.trackerEdgeGuardPoints == 4, ...
-    'The maintained tracker edge guard must resolve to four points.');
+assert(configuration.numericalPreset.frequencyStep_Hz == 50 && ...
+    configuration.internalOptions.mrlfeParams.etaS == 0.05, ...
+    'The request must reach the resolved solver configuration.');
 
 fprintf('mRLFE configuration ownership contract passed.\n');
 end
@@ -63,6 +56,5 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', "fast");
 request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', "physicalTail");
 request.fallback = struct('policy', "none");
 end

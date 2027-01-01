@@ -8,7 +8,6 @@ addParameter(p, 'Surface', "gui", @(x)ischar(x) || isstring(x));
 addParameter(p, 'DefaultProfile', "Fast", @(x)ischar(x) || isstring(x));
 addParameter(p, 'DefaultSource', "default", @(x)ischar(x) || isstring(x));
 addParameter(p, 'EtaS', 0.05, @(x)isnumeric(x) && isscalar(x) && isfinite(x));
-addParameter(p, 'A0Policy', "physicalTail", @(x)ischar(x) || isstring(x));
 parse(p, branchName, profileInput, varargin{:});
 
 branchName = string(p.Results.branchName);
@@ -23,8 +22,7 @@ if ~any(surface == ["gui", "main", "solver", "api", "fit"])
     error('mrlfeResolveExecutionProfile:UnsupportedSurface', ...
         'Unsupported mRLFE profile surface: %s.', surface);
 end
-options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS, ...
-    'A0Policy', p.Results.A0Policy);
+options = lamb.fitting.mrlfe.mrlfeDefaultFitOptions(branchName, 'EtaS', p.Results.EtaS);
 options.executionProfile = requestedProfile;
 options.effectiveExecutionProfile = effectiveProfile;
 options.robustness = requestedProfile;
@@ -38,7 +36,7 @@ metadata.internalSolverPreset = effectiveProfile;
 metadata.internalAtlasPreset = numericalPreset;
 metadata.profileOverrideApplied = false;
 metadata.profileOverrideReason = "";
-metadata.routePolicy = options.mrlfeA0Policy;
+metadata.routePolicy = "lamb.models.mrlfe.mrlfeSolve";
 metadata.optimizerProfile = "";
 metadata.surface = surface;
 metadata.branchName = branchName;

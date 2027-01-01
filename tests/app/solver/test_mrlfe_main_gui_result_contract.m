@@ -15,7 +15,7 @@ params.rho = 1070;
 params.nu = 0.4999;
 
 [options, ~] = mrlfeResolveExecutionProfile("A0Like", "Balanced", ...
-    'Surface', "main", 'EtaS', 0, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', 0);
 options.branchNames = "A0Like";
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...

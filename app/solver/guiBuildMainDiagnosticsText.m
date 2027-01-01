@@ -346,9 +346,6 @@ branches = getField(options, 'branchNames', getField(requestedOptions, 'branchNa
 if ~isempty(branches)
     lines(end+1) = "  requested branches: " + strjoin(string(branches), ", ");
 end
-if isfield(params, 'solveComplexK')
-    lines(end+1) = "  solveComplexK: " + string(logical(params.solveComplexK));
-end
 if isfield(params, 'etaL')
     lines(end+1) = "  etaL: " + string(params.etaL);
 end

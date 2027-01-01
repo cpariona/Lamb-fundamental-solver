@@ -22,17 +22,12 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', string(preset));
 request.selection = struct('strategy', "adaptive");
-if branch == "A0Like"
-    request.termination = struct('policy', "physicalTail");
-else
-    request.termination = struct('policy', "none");
-end
 request.fallback = struct('policy', "none");
 end
 
 function assertResultSchema(result, request)
 required = ["model", "branch", "frequency_Hz", "phaseVelocity_mps", "wavenumber_radpm", ...
-    "validMask", "quality", "termination", "fallback", "execution", "configuration"];
+    "attenuation_Npm", "validMask", "quality", "termination", "fallback", "execution", "configuration"];
 for i = 1:numel(required)
     assert(isfield(result, char(required(i))), 'Missing result field: %s', required(i));
 end

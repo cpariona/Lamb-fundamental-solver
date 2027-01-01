@@ -60,10 +60,10 @@ with local option validation, result assembly and selected-mode quality assessme
 The `approximations` package retains its public analytical-reference operation.
 
 mRLFE keeps request/preset resolution in `configuration`, problem construction
-and residual physics in `core`, seed/discovery/refinement in `tracking`,
-termination in `policies`, output assembly in `results` and selected-curve
-assessment in `quality`. `mrlfeSolve` owns the branch workflow once; explicit
-elastic and viscous option preparation feeds the same seed/tracking/policy chain.
+and the boundary matrix in `core`, the seed and the root follower in `tracking`,
+output assembly in `results` and curve assessment in `quality`. `mrlfeSolve` owns
+the branch workflow once. Elastic and viscous cases use the same follower, with a
+real or a complex wavenumber.
 
 AE retains constitutive/prestress, residual physics, atlas construction,
 tracking/refinement, selection policy, result and quality boundaries. `solvers`
@@ -108,9 +108,8 @@ request/config -> material + geometry -> physical A0/S0 identity
 mRLFE:
 
 ```text
-request/config -> problem -> public RL seed -> discrete candidate discovery
--> selection -> bounded selected-candidate refinement
--> validity/termination -> canonical result
+request/config -> problem -> public RL seed -> root followed in fluid density,
+viscosity and frequency -> complex wavenumber -> canonical result
 ```
 
 AE IOP/HGO:

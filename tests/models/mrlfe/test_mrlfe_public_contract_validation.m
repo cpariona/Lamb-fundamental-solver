@@ -62,10 +62,6 @@ bad.selection.strategy = "modal";
 assertInvalid(bad, 'mrlfe:InvalidSelectionStrategy');
 
 bad = request;
-bad.termination.policy = "legacyFallback";
-assertInvalid(bad, 'mrlfe:InvalidTerminationPolicy');
-
-bad = request;
 bad.fallback.policy = "legacy";
 assertInvalid(bad, 'mrlfe:InvalidFallbackPolicy');
 
@@ -81,7 +77,6 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', "fast");
 request.selection = struct('strategy', "adaptive");
-request.termination = struct('policy', "physicalTail");
 request.fallback = struct('policy', "none");
 end
 

@@ -33,13 +33,8 @@ for i = 1:numel(cases)
             'Viscoelastic engine metadata changed.');
     end
 
-    if cases(i).branch == "A0Like"
-        assert(result.termination.policy == "physicalTail", ...
-            'A0Like termination policy changed.');
-    else
-        assert(result.termination.policy == "none", ...
-            'S0Like termination policy changed.');
-    end
+    assert(result.termination.policy == "none" && ~result.termination.applied, ...
+        'A complete branch must not report a cut.');
 end
 
 fprintf('mRLFE neutral tracker/termination contract test passed.\n');
@@ -54,10 +49,5 @@ request.geometry = struct('thickness_m', 0.5e-3);
 request.fluid = struct('density_kgm3', 1000, 'soundSpeed_mps', 1500);
 request.numerics = struct('preset', string(preset));
 request.selection = struct('strategy', "adaptive");
-if branch == "A0Like"
-    request.termination = struct('policy', "physicalTail");
-else
-    request.termination = struct('policy', "none");
-end
 request.fallback = struct('policy', "none");
 end

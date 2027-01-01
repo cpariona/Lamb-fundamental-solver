@@ -14,7 +14,7 @@ mainResult = mainOut.metadata.modelResults.A0Like;
 fitParams = params;
 fitParams.etaS = etaS;
 [fitOptions, ~] = mrlfeResolveExecutionProfile(branchName, "Fast", ...
-    'Surface', "fit", 'EtaS', etaS, 'A0Policy', "physicalTail");
+    'Surface', "fit", 'EtaS', etaS);
 fitOptions.mrlfeParams.fluidDensity = 1000;
 fitOptions.mrlfeParams.fluidSoundSpeed = 1500;
 fitOptions.forwardModel = struct('gridPolicy', "numericalPreset");
@@ -43,7 +43,7 @@ params.rho = 1070;
 params.nu = 0.4999;
 
 [options, ~] = mrlfeResolveExecutionProfile(branchName, "Fast", ...
-    'Surface', "main", 'EtaS', etaS, 'A0Policy', "physicalTail");
+    'Surface', "main", 'EtaS', etaS);
 options.branchNames = branchName;
 
 out = mrlfeGuiRunModel(struct('params', params, 'options', options, ...
