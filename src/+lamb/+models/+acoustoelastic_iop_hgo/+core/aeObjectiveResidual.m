@@ -1,10 +1,9 @@
-function [objectiveValue, details] = aeObjectiveResidual(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState)
+function objectiveValue = aeObjectiveResidual(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState)
 %AEOBJECTIVERESIDUAL Objective for Li 2024 secular equation.
 %
 % The objective is log10 of the smallest singular value of the
 % characteristic matrix, row-normalized only when options.normalizeRows is
-% true. Modal signatures and matrix details are built only
-% when explicitly requested by the caller.
+% true.
 
 if nargin < 10 || isempty(options)
     options = lamb.models.acoustoelastic_iop_hgo.aeDefaultOptions();
@@ -13,38 +12,9 @@ if nargin < 11
     cpState = [];
 end
 
-if nargout < 2
-    M = lamb.models.acoustoelastic_iop_hgo.core.aeBuildMatrix(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState);
-    [~, S, ~] = svd(M);
-    sigmaMin = min(diag(S));
-    objectiveValue = objectiveFromSigma(sigmaMin);
-    return;
-end
-
-[M, aux] = lamb.models.acoustoelastic_iop_hgo.core.aeBuildMatrix(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState);
-[U, S, V] = svd(M);
-singularValues = diag(S);
-[sigmaMin, idxMin] = min(singularValues);
-objectiveValue = objectiveFromSigma(sigmaMin);
-
-rightVector = V(:, idxMin);
-leftVector = U(:, idxMin);
-
-% Normalize the modal signature to make MAC comparisons numerically stable.
-if norm(rightVector) > 0
-    rightVector = rightVector ./ norm(rightVector);
-end
-if norm(leftVector) > 0
-    leftVector = leftVector ./ norm(leftVector);
-end
-
-details = struct();
-details.sigmaMin = sigmaMin;
-details.singularValues = singularValues;
-details.singularVectorRight = rightVector;
-details.singularVectorLeft = leftVector;
-details.matrix = M;
-details.aux = aux;
+M = lamb.models.acoustoelastic_iop_hgo.core.aeBuildMatrix(alpha, beta, gamma, h, rho, rhoF, fluidBulkModulus, f, c, options, cpState);
+[~, S, ~] = svd(M);
+objectiveValue = objectiveFromSigma(min(diag(S)));
 end
 
 function value = objectiveFromSigma(sigmaMin)

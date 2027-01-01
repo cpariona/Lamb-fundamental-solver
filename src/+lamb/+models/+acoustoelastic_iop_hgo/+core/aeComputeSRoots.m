@@ -1,4 +1,4 @@
-function [s1, s2, rootInfo] = aeComputeSRoots(alpha, beta, gamma, rho, c)
+function [s1, s2] = aeComputeSRoots(alpha, beta, gamma, rho, c)
 %AECOMPUTESROOTS Compute s1 and s2 for the acoustoelastic model.
 %
 % The roots are obtained from Appendix Eq. A14:
@@ -14,13 +14,7 @@ qRoots = roots(qCoeff);
 sCandidates = sqrt(complex(qRoots(:)));
 [~, idx] = sort(abs(sCandidates), 'ascend');
 sCandidates = sCandidates(idx);
-qRoots = qRoots(idx);
 
 s1 = sCandidates(1);
 s2 = sCandidates(2);
-
-rootInfo = struct();
-rootInfo.qRoots = qRoots;
-rootInfo.sCandidates = sCandidates;
-rootInfo.identityResidual = (2*beta - rho*c^2) - gamma*(s1^2 + s2^2);
 end

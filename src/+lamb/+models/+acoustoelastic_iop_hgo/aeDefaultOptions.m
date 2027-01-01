@@ -1,9 +1,7 @@
 function options = aeDefaultOptions(varargin)
 %AEDEFAULTOPTIONS Public production options for AE IOP/HGO.
 %
-% These options belong to the maintained IOP/HGO -> atlasA0 route. Direct
-% real-Cp diagnostic controls are owned separately by
-% lamb.models.acoustoelastic_iop_hgo.configuration.aeDefaultDiagnosticOptions.
+% These options belong to the maintained IOP/HGO -> atlasA0 route.
 
 options = struct();
 options.normalizeRows = false; % The atlas policy is qualified without row scaling.
