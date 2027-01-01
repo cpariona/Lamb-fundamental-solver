@@ -76,8 +76,8 @@ end
 
 function k = solveRoot(predicted, omega, fluidDensity, etaS, mrlfeParams, problem)
 % Secant iteration on det(M). Returns NaN unless it converges to a root less
-% than 0.2 % away from the prediction. Otherwise the caller shortens the step. An
-% exchange of modes therefore needs two roots that are almost equal.
+% than 0.2 % away from the prediction. Otherwise the caller shortens the step. The
+% tolerance is a distance to the prediction, not to the other modes.
 mrlfeParams.fluidDensity = fluidDensity;
 mrlfeParams.etaS = etaS;
 matrix = @(k) lamb.models.mrlfe.core.mrlfeMatrix(k, omega, problem.material, problem.geometry, mrlfeParams);
@@ -104,7 +104,7 @@ for iteration = 1:30
         break;
     end
 end
-converged = isfinite(fCurrent) && abs(step) <= 1e-8 * abs(current) && ...
+converged = isfinite(fCurrent) && real(current) > 0 && abs(step) <= 1e-8 * abs(current) && ...
     abs(current - predicted) <= 0.002 * abs(predicted);
 if converged
     singularValues = svd(matrix(current));

@@ -11,7 +11,7 @@ function [fig, evidence] = plotMrlfeFitDiagnostics(result, provenance, varargin)
 %   and viscosity reported from the stored native parameters. The reported
 %   model line is the stored prediction, one Cp per positive finite unique
 %   sorted Hz (repeated/unordered rows collapse); unavailable predictions remain gaps. The native
-%   forward cache and solver options are not copied into the figure data.
+%   solver options are not copied into the figure data.
 %   All rows remain in evidence.observations and FIG.UserData.
 p = inputParser;
 addParameter(p,'DisplayObservationMask',[],@(v) isempty(v)||islogical(v));

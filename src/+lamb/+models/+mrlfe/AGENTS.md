@@ -42,15 +42,14 @@ solvers or result builders must not create an alternate RL route.
   not which side of the plate moves. In the plates studied with water the two
   modes stay apart (14 % or more) and at high frequency `A0Like` moves mainly the
   fluid side and `S0Like` the free side.
-- With a fluid much lighter than the plate, such as air, both modes move both
-  sides about equally and converge. Above omega*thickness/cT of about 18, with
-  cT = sqrt(mu/rho), their complex wavenumbers differ by less than 0.2 %. Higher
-  up they localize, with viscosity on either side, and the follower can exchange
-  them. Production presets did so in one of the plates studied, from 43. Speed
-  stays right within that difference. Attenuation is only certain to within 0.2 %
-  of the wavenumber. Which side moves has to be checked with the mode shape.
-  Do not add a mechanism to separate the modes: a measured speed cannot tell
-  them apart.
+- With a fluid as light as air both modes move both sides about equally and
+  converge. In the plates studied their complex wavenumbers differ by less than
+  0.2 % of |k| once omega*thickness/cT exceeds about 18, with cT = sqrt(mu/rho).
+  Higher up they localize, with viscosity on either side, and the follower can
+  exchange them. Production presets did so in one plate, from 43. `real(k)` and
+  the attenuation are then only certain to within 0.2 % of |k|, and which side
+  moves has to be checked with the mode shape. Do not add a mechanism to separate
+  the modes: a measured speed cannot tell them apart.
 - With strong damping `-imag(k)` can exceed `real(k)`. The root is still correct,
   but its phase speed is hardly measurable.
 

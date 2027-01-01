@@ -17,7 +17,7 @@ end
 if ~isstruct(options)
     error('mrlfe:InvalidOptions', 'mRLFE request options must be a struct.');
 end
-if isfield(options, 'mrlfeParams')
+if isfield(options, 'mrlfeParams') && isstruct(options.mrlfeParams)
     unknown = setdiff(fieldnames(options.mrlfeParams), {'etaS','fluidDensity','fluidSoundSpeed'});
     if ~isempty(unknown)
         error('mrlfe:UnknownRequestField', 'Unknown mRLFE option: mrlfeParams.%s.', unknown{1});

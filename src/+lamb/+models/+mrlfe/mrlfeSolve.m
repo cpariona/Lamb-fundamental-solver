@@ -18,11 +18,11 @@ function result = mrlfeSolve(request)
 %   continuity. If the root is lost, termination reports where, the remaining
 %   points are NaN, and no other curve replaces them.
 %   Limit: A0Like and S0Like name the mode where the path starts, not which side
-%   of the plate moves. With a fluid much lighter than the plate, such as air,
-%   their wavenumbers differ by less than 0.2 % once omega*thickness/cT exceeds
-%   about 18, with cT = sqrt(mu/rho), and the two can be exchanged. The phase speed
-%   stays within that difference. The attenuation is only certain to within 0.2 %
-%   of the wavenumber, which is not a small part of a weak attenuation.
+%   of the plate moves. In the plates studied with a fluid as light as air, their
+%   complex k differ by less than 0.2 % of |k| once omega*thickness/cT exceeds
+%   about 18, with cT = sqrt(mu/rho), and the two can be exchanged. real(k) and the
+%   attenuation are then only certain to within 0.2 % of |k|, which is not a small
+%   part of a weak attenuation.
 
 configuration = lamb.models.mrlfe.configuration.mrlfeResolveConfiguration(request);
 problem = lamb.models.mrlfe.core.mrlfeBuildProblem(configuration);
