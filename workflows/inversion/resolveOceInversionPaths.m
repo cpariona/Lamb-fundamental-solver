@@ -101,6 +101,10 @@ study.resolvedOutputRelativeFolder=resultFolder;
 study.resultFile=fullfile(outputRoot,resultFolder,"inversion.mat");
 study.figureFolder=fullfile(outputRoot,destination);
 study.figureName="inversion";
+for folder=[string(fileparts(study.resultFile)),string(study.figureFolder)]
+    assert(~isInsideRepository(folder),'lamb:study:InversionsRoot', ...
+        'Keep inversion results outside the Lamb repository.');
+end
 % Never allow accidental study overwrites. This is checked again at saving.
 end
 

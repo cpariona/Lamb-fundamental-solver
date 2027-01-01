@@ -79,6 +79,12 @@ run('examples/acoustoelastic_iop_hgo/basic/aeRunAtlasBranch.m')
 run('examples/rayleigh_lamb/fitting/rlFitDefaultA0.m')
 ```
 
+Examples write no files. A study writes its tables, MAT, FIG and 300-dpi TIF to a
+new folder per run, `<output root>/<model>/<task>/<run time>`. By default the
+root is in the system temporary folder, for exploration. To keep results, set
+`outputRoot` at the top of the study to an absolute folder outside the repository.
+The MAT stores the parameters, options, results and the Git commit that ran.
+
 ## Validation
 
 ```matlab

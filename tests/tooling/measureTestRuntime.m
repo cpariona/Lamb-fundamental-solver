@@ -9,7 +9,8 @@ function results = measureTestRuntime(entrypoints, varargin)
 %     RepeatCount        positive integer (default 1)
 %     ContinueOnFailure logical scalar (default true)
 %     WriteCsv           logical scalar (default false)
-%     OutputFile         repository-relative CSV path
+%     OutputFile         new absolute CSV path outside the repository
+%                        (default: a unique file in the temporary folder)
 %     TimeoutSeconds     descriptive advisory value (default NaN)
 %
 %   This utility executes entries in the current MATLAB process. It does not
@@ -23,7 +24,7 @@ parser.addParameter('EntryType', "auto", @(x) any(strcmpi(string(x), ["auto", "t
 parser.addParameter('RepeatCount', 1, @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x >= 1 && fix(x) == x);
 parser.addParameter('ContinueOnFailure', true, @(x) islogical(x) && isscalar(x));
 parser.addParameter('WriteCsv', false, @(x) islogical(x) && isscalar(x));
-parser.addParameter('OutputFile', "Results/test_runtime/test_runtime_measurements.csv", ...
+parser.addParameter('OutputFile', string(tempname) + "_test_runtime.csv", ...
     @(x) ischar(x) || (isstring(x) && isscalar(x)));
 parser.addParameter('TimeoutSeconds', NaN, ...
     @(x) isnumeric(x) && isscalar(x) && (isnan(x) || (isfinite(x) && x > 0)));
@@ -121,7 +122,10 @@ results = table(Entrypoint, Path, EntryType, OwningArea, Category, ...
     ElapsedSecondsMedian, ElapsedSecondsMin, ElapsedSecondsMax, ...
     ErrorIdentifier, ErrorMessage, HardTimeoutAvailable, TimeoutSeconds, ...
     MeasuredAtCommit, MATLABRelease, Platform, Notes);
-maybeWrite(results, options, repoRoot);
+if options.WriteCsv
+    addpath(fullfile(repoRoot, 'visualization')); % isInsideRepository; the session path is restored on exit.
+    writeMeasurements(sortrows(results, 'Entrypoint'), options.OutputFile);
+end
 end
 
 function metadata = resolveMetadata(repoRoot, name, requestedType)
@@ -196,30 +200,6 @@ catch
 end
 path(originalPath);
 cd(originalFolder);
-end
-
-function maybeWrite(results, options, repoRoot)
-if ~options.WriteCsv
-    return
-end
-outputFile = string(options.OutputFile);
-if isAbsolutePath(outputFile)
-    error('testRuntime:AbsoluteOutputPath', ...
-        'OutputFile must be repository-relative to keep evidence portable.');
-end
-absoluteOutput = fullfile(repoRoot, strrep(char(outputFile), '/', filesep));
-outputFolder = fileparts(absoluteOutput);
-if ~isfolder(outputFolder)
-    mkdir(outputFolder);
-end
-writetable(sortrows(results, 'Entrypoint'), absoluteOutput);
-fprintf('Wrote %s\n', outputFile);
-end
-
-function tf = isAbsolutePath(pathValue)
-pathValue = char(pathValue);
-tf = startsWith(pathValue, '/') || startsWith(pathValue, '\') || ...
-    ~isempty(regexp(pathValue, '^[A-Za-z]:[\\/]', 'once'));
 end
 
 function message = sanitizeMessage(rawMessage, repoRoot)

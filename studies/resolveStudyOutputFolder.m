@@ -1,23 +1,23 @@
-function outputFolder = resolveStudyOutputFolder(launchFolder, modelFolderName, taskName)
-%RESOLVEMODELOUTPUTFOLDER Return and create Results/<model>/<task> folders.
+function outputFolder = resolveStudyOutputFolder(outputRoot, modelFolderName, taskName)
+%RESOLVESTUDYOUTPUTFOLDER Create <root>/<model>/<task>/<run time> for one study run.
+%   An empty OUTPUTROOT is for exploration: the run goes to the system
+%   temporary folder, which may be cleaned. To keep results, supply an
+%   absolute folder outside the repository. Each run gets its own folder, so
+%   no run overwrites another.
+outputRoot = string(outputRoot);
+if isempty(outputRoot) || outputRoot == ""
+    outputRoot = fullfile(string(tempdir), "lamb_fundamental_solver_studies");
+end
+assert(java.io.File(outputRoot).isAbsolute(), 'lamb:study:OutputRoot', ...
+    'Supply an absolute output folder.');
+run = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss_SSS'));
+taskFolder = fullfile(outputRoot, modelFolderName, taskName);
+outputFolder = fullfile(taskFolder, run);
+assert(~isInsideRepository(outputFolder), 'lamb:study:OutputRoot', ...
+    'Keep generated results outside the repository.');
 
-if nargin < 1 || isempty(launchFolder)
-    launchFolder = pwd;
-end
-if nargin < 2 || isempty(modelFolderName)
-    error('resolveStudyOutputFolder:MissingModelFolderName', ...
-        'A modelFolderName is required.');
-end
-if nargin < 3 || isempty(taskName)
-    error('resolveStudyOutputFolder:MissingTaskName', ...
-        'A taskName is required.');
-end
-
-modelFolderName = char(string(modelFolderName));
-taskName = char(string(taskName));
-outputFolder = fullfile(launchFolder, 'Results', modelFolderName, taskName);
-
-if ~exist(outputFolder, 'dir')
-    mkdir(outputFolder);
-end
+if ~isfolder(taskFolder), mkdir(taskFolder); end
+% Java creates the folder only if it is absent, also when two sessions compete.
+created = java.io.File(outputFolder).mkdir();
+assert(created, 'lamb:study:OutputFolder', 'Could not create a new run folder: %s', outputFolder);
 end

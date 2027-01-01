@@ -3,6 +3,7 @@ repoRoot = fileparts(fileparts(fileparts(fileparts(mfilename('fullpath')))));
 addpath(repoRoot);
 addpath(fullfile(repoRoot, 'studies'));
 configureStudyPath(repoRoot);
+outputRoot = ""; % Temporary run. To keep results: an absolute folder outside the repository.
 
 %AE_DIAGNOSE_MODAL_ATLAS Li 2024 modal-atlas diagnostic.
 %
@@ -118,22 +119,16 @@ end
 plotBranchPersistenceSummary(allBranches);
 plotConditionMinimaDensity(conditionSummary);
 
-outputFolder = resolveStudyOutputFolder(pwd, 'ae_iop_hgo', 'modal_atlas');
-if ~exist(outputFolder, 'dir')
-    mkdir(outputFolder);
-end
+outputFolder = resolveStudyOutputFolder(outputRoot, 'ae_iop_hgo', 'modal_atlas');
 writetable(allMinima, fullfile(outputFolder, 'acoustoelastic_iop_hgo_modal_atlas_minima_table.csv'));
 writetable(allBranches, fullfile(outputFolder, 'acoustoelastic_iop_hgo_modal_atlas_branch_table.csv'));
 writetable(allTrackerMatches, fullfile(outputFolder, 'acoustoelastic_iop_hgo_modal_atlas_tracker_match_table.csv'));
 writetable(conditionSummary, fullfile(outputFolder, 'acoustoelastic_iop_hgo_modal_atlas_condition_summary_table.csv'));
 
-% Short canonical aliases used by downstream diagnostic helpers.
-writetable(allMinima, fullfile(outputFolder, 'modal_atlas_minima.csv'));
-writetable(allBranches, fullfile(outputFolder, 'modal_atlas_branches.csv'));
-
+codeRevision = studyCodeRevision();
 save(fullfile(outputFolder, 'acoustoelastic_iop_hgo_modal_atlas_workspace.mat'), ...
     'atlasMaps', 'allMinima', 'allBranches', 'allTrackerMatches', 'conditionSummary', ...
-    'baseParams', 'atlasIOP_mmHg', 'yGrid', 'conditionList', 'trackerResults', '-v7.3');
+    'baseParams', 'atlasIOP_mmHg', 'yGrid', 'conditionList', 'trackerResults', 'codeRevision', '-v7.3');
 
 fprintf('\nModal-atlas minima table\n');
 disp(head(allMinima, min(20, height(allMinima))));
