@@ -13,10 +13,7 @@ assert(java.io.File(outputRoot).isAbsolute(), 'lamb:study:OutputRoot', ...
 run = string(datetime('now', 'Format', 'yyyyMMdd_HHmmss_SSS'));
 taskFolder = fullfile(outputRoot, modelFolderName, taskName);
 outputFolder = fullfile(taskFolder, run);
-% Compare resolved paths, so that ".." or letter case cannot hide the repository.
-repository = lower(string(java.io.File(fileparts(fileparts(mfilename('fullpath')))).getCanonicalPath()));
-requested = lower(string(java.io.File(outputFolder).getCanonicalPath()));
-assert(~startsWith(requested, repository + filesep), 'lamb:study:OutputRoot', ...
+assert(~isInsideRepository(outputFolder), 'lamb:study:OutputRoot', ...
     'Keep generated results outside the repository.');
 
 if ~isfolder(taskFolder), mkdir(taskFolder); end
