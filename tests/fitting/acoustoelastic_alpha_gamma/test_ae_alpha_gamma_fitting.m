@@ -1,5 +1,5 @@
 function tests = test_ae_alpha_gamma_fitting()
-%TEST_AE_PLATE_FITTING Linear recovery, fixed masks and independent coverage.
+%TEST_AE_ALPHA_GAMMA_FITTING Linear recovery, fixed masks and independent coverage.
 tests = functiontests(localfunctions);
 end
 

@@ -928,6 +928,10 @@ verifyEqual(testCase,string(third.cases{1}.figureFolder),string(currentFolder));
 verifyFalse(testCase,isfolder(currentFolder));
 plan.reuseOnly=false;
 verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:study:OutputExists');
+% Two cases may not send figures to one folder, even with different MAT paths.
+second=c;second.outputRelativeFolder=extractAfter(string(currentFolder),string(externalRoot)+filesep);
+plan.cases=[setfield(c,'outputRelativeFolder',""),second]; %#ok<SFLD>
+verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:batch:DuplicateOutput');
 end
 
 function testAlphaGammaUsesAllSelectedMeasuredThicknessRows(testCase)

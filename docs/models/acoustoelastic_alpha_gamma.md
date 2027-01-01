@@ -16,7 +16,8 @@ do not establish experimental A0 purity or physical validation.
 The name refers to the two in-situ coefficients that the inversion fits directly,
 under the reduction `2*beta = alpha + gamma` for a stress-free-face plate.
 AE IOP/HGO also has coefficients `alpha`, `beta` and `gamma`, but derives all three
-from IOP and constitutive parameters without this reduction.
+from IOP, radius, current thickness and constitutive parameters, without this
+reduction.
 
 The family and principal APIs describe the physical formulation. The current
 implementation supports A0 only; the mode-specific mathematical helper is

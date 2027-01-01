@@ -44,7 +44,7 @@ else
          'absolute plan.inversionsRoot.']);
 end
 n=numel(plan.cases);
-cases=cell(n,1);outputs=strings(n,1);subexperiments=strings(n,1);
+cases=cell(n,1);outputs=strings(n,1);figureFolders=outputs;subexperiments=outputs;
 for j=1:n
     caseStudy=plan.cases(j);
     caseStudy.experimentRoot=string(plan.experimentRoot);
@@ -86,11 +86,13 @@ for j=1:n
     end
     caseStudy=resolveOceInversionPaths(caseStudy,family);
     outputs(j)=string(caseStudy.resultFile);
+    figureFolders(j)=string(caseStudy.figureFolder);
     subexperiments(j)=string(caseStudy.subexperimentId);
     cases{j}=caseStudy;
 end
-normalizedOutputs=lower(replace(outputs,char(92),"/"));
-assert(numel(unique(normalizedOutputs))==n, ...
+% An archived MAT can lie outside the folder that receives its new figures.
+samePath=@(paths) numel(unique(lower(replace(paths,char(92),"/"))))<n;
+assert(~samePath(outputs) && ~samePath(figureFolders), ...
     'lamb:batch:DuplicateOutput', ...
     'Cases must use distinct output tags or relative folders.');
 if execute

@@ -15,7 +15,7 @@ function [fig, evidence] = plotAeAlphaGammaParameterTrends(results, coordinates,
 %   Default "complete" includes all finite candidates. No result is removed.
 p=inputParser;
 addParameter(p,'CoordinateLabel',"",@(x) isscalar(string(x)) && strlength(string(x))>0);
-addParameter(p,'Label',"Reviewed AE-\alpha\gamma results",@(x) isscalar(string(x)));
+addParameter(p,'Label',"Reviewed AE-αγ results",@(x) isscalar(string(x)));
 addParameter(p,'Visible','on',@(x) any(string(x)==["on","off"]));
 addParameter(p,'DisplayMode',"complete",@(x) any(string(x)==["complete","accepted"]));
 parse(p,varargin{:});

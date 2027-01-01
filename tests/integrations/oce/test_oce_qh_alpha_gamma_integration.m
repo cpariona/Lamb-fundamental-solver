@@ -1,5 +1,5 @@
 function tests = test_oce_qh_alpha_gamma_integration
-%TEST_OCE_QH_PLATE_INTEGRATION Reviewed QH rows, native diagnostics and lineage.
+%TEST_OCE_QH_ALPHA_GAMMA_INTEGRATION Reviewed QH rows, native diagnostics and lineage.
 tests = functiontests(localfunctions);
 end
 

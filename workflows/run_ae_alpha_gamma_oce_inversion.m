@@ -92,13 +92,13 @@ end
 disp(sourceMetadata);
 disp(observationReview);
 fprintf('Selected %d of %d original observations.\n', nnz(validMask), numel(validMask));
-%% 4. REVIEW CURRENT PLATE PHYSICAL INPUTS
+%% 4. REVIEW CURRENT AE ALPHA-GAMMA PHYSICAL INPUTS
 [experimental,physical,review]=reviewOceInversionPhysics( ...
     study,assembly,observationReview,"AEAlphaGamma");
 assembly.experimental=experimental;
 study.physical=physical; % Keep review as derived output, not editable study input.
 
-%% 5. RUN OR REUSE THE NATIVE PLATE A0 FIT (explicit opt-in)
+%% 5. RUN OR REUSE THE NATIVE AE ALPHA-GAMMA A0 FIT (explicit opt-in)
 [nativeResult,reusedResult,physical]=fitOceInversionNative( ...
     study,assembly,experimental,physical,review,sourceFiles,"AEAlphaGamma");
 

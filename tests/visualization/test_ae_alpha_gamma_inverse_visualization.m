@@ -1,5 +1,5 @@
 function tests = test_ae_alpha_gamma_inverse_visualization()
-%TEST_PLATE_INVERSE_VISUALIZATION Native invariance, honest presentation and export.
+%TEST_AE_ALPHA_GAMMA_INVERSE_VISUALIZATION Native invariance, honest presentation and export.
 tests = functiontests(localfunctions);
 end
 

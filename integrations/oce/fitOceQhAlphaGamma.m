@@ -1,5 +1,5 @@
 function outcome = fitOceQhAlphaGamma(assembly, physical, review, options)
-%FITOCEQHPRESTRESSEDPLATE Coordinate a reviewed scalar or row-thickness A0 request.
+%FITOCEQHALPHAGAMMA Coordinate a reviewed scalar or row-thickness A0 request.
 % ASSEMBLY comes from prepareOceQhFitObservations. PHYSICAL contains only
 % density_kgpm3 and current full thickness_m (positive scalar SI values).
 % REVIEW requires modelBranch="A0", thicknessPolicy either

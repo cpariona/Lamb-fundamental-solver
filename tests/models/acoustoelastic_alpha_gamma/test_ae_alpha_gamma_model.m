@@ -1,5 +1,5 @@
 function tests = test_ae_alpha_gamma_model()
-%TEST_AE_PLATE_MODEL Independent roots, limits, units and interpretation.
+%TEST_AE_ALPHA_GAMMA_MODEL Independent roots, limits, units and interpretation.
 tests = functiontests(localfunctions);
 end
 
