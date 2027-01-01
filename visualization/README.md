@@ -77,13 +77,14 @@ native acceptance and full reasons remain in results/FIG data rather than the
 footer. A0 and the remaining AE-αγ assumptions are not experimentally confirmed.
 Both families keep fitted/original counts in B: AE-αγ uses its upper-right corner,
 while RL retains its compact native-fit text block. The count uses the native mask
-independently of graphic sampling. Panel titles put the
-panel name first, its primary metric or coefficients second when present, then
+independently of graphic sampling. The panel title holds only the panel name.
+The subtitle holds the primary metric or coefficients when present, then
 the applicable clipping summary: count, single value or range, and units.
 
 When repetition is the primary category, use palette C and uniform filled circles.
-Keep each repetition color consistent across panels. A single observational
-series uses navy. Markers retain every original coordinate. Interpolated/extrapolated extensions are excluded
+A repetition ID always takes the same color, in every panel and figure and also
+when it appears alone. A series without an identity uses navy. All figures mark
+exclusions with `plotExcludedObservations`. Markers retain every original coordinate. Interpolated/extrapolated extensions are excluded
 from the robust main view; their full arrays, flags and counts remain in FIG
 data. The complete view uses sparse, unconnected extension glyphs, never a
 continuous experimental extension. One shared legend avoids repeated decoding.
@@ -106,8 +107,10 @@ For comparable cases, supply one vector per case in a cell vector. The resolver
 takes the envelope of case-wise ranges, so denser acquisitions cannot dominate
 the display merely by supplying more bins. Resolve one range **per panel** from
 an explicitly declared comparable population and reuse those ranges through
-`PhaseSpeedLimits`, `RegressionLimits` and `ResidualLimits`. No manual numeric
+`PhaseSpeedLimits`, `RegressionLimits` and `ResidualLimits` (RL, mRLFE and AE
+IOP/HGO use the first and the last). No manual numeric
 limits are required. Do not mix differing study populations silently.
+`runOceInversionBatch` does this for the cases of one batch.
 
 Out-of-scale selected observations retain their full original coordinates and
 receive sparse filled boundary triangles. Exclusions use open triangles; line/model
@@ -233,8 +236,8 @@ resolveInversePhaseSpeedLimits using Quantity="speed_residual" and Mode="robust"
 over an explicitly declared native display population: the complete objective or
 the approved graphic sample. The original display rule and cutoff are unchanged.
 Clipping counts/extrema always use the complete native objective and remain in
-residualClipping. C shows the full-fit RMSE second and the applicable Data outside
-summary third, including count, single value or range, and m/s. A compact filled
+residualClipping. The subtitle of C shows the full-fit RMSE and then the applicable Data outside
+summary, including count, single value or range, and m/s. A compact filled
 triangle in the observation color at each clipped boundary represents that side's most extreme
 original residual. All represented indices/values remain in its UserData; these
 summary indicators do not add rows to the approved sampled observation glyphs.
@@ -242,7 +245,7 @@ Full-fit metrics are never recomputed
 from the graphic sample or clipped population. The complete range remains in
 completeResidualLimits_mps. Default residual limits retain the complete population.
 The native model line alone is sorted/deduplicated for display, with
-NaN gaps retained. No experimental curve is interpolated, averaged or extrapolated.
+NaN gaps retained; `markIsolatedPoints` keeps a value between two gaps visible. No experimental curve is interpolated, averaged or extrapolated.
 Complete phase-speed limits reuse `resolveInversePhaseSpeedLimits`; figure export
 reuses `saveInverseFigure`. Full native requests/results and acquisition lineage
 remain separate scientific records, not recovered from figures.
@@ -304,8 +307,8 @@ trend = plotAeAlphaGammaParameterTrends(nativeResults, reviewedCoordinates, ...
 
 `saveInverseFigure` saves editable `.fig` and 300-dpi `.tif` using the existing
 MATLAB savefig/print operations. Both renderers use the same 17.8-by-18.5 cm canvas,
-Arial typography (header/subtitle 9.5 pt; panel titles/internal text/footer 9 pt;
-ticks/legend 8 pt), compact 2-by-2 tiling and loose padding.
+Arial typography (header and panel titles 10.5 pt; axis labels, internal text and
+footer about 9 pt; ticks, subtitles and legend 8 pt), compact 2-by-2 tiling and loose padding.
 Raster export retains the full physical canvas with PaperPositionMode="auto";
 it does not crop to content, so different labels cannot change output dimensions.
 Review PNGs use the same full-canvas print operation. It requires an explicit output root

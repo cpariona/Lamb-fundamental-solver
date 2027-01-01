@@ -389,6 +389,14 @@ record; their on-disk bytes and original field names are preserved.
 
 The default full MATLAB figure export
 is hidden during batch execution; it saves FIG and TIF and closes the GUI.
+The batch first fits and saves every case, then draws the figures with common
+vertical limits. If MATLAB stops between both steps, `reuseOnly=true` draws the
+figures. If drawing or export fails, the saved MAT stays valid but the case also
+gets `inversion_failure.mat`, and the batch refuses that case while the record is
+there. To retry, move the record to another folder and use `reuseOnly=true`, or
+use a new reviewed output tag. Retry only the cases without figures. Their scale
+then covers only those cases, so use a new reviewed output tag for all of them
+when all figures must share one scale.
 `plan.continueOnError=true` optionally collects failures rather than stopping
 on the first exception; `continueOnError=false` (default) rethrows the original
 exception. The

@@ -24,7 +24,7 @@ referenceEtaS = caseInfo.fixedEtaS;
 fprintf('\nmRLFE %s sensitivity study\n', char(sweepName));
 fprintf('Launch folder: %s\n', char(string(p.Results.LaunchFolder)));
 fprintf('%s values: %s %s\n', char(string(sweepSpec.label)), mat2str(sweepResultsDisplayValues(sweepSpec)), char(string(sweepSpec.units)));
-fprintf('Fixed reference: mu = %.1f kPa, etaS = %.3g Pa*s, 2h = %.1f mm\n', referenceMu_kPa, referenceEtaS, referenceThickness_mm);
+fprintf('Fixed reference: mu = %.1f kPa, etaS = %.3g Pa*s, h = %.1f mm\n', referenceMu_kPa, referenceEtaS, referenceThickness_mm);
 fprintf('Frequency range: %.3g Hz to %.3g kHz\n', baseParams.fmin, baseParams.fmax / 1e3);
 fprintf('Branch: %s\n\n', char(branchName));
 
@@ -87,9 +87,9 @@ end
 function txt = formatBranchForTitle(branchName)
 switch string(branchName)
     case "A0Like"
-        txt = "A0-like";
+        txt = "A_{0}-like";
     case "S0Like"
-        txt = "S0-like";
+        txt = "S_{0}-like";
     otherwise
         txt = string(branchName);
 end

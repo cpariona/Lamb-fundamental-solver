@@ -28,7 +28,6 @@ for g = 1:numel(groupValues)
     fig = figure('Name', ['AE IOP/HGO grid sensitivity ', groupAxisName], 'Color', 'w');
     ax = axes(fig);
     hold(ax, 'on');
-    set(ax, 'FontName', 'Arial', 'GridAlpha', .10);
     legendHandles = gobjects(0,1);
     conditionOrder = zeros(0,1);
 
@@ -50,8 +49,10 @@ for g = 1:numel(groupValues)
             continue;
         end
 
-        curveLine = plot(ax, frequency_kHz(valid), Cp(valid), '-', 'LineWidth', 1.8, ...
+        Cp(~valid) = nan; % Keep gaps where the solver has no valid solution.
+        curveLine = plot(ax, frequency_kHz, Cp, '-', 'LineWidth', 1.8, ...
             'DisplayName', char(makeCurveLabel(condition, curveAxisName)));
+        markIsolatedPoints(curveLine);
         if ~isempty(colors)
             value = condition.axisValues.(curveAxisName);
             curveLine.Color = colors(curveLevels == value,:);
@@ -61,8 +62,6 @@ for g = 1:numel(groupValues)
     end
 
     xlabel(ax, 'Frequency [kHz]');
-    ylabel(ax, 'Phase velocity Cp [m/s]');
-    grid(ax, 'on');
     setSweepPlotLimits(ax, 'CpAxis', 'y', 'CpLimits', cpLimits, 'PaddingFraction', p.Results.PaddingFraction);
     if isempty(legendHandles)
         legend(ax, 'Location', 'best', 'Box', 'off');
@@ -72,10 +71,12 @@ for g = 1:numel(groupValues)
     end
 
     if strlength(string(p.Results.TitlePrefix)) > 0
-        title(ax, string(p.Results.TitlePrefix) + " | " + string(groupAxisName) + " = " + groupDisplay);
+        title(ax, string(p.Results.TitlePrefix));
+        subtitle(ax, sweepSymbol(groupAxisName) + " = " + groupDisplay);
     else
-        title(ax, string(groupAxisName) + " = " + groupDisplay);
+        title(ax, sweepSymbol(groupAxisName) + " = " + groupDisplay);
     end
+    styleSweepFigure(fig, ax);
 
     hold(ax, 'off');
     figs(g) = fig;
@@ -115,7 +116,7 @@ end
 
 function label = makeCurveLabel(condition, curveAxisName)
 if isfield(condition.axisValueDisplays, curveAxisName)
-    label = string(curveAxisName) + " = " + string(condition.axisValueDisplays.(curveAxisName));
+    label = sweepSymbol(curveAxisName) + " = " + string(condition.axisValueDisplays.(curveAxisName));
 else
     label = "condition " + string(condition.index);
 end

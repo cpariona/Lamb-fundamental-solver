@@ -27,19 +27,19 @@ kThickness = getColumn(branch, 'kThickness');
 switch xSelection
     case "frequency"
         x = frequency;
-        xLabel = 'frequency [Hz]';
+        xLabel = 'Frequency [Hz]';
     case "angularFrequency"
         x = 2*pi*frequency;
-        xLabel = 'angularFrequency [rad/s]';
+        xLabel = 'Angular frequency [rad/s]';
     case "wavenumber"
         x = real(wavenumber);
-        xLabel = 'wavenumber k [1/m]';
+        xLabel = 'Wavenumber k [1/m]';
     case "kThickness"
         x = real(kThickness);
-        xLabel = 'kThickness = k * thickness [-]';
+        xLabel = 'Dimensionless wavenumber kh [-]';
     otherwise
         x = frequency;
-        xLabel = 'frequency [Hz]';
+        xLabel = 'Frequency [Hz]';
 end
 
 y = phaseVelocity;
@@ -54,7 +54,7 @@ plotData.x = x(:);
 plotData.y = y(:);
 plotData.validMask = validMask(:);
 plotData.xLabel = xLabel;
-plotData.yLabel = 'Phase velocity Cp [m/s]';
+plotData.yLabel = 'Phase speed [m/s]';
 plotData.metadata = getStructField(branch, 'metadata', struct());
 plotData.diagnostics = getStructField(branch, 'diagnostics', struct());
 end

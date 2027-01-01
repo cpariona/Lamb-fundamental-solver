@@ -62,10 +62,11 @@ uibutton(rg,'Text','Show diagnostics','ButtonPushedFcn',@(~,~)onShowDiagnostics(
 
 ax = uiaxes(root);
 ax.Layout.Column = 2;
+ax.FontName='Arial';
 grid(ax,'on');
-xlabel(ax,'frequency [Hz]');
-ylabel(ax,'Phase velocity Cp [m/s]');
-title(ax,'Fundamental Lamb modes (Cp)');
+xlabel(ax,'Frequency [Hz]');
+ylabel(ax,'Phase speed [m/s]');
+title(ax,'Fundamental Lamb modes');
 try
     enableDefaultInteractivity(ax);
 catch
@@ -357,11 +358,11 @@ updateAxisFieldState();
         if ~plotted
             title(ax,'No valid branch selected');
         else
-            title(ax,'Phase velocity Cp');
-            legend(ax,'Location','best');
+            title(ax,'Phase speed');
+            legend(ax,'Location','best','Box','off');
         end
         xlabel(ax, currentXLabel());
-        ylabel(ax,'Phase velocity Cp [m/s]');
+        ylabel(ax,'Phase speed [m/s]');
         grid(ax,'on');
         hold(ax,'off');
         applyAxisLimits();
@@ -519,13 +520,13 @@ updateAxisFieldState();
     function label = currentXLabel()
         switch string(plotControls.xaxis.Value)
             case "angularFrequency"
-                label = 'angular frequency [rad/s]';
+                label = 'Angular frequency [rad/s]';
             case "wavenumber"
-                label = 'wavenumber k [1/m]';
+                label = 'Wavenumber k [1/m]';
             case "kThickness"
-                label = 'kThickness = k * thickness [-]';
+                label = 'Dimensionless wavenumber kh [-]';
             otherwise
-                label = 'frequency [Hz]';
+                label = 'Frequency [Hz]';
         end
     end
 
@@ -583,7 +584,7 @@ updateAxisFieldState();
             setStatusText({'Status: computed.'});
             return;
         end
-        materialInfo.Text = sprintf('rho %.1f kg/m^3 | 2h %.3f mm | mu %.2f kPa | nu %.5f | E %.2f kPa\nlambda_L %.2f MPa | K %.2f MPa | CL %.2f m/s | CT %.2f m/s', ...
+        materialInfo.Text = sprintf('rho %.1f kg/m^3 | h %.3f mm | mu %.2f kPa | nu %.5f | E %.2f kPa\nlambda_L %.2f MPa | K %.2f MPa | CL %.2f m/s | CT %.2f m/s', ...
             mat.rho, geom.thickness*1e3, mat.mu/1e3, mat.nu, mat.E/1e3, mat.lambda/1e6, mat.K/1e6, mat.CL, mat.CT);
         elapsedText = formatElapsedText(getGuiElapsedSeconds());
         if ~isempty(gridData) && isfield(gridData,'frequency')

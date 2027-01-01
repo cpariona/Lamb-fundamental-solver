@@ -254,12 +254,30 @@ verifyError(testCase,@()fitOceInversionNative(mismatch,assembly,experimental,phy
     review,files,family),'lamb:study:RequestMismatch');
 
 [fig,evidence]=renderOceInversionStudy(study,inputs,native,review,family);
+% The limits asked for are the limits drawn.
+scaled=study;scaled.displayLimits=evidence.displayLimits;
+scaled.displayLimits.PhaseSpeedLimits(2)=50;
+[~,wider]=renderOceInversionStudy(scaled,inputs,native,review,family);
+verifyEqual(testCase,wider.displayLimits,scaled.displayLimits);
+% A failed export leaves no hidden figure behind.
+blocked=study;blocked.exportFigure=true;blocked.figureFolder=fullfile(root,'blocked');
+mkdir(blocked.figureFolder);fclose(fopen(fullfile(blocked.figureFolder,'inversion.fig'),'w'));
+before=numel(findall(groot,'Type','figure'));
+verifyError(testCase,@()renderOceInversionStudy(blocked,inputs,native,review,family), ...
+    'lamb:visualization:OutputExists');
+verifyEqual(testCase,numel(findall(groot,'Type','figure')),before);
 verifyEmpty(testCase,fig);
 verifyEqual(testCase,evidence.observations.selected,mask);
 verifyEqual(testCase,evidence.observations.frequency_Hz,f);
 verifyEqual(testCase,evidence.nativeParameters,native.allParams);
 provenance=struct('label',"Synthetic",'material',"Synthetic phantom", ...
     'sourceReference',"memory",'modelAssumptionsJustification',"Synthetic");
+% An unavailable prediction breaks the displayed curve instead of being bridged.
+gapped=native;gapped.Cp_fit_mps(4)=NaN;
+gapFigure=plotAeIopHgoFitDiagnostics(gapped,provenance,'Visible','off');
+gapCleanup=onCleanup(@()close(gapFigure)); %#ok<NASGU>
+curve=findall(gapFigure,'Tag','ae_native_prediction');
+verifyEqual(testCase,curve.YData(:),gapped.Cp_fit_mps);
 notAtlas=native;notAtlas.branchName="S0";
 verifyError(testCase,@()plotAeIopHgoFitDiagnostics(notAtlas,provenance,'Visible','off'), ...
     'lamb:visualization:UnsupportedResult');

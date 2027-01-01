@@ -19,6 +19,11 @@ addpath(fullfile(oceRepositoryRoot,'src'),'-end');
 assertOceInversionProducerPath(oceRepositoryRoot);
 family=string(family);
 study=resolveOceInversionPaths(study,family);
+if isfield(study,'plannedResultFile')
+    % A batch checked this path before its first fit.
+    assert(string(study.resultFile)==study.plannedResultFile,'lamb:study:OutputChanged', ...
+        'Another process wrote a result of this case during the batch.');
+end
 % Fail before fitting if requested outputs already exist.
 if study.saveResult
     assert(study.reuseOnly || ~isfile(study.resultFile),'lamb:study:OutputExists', ...
@@ -46,6 +51,11 @@ result=struct('study',study,'experimental',experimental, ...
     'reusedResult',reused,'studyRecord',struct(), ...
     'figure',[],'figureEvidence',struct(),'figurePaths',struct(), ...
     'completedThrough',"fit");
+% With assembly and observationReview, these let a batch that sets
+% study.deferFigure render the case after all fits.
+for name=["sourceMetadata","sourceResultFiles","graphicSamplingMapping"]
+    result.(name)=inputs.(name);
+end
 if isfield(inputs,'selectionPolicy')
     result.selectionPolicy=inputs.selectionPolicy;
     result.guardBySource=inputs.guardBySource;
@@ -55,6 +65,7 @@ try
         study,inputs,nativeResult,physics,review,reused,projectRoot,family);
     if ~isempty(statistics),result.statisticalReport=statistics;end
     result.completedThrough="persistence";
+    if isfield(study,'deferFigure')&&study.deferFigure,return;end
     [result.figure,result.figureEvidence,result.figurePaths]=renderOceInversionStudy( ...
         study,inputs,nativeResult,review,family);
     result.completedThrough="presentation";

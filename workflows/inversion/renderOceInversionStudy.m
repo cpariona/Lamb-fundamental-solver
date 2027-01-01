@@ -1,5 +1,8 @@
 function [fig,figureEvidence,figurePaths] = renderOceInversionStudy(study, inputs, nativeResult, review, family)
 %RENDEROCEINVERSIONSTUDY Render original OCE rows without changing fit masks.
+% Optional study.displayLimits holds renderer limit options shared by
+% comparable cases, such as PhaseSpeedLimits and ResidualLimits. The limits in
+% use are returned in figureEvidence.displayLimits.
 fig=[];figureEvidence=struct();figurePaths=struct();
 if ~study.showFigure,return;end
 review=normalizeInverseProvenance(review);
@@ -42,15 +45,17 @@ visible="off";
 if ~isfield(study,'figureVisible')||study.figureVisible
     visible="on";
 end
+limitOptions={};
+if isfield(study,'displayLimits'),limitOptions=namedargs2cell(study.displayLimits);end
 if family=="RayleighLamb"
     [fig,figureEvidence]=plotRlFitDiagnostics(nativeResult,provenance, ...
-        'DisplayObservationMask',displayRows,'Visible',visible);
+        'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
 elseif family=="mRLFE"
     [fig,figureEvidence]=plotMrlfeFitDiagnostics(nativeResult,provenance, ...
-        'DisplayObservationMask',displayRows,'Visible',visible);
+        'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
 elseif family=="AcoustoelasticIOPHGO"
     [fig,figureEvidence]=plotAeIopHgoFitDiagnostics(nativeResult,provenance, ...
-        'DisplayObservationMask',displayRows,'Visible',visible);
+        'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
 else
     if isfield(inputs.assembly,'groupMap')
         % A mean can span repetitions. Use its contributing original rows
@@ -67,11 +72,17 @@ else
         'interpolated_mask',r.interpolated,'extrapolated_mask',r.extrapolated);
     end
     [fig,figureEvidence]=plotAeAlphaGammaFitDiagnostics(nativeResult,provenance, ...
-        'DisplayMode',"robust",'DisplayObservationMask',displayRows,'Visible',visible);
+        'DisplayMode',"robust",'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
+end
+% Also close a hidden figure if a later step fails.
+if visible=="off",closeHidden=onCleanup(@()close(fig));end %#ok<NASGU>
+for panel=["dispersion","regression","residuals";"PhaseSpeedLimits","RegressionLimits","ResidualLimits"]
+    ax=findall(fig,'Type','axes','-regexp','Tag',"_"+panel(1)+"$");
+    if ~isempty(ax),figureEvidence.displayLimits.(panel(2))=ax(1).YLim;end
 end
 if visible=="on",drawnow;end
 if study.exportFigure
     figurePaths=saveInverseFigure(fig,study.figureFolder,study.figureName);
 end
-if visible=="off",close(fig);fig=[];end
+if visible=="off",clear closeHidden;fig=[];end
 end

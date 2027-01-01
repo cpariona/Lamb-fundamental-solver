@@ -9,6 +9,7 @@ function [batchResult, recovery] = runOceInversionBatch(plan, family, recovery)
 % model, frequency, physical-review and optional outputRelativeFolder choices.
 % PLAN.execute: false (default) returns read-only output plan without fitting.
 % PLAN.saveResult, PLAN.exportFigure: write flags, default true only on execute.
+% Figures are drawn after all fits, with the same limits in every case.
 % PLAN.continueOnError: false (default) stops rather than hiding failures.
 % The same executeOceInversionStudy owner runs one case for human/batch callers.
 % Optional recovery input/output shares one summary across batches/families.
@@ -126,8 +127,10 @@ failureFiles=strings(n,1);
 if execute
     for j=1:n
         try
+            fitOnly=cases{j};fitOnly.deferFigure=true;
+            fitOnly.plannedResultFile=outputs(j);
             [results{j},executionError,recovery]=executeOceInversionStudy( ...
-                cases{j},family,plan.oceRepositoryRoot,recovery);
+                fitOnly,family,plan.oceRepositoryRoot,recovery);
             native=results{j}.nativeResult;
             selectedRows(j)=nnz(native.validMask);
             if family=="AEAlphaGamma"
@@ -143,18 +146,37 @@ if execute
             if ~isempty(executionError),rethrow(executionError);end
             status(j)="completed";
         catch exception
-            status(j)="failed";
-            if ~isempty(results{j}),status(j)="partial";end
-            messages(j)=string(exception.identifier)+" | "+string(exception.message);
-            if saveResult
+            [status(j),messages(j),failureFiles(j)]=reportFailure( ...
+                j,cases{j},family,exception,results{j},saveResult);
+            if ~continueOnError,rethrow(exception);end
+        end
+    end
+    fitted=find(status=="completed")';
+    if exportFigure && ~isempty(fitted)
+        % First draw each case alone, unsaved, to learn the limits it needs.
+        limits=cell(n,1);
+        for save=[false,true]
+            if save,common=envelope(limits);end
+            for j=fitted(status(fitted)=="completed")
+                drawing=cases{j};
+                if save
+                    drawing.displayLimits=common;
+                else
+                    drawing.exportFigure=false;drawing.figureVisible=false;
+                end
+                results{j}.completedThrough="persistence";
                 try
-                    failureFiles(j)=persistFailedCase(cases{j},family,exception,results{j});
-                catch archiveError
-                    warning('lamb:batch:FailurePersistence', ...
-                        'Could not persist failed case %d: %s',j,archiveError.message);
+                    [results{j}.figure,results{j}.figureEvidence,results{j}.figurePaths]= ...
+                        renderOceInversionStudy(drawing,results{j},results{j}.nativeResult, ...
+                        results{j}.review,family);
+                    limits{j}=results{j}.figureEvidence.displayLimits;
+                    results{j}.completedThrough="presentation";
+                catch exception
+                    [status(j),messages(j),failureFiles(j)]=reportFailure( ...
+                        j,cases{j},family,exception,results{j},saveResult);
+                    if ~continueOnError,rethrow(exception);end
                 end
             end
-            if ~continueOnError,rethrow(exception);end
         end
     end
 end
@@ -169,6 +191,29 @@ policy=find(cellfun(@(c) c.fitFrequencySelection=="resolution_policy",cases));
 if ~isempty(policy)
     [batchResult.directionSummary,batchResult.directionComparison]= ...
         alphaGammaDirections(cases,results,report,policy);
+end
+end
+
+function common=envelope(limits)
+% Smallest common limits that clip no case more than its own figure would.
+limits=vertcat(limits{:});common=struct();
+if isempty(limits),return;end
+for name=string(fieldnames(limits))'
+    values=vertcat(limits.(name));
+    common.(name)=[min(values(:,1)),max(values(:,2))];
+end
+end
+
+function [status,message,file]=reportFailure(index,study,family,exception,result,saveResult)
+status="failed";file="";
+if ~isempty(result),status="partial";end
+message=string(exception.identifier)+" | "+string(exception.message);
+if ~saveResult,return;end
+try
+    file=persistFailedCase(study,family,exception,result);
+catch archiveError
+    warning('lamb:batch:FailurePersistence', ...
+        'Could not persist failed case %d: %s',index,archiveError.message);
 end
 end
 

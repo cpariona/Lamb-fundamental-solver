@@ -8,12 +8,12 @@ restoreWarning = onCleanup(@() warning(warningState)); %#ok<NASGU>
 r = struct('frequency_Hz', [300;500;700], 'Cp_exp_mps', [2;3;4], ...
     'Cp_fit_mps', [2;3;4], 'validMask', true(3,1), ...
     'modelName', "mRLFERealK", 'branchName', "A0Like");
-for scenario = [4,1,2,3,5,6,4,1]
+for scenario = [4,1,2,3,5,6,7,4,1]
     input = r;
     switch scenario
         case 1
             input.validMask(:) = false;
-            expected = strings(0,1);
+            expected = "Excluded from fit";
         case 2
             input.Cp_fit_mps(:) = nan;
             expected = "Experimental data";
@@ -32,6 +32,10 @@ for scenario = [4,1,2,3,5,6,4,1]
             input.frequency_Hz = [700;300;500];
             input.qc = struct('classification',"pass",'baseline',struct('Cp0_mps',3));
             expected = ["Experimental data"; "Model at data points"; "Constant baseline"];
+        case 7
+            input.validMask(:) = false;
+            input.Cp_exp_mps(:) = nan;
+            expected = strings(0,1);
     end
     before = input;
     guiPlotFitResult(input, ax);
@@ -42,7 +46,7 @@ for scenario = [4,1,2,3,5,6,4,1]
     assert(isequal(sort(names), sort(expected(:))));
     lg = findobj(fig, 'Type', 'legend');
     if isempty(expected)
-        assert(isempty(lines) && isempty(lg), 'All-invalid data must produce no fake curves or legend.');
+        assert(isempty(lines) && isempty(lg), 'Data without finite values must produce no fake curves or legend.');
     else
         assert(numel(lg) == 1 && isequal(sort(string(lg.String(:))), sort(expected(:))));
     end

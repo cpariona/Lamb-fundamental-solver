@@ -19,6 +19,7 @@ p = inputParser;
 addParameter(p,'DisplayFrequency_Hz',[],@(x) isnumeric(x)&&isreal(x)&& ...
     (isempty(x)||(isvector(x)&&all(isfinite(x))&&all(x>0))));
 addParameter(p,'DisplayObservationMask',[],@(v) isempty(v)||islogical(v));
+addParameter(p,'PhaseSpeedLimits',[],@isnumeric);
 addParameter(p,'ResidualLimits',[],@isnumeric);
 addParameter(p, 'Visible', 'on', @(x) any(string(x)==["on","off"]));
 parse(p, varargin{:});
@@ -89,7 +90,7 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    colors = inverseSeriesStyle(numel(labels));
+    colors = inverseSeriesStyle(labels);
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
@@ -119,10 +120,7 @@ try
         for j=1:numel(groups)
             rows = modelRows(h(modelRows)==groups(j));
             [modelHz,index] = unique(f(rows),'sorted');
-            marker = 'none';
-            if numel(modelHz)==1, marker='.'; end
-            lineHandle = plot(dispersion,modelHz/1e3,predicted(rows(index)),'-.','Color','#202020', ...
-                'Marker',marker,'LineWidth',1.5,'Tag','rl_native_prediction');
+            lineHandle = plotModelCurve(dispersion,modelHz/1e3,predicted(rows(index)),'rl_native_prediction');
             if j==1
                 handles(numel(labels)+1) = lineHandle;
             else
@@ -132,18 +130,16 @@ try
     else
         [modelHz,index] = unique(f(modelRows),'sorted');
         modelCp = predicted(modelRows(index));
-        handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'-.','Color','#202020', ...
-            'LineWidth',1.5,'Tag','rl_native_prediction');
+        handles(numel(labels)+1) = plotModelCurve(dispersion,modelHz/1e3,modelCp,'rl_native_prediction');
     end
     legendLabels(numel(labels)+1) = "Model";
     if any(excluded)
-        handles(end) = plot(dispersion,f(excluded)/1e3,observed(excluded), ...
-            'x','Color',[.8 .12 .12],'MarkerSize',4,'LineWidth',.5, ...
-            'LineStyle','none','Tag','rl_excluded');
-        legendLabels(end) = "Excluded";
+        handles(end) = plotExcludedObservations(dispersion,f(excluded)/1e3, ...
+            observed(excluded),'rl_excluded');
+        legendLabels(end) = "Excluded from fit";
     end
     [limits,scaleEvidence] = resolveInversePhaseSpeedLimits( ...
-        [observed(withinView);modelCp],'Mode',"complete");
+        [observed(withinView);modelCp],'Limits',p.Results.PhaseSpeedLimits);
     ylim(dispersion,limits);
     % Same display-limit owner/policy as AE alpha-gamma, with native RL residual units.
     [residualLimits,residualScale] = resolveInversePhaseSpeedLimits(residual(selected), ...
@@ -162,15 +158,7 @@ try
     xlabel(dispersion,'Frequency [kHz]'); xlabel(residualAxes,'Frequency [kHz]');
     xlim(dispersion,[0 1.03*max([maximumFrequency;f(withinView)])]/1e3);
     xlim(residualAxes,xlim(dispersion));
-    outsideNote=strings(0,1);
     if residualScale.outsideCount>0
-        if residualScale.minimumOutside==residualScale.maximumOutside
-            outsideNote=string(sprintf('Data outside: %d; %.4g m/s', ...
-                residualScale.outsideCount,residualScale.minimumOutside));
-        else
-            outsideNote=string(sprintf('Data outside: %d; [%.3g, %.3g] m/s', ...
-                residualScale.outsideCount,residualScale.minimumOutside,residualScale.maximumOutside));
-        end
         % One extreme per boundary summarizes the full native population.
         % These indicators are not additional sampled observation glyphs.
         for side=[-1 1]
@@ -186,35 +174,25 @@ try
                 'originalXData',f(rows)/1e3,'originalYData',residual(rows),'unit',"m/s");
         end
     end
-    title(dispersion,'A. Dispersion','FontWeight','normal','FontSize',9);
-    title(residualAxes,["C. Residuals";string(sprintf('RMSE = %.3f m/s',result.metrics.RMSE));outsideNote], ...
-        'FontWeight','normal','FontSize',9);
+    title(dispersion,'A. Dispersion'); subtitle(dispersion,outsideScaleNote(scaleEvidence));
+    title(residualAxes,'C. Residuals');
+    subtitle(residualAxes,[string(sprintf('RMSE = %.3f m/s',result.metrics.RMSE)); ...
+        outsideScaleNote(residualScale)]);
     dispersion.Tag='rl_dispersion'; summaryAxes.Tag='rl_fit_summary'; residualAxes.Tag='rl_residuals';
-    [estimatedCaption,physicalCaption] = parameterCaption(result);
-    title(summaryAxes,'B. Native fit','FontWeight','normal','FontSize',9);
+    [estimated,physicalCaption] = parameterCaption(result);
     method = "Unweighted phase-speed fit";
     if result.problem.fitOptions.useStandardErrorWeights
         method = "Standard-error weighted fit";
     end
-    summary = {char(estimatedCaption);char(method); ...
-        sprintf('Fitted observations: %d / %d',nnz(selected),n)};
+    details = [method;string(sprintf('Fitted observations: %d / %d',nnz(selected),n))];
     muIndex=find(string(result.freeParams)=="mu",1);
     if ~isempty(muIndex)
         bounds=string(sprintf('Search bounds: \\mu \\in [%.6g, %.6g] kPa', ...
             result.lowerBounds(muIndex)/1e3,result.upperBounds(muIndex)/1e3));
-        summary=[summary(1);{char(bounds)};summary(2:end)];
+        details=[bounds;details];
     end
-    positions = .90-.11*(0:numel(summary)-1);
-    for k=1:numel(summary)
-        text(summaryAxes,.02,positions(k),summary{k},'Units','normalized', ...
-            'Interpreter','tex','FontName','Arial','FontSize',9, ...
-            'VerticalAlignment','top','Tag','rl_native_fit_summary');
-    end
-    set([dispersion,summaryAxes,residualAxes],'FontName','Arial','FontSize',8, ...
-        'LineWidth',.6,'Box','off','TickDir','out','XMinorGrid','off', ...
-        'YMinorGrid','off','GridAlpha',.10);
-    set([dispersion.Title,summaryAxes.Title,residualAxes.Title],'FontSize',9);
-    grid(dispersion,'on'); grid(residualAxes,'on');
+    drawNativeFitSummary(summaryAxes,estimated,details,'rl_native_fit_summary');
+    styleInverseAxes([dispersion,summaryAxes,residualAxes]);
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
@@ -223,12 +201,13 @@ try
     branch = replace(string(result.branchName),["A0","S0"],["A_{0}","S_{0}"]);
     displayLabel = string(provenance.label)+" | Rayleigh-Lamb ("+branch+") inversion";
     if isfield(provenance,'displayLabel'), displayLabel=string(provenance.displayLabel); end
-    subtitle = string(provenance.label);
-    if isfield(provenance,'displaySubtitle'), subtitle=string(provenance.displaySubtitle); end
-    title(layout,{char(displayLabel);char(subtitle)}, ...
-        'Interpreter','tex','FontName','Arial','FontSize',9.5,'FontWeight','normal');
-    notes = {char("Model assumption: "+string(provenance.modelAssumptionsJustification)), ...
-        char(physicalCaption)};
+    if isfield(provenance,'displaySubtitle')
+        displayLabel(2,1)=string(provenance.displaySubtitle);
+    end
+    title(layout,cellstr(displayLabel),'Interpreter','tex', ...
+        'FontName','Arial','FontSize',10.5,'FontWeight','normal');
+    notes = [textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
+        textwrap({char(physicalCaption)},110)];
     xlabel(layout,notes,'Interpreter','tex','FontName','Arial','FontSize',9,'FontWeight','normal');
     evidence.phaseSpeedScale = scaleEvidence;
     evidence.residualLimits_mps = residualLimits;
@@ -238,7 +217,7 @@ catch exception
 end
 end
 
-function [estimatedCaption,physicalCaption] = parameterCaption(result)
+function [estimated,physicalCaption] = parameterCaption(result)
 estimated = strings(numel(result.freeParams),1);
 for k=1:numel(result.freeParams)
     name = string(result.freeParams(k)); value = result.bestParams.(name);
@@ -255,7 +234,6 @@ for k=1:numel(result.freeParams)
             estimated(k) = sprintf('%s = %.6g (SI)',name,value);
     end
 end
-estimatedCaption = "Estimated "+join(estimated,"; ");
 if isfield(result.problem.experimental,'observationThickness_m')
     h = result.problem.experimental.observationThickness_m(result.validMask);
     physicalCaption = sprintf( ...

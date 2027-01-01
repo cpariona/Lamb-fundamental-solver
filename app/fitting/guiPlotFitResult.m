@@ -26,6 +26,10 @@ if any(experimentalValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(experimentalValid), CpExp(experimentalValid), ...
         'o', 'Color', '#142B45', 'LineWidth', 1.2, 'DisplayName', 'Experimental data');
 end
+excluded = ~normalizedFit.validMask(:) & isfinite(frequency_kHz) & isfinite(CpExp);
+if any(excluded)
+    legendHandles(end+1) = plotExcludedObservations(ax, frequency_kHz(excluded), CpExp(excluded), 'fit_excluded');
+end
 if any(fittedValid)
     legendHandles(end+1) = plot(ax, frequency_kHz(fittedValid), CpFit(fittedValid), ...
         '.', 'Color', modelColor, 'MarkerSize', 7, 'DisplayName', 'Model at data points');
@@ -86,7 +90,7 @@ end
 if ~isempty(legendHandles)
     legend(ax, legendHandles, 'Location', 'best', 'Interpreter', 'none', 'Box', 'off');
 end
-applyPhysicalYLimits(ax, CpExp(experimentalValid), CpFit(fittedValid), normalizedFit);
+applyPhysicalYLimits(ax, CpExp(experimentalValid | excluded), CpFit(fittedValid), normalizedFit);
 hold(ax, 'off');
 end
 

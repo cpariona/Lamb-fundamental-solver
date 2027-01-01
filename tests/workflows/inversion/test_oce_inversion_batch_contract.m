@@ -1034,7 +1034,8 @@ batch=runOceInversionBatch(plan,"AEAlphaGamma");
 verifyEqual(testCase,batch.report.status,["partial";"completed"]);
 verifyEqual(testCase,batch.report.selectedObservations,[2;2]);
 verifyEqual(testCase,batch.report.nativeRMSE,[12;12]);
-verifyEqual(testCase,batch.results{1}.completedThrough,"persistence");
+verifyEqual(testCase,{batch.results{1}.completedThrough,batch.results{2}.completedThrough}, ...
+    {"persistence","presentation"});
 verifyTrue(testCase,isfile(batch.report.resultFile(1)));
 saved=load(batch.report.resultFile(1),'nativeResult');
 verifyEqual(testCase,batch.results{1}.nativeResult,saved.nativeResult);
@@ -1054,6 +1055,51 @@ verifyError(testCase,@()executeOceInversionStudy(single,"AEAlphaGamma",oceRoot),
 plan.cases=c;plan.cases.outputTag="stop";plan.continueOnError=false;
 verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"), ...
     'lamb:test:ExportFailure');
+end
+
+function testBatchFiguresShareTheEnvelopeOfTheirOwnLimits(testCase)
+[root,oceRoot,cleanup]=presentationFailureFixture(); %#ok<ASGLU>
+c=baseCase(root,"Stretch_1p00000");c.excitationMode="QH";c.period_us="";
+c.physical=struct('density_kgpm3',1050,'thickness_m',.0005);c.review=struct();
+c.conditionId="next";third=c;third.conditionId="third";
+late=c;late.conditionId="late";
+plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), ...
+    'cases',[late,c,third],'execute',true,'continueOnError',true, ...
+    'inversionsRoot',fullfile(root,'OCE_Inversions'));
+batch=runOceInversionBatch(plan,"AEAlphaGamma");
+% A failed export does not change the scale of the other figures.
+verifyEqual(testCase,batch.report.status,["partial";"completed";"completed"]);
+verifySubstring(testCase,batch.report.message(1),"lamb:test:LateFailure");
+for k=2:3
+    verifyEqual(testCase,batch.results{k}.figureEvidence.displayLimits.PhaseSpeedLimits,[-3 5]);
+    verifyTrue(testCase,batch.results{k}.figureEvidence.exported);
+end
+% No case can be drawn.
+c.conditionId="initial";plan.cases=c;
+batch=runOceInversionBatch(plan,"AEAlphaGamma");
+verifyEqual(testCase,batch.report.status,"partial");
+end
+
+function testBatchRejectsAResultPublishedDuringItsRun(testCase)
+[root,oceRoot,cleanup]=presentationFailureFixture(); %#ok<ASGLU>
+c=baseCase(root,"Stretch_1p00000");c.excitationMode="QH";c.period_us="";
+c.physical=struct('density_kgpm3',1050,'thickness_m',.0005);c.review=struct();
+c.conditionId="next";c.duringFit=@()[];second=c;second.conditionId="third";
+plan=struct('experimentRoot',string(root),'oceRepositoryRoot',string(oceRoot), ...
+    'cases',[c,second],'execute',true,'exportFigure',false,'continueOnError',true, ...
+    'inversionsRoot',fullfile(root,'OCE_Inversions'));
+first=runOceInversionBatch(plan,"AEAlphaGamma");
+verifyEqual(testCase,first.report.status,["completed";"completed"]);
+% The second case is archived as Plate until the first fit publishes a newer MAT.
+current=fileparts(char(first.report.resultFile(2)));
+archived=strrep(current,[filesep 'AEAlphaGamma' filesep],[filesep 'Plate' filesep]);
+mkdir(fileparts(archived));movefile(current,archived);
+plan.reuseOnly=true;plan.cases(1).duringFit=@()copyfile(archived,current);
+batch=runOceInversionBatch(plan,"AEAlphaGamma");
+verifyEqual(testCase,batch.report.status,["completed";"failed"]);
+verifySubstring(testCase,batch.report.message(2),"lamb:study:OutputChanged");
+failure=load(batch.report.failureRecordFile(2),'failureRecord');
+verifyEqual(testCase,failure.failureRecord.nativeResultRelativeFile,"");
 end
 
 function testPersistenceFailureRetainsNativeWithoutClaimingSavedMat(testCase)
@@ -1471,7 +1517,7 @@ writeFixtureFunction(fullfile(mock,'prepareOceInversionObservations.m'),[ ...
     "data=struct('frequency_Hz',[1000;2000],'Cp_mps',[3;4],'validMask',true(2,1));", ...
     "inputs=struct('inputHashes',hashes.inputFiles,'assembly',struct('experimental',data), ...", ...
     "'observationReview',table(),'frequencySelectionMapping',table(), ...", ...
-    "'graphicSamplingMapping',table(),'sourceResultFiles',string(study.summaryFile));", ...
+    "'graphicSamplingMapping',table(),'sourceResultFiles',string(study.summaryFile),'sourceMetadata',struct());", ...
     "if study.conditionId==""persistence_failure"",inputs.inputHashes.sha256(:)=""changed"";end", ...
     "end"]);
 writeFixtureFunction(fullfile(mock,'reviewOceInversionPhysics.m'),[ ...
@@ -1479,12 +1525,17 @@ writeFixtureFunction(fullfile(mock,'reviewOceInversionPhysics.m'),[ ...
     "data=assembly.experimental;physics=study.physical;review=study.review;", "end"]);
 writeFixtureFunction(fullfile(mock,'fitOceInversionNative.m'),[ ...
     "function [native,reused,physics]=fitOceInversionNative(study,assembly,data,physics,varargin)", ...
+    "if isfield(study,'duringFit'),study.duringFit();end", ...
     "native=struct('validMask',data.validMask,'regressionRMSE_Pa',12,'accepted',false);", ...
     "reused=study.reuseOnly && isfile(study.resultFile);", "end"]);
 writeFixtureFunction(fullfile(mock,'renderOceInversionStudy.m'),[ ...
     "function [fig,evidence,paths]=renderOceInversionStudy(study,varargin)", ...
     "if study.conditionId==""initial"",error('lamb:test:ExportFailure','Injected export failure');end", ...
-    "fig=[];evidence=struct();paths=struct();", "end"]);
+    "if study.conditionId==""late"" && study.exportFigure,error('lamb:test:LateFailure','Injected late failure');end", ...
+    "own=struct('late',[0 5],'next',[0 2],'third',[-3 1],'reuse_saved',[0 1]);", ...
+    "used=struct('PhaseSpeedLimits',own.(study.conditionId));", ...
+    "if isfield(study,'displayLimits'),used=study.displayLimits;end", ...
+    "fig=[];evidence=struct('displayLimits',used,'exported',study.exportFigure);paths=struct();", "end"]);
 folder=fullfile(root,'Results','Stretch_1p00000');mkdir(folder);
 value=1;save(fullfile(folder,'summary.mat'),'value');
 oldPath=path;addpath(mock,'-begin');

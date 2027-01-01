@@ -76,7 +76,9 @@ if lo == hi
 else
     delta = (hi - lo) * paddingFraction;
 end
-applyAxisLimits(ax, axisName, [lo - delta, hi + delta]);
+lower = lo - delta;
+if lo >= 0, lower = max(lower, 0); end
+applyAxisLimits(ax, axisName, [lower, hi + delta]);
 end
 
 function values = collectAxisData(ax, axisName)

@@ -45,11 +45,11 @@ function testMetricPrecedesClippingWithBlueOriginalValueIndicators(testCase)
     'RegressionLimits',[0 1],'ResidualLimits',[1e9 2e9],'Visible','off');
 cleanup=onCleanup(@()close(fig));
 for tag=["alpha_gamma_regression","alpha_gamma_residuals"]
-    ax=findall(fig,'Tag',tag);captions=string(ax.Title.String);
-    verifySubstring(testCase,captions(3),"Data outside:");
-    verifySubstring(testCase,captions(3),"; ");
-    if tag=="alpha_gamma_regression",verifySubstring(testCase,captions(2),"\alpha");
-    else,verifySubstring(testCase,captions(2),"RMSE = ");end
+    ax=findall(fig,'Tag',tag);captions=string(ax.Subtitle.String);
+    verifySubstring(testCase,captions(2),"Data outside:");
+    verifySubstring(testCase,captions(2),"; ");
+    if tag=="alpha_gamma_regression",verifySubstring(testCase,captions(1),"\alpha");
+    else,verifySubstring(testCase,captions(1),"RMSE = ");end
 end
 for tag=["offscale_selected_observation","offscale_selected_residual"]
     glyphs=findall(fig,'Tag',tag);verifyNotEmpty(testCase,glyphs);
@@ -279,7 +279,7 @@ edge=findall(fig,'Tag','offscale_selected_speed');
 outside=native.validMask&isfinite(native.experimental.frequency_Hz)&isfinite(native.experimental.Cp_mps)&native.experimental.Cp_mps>1;
 verifyEqual(testCase,edge.UserData.originalYData,native.experimental.Cp_mps(outside));
 verifyEqual(testCase,edge.YData(:),ones(numel(edge.XData),1));
-axis=findall(fig,'Tag','alpha_gamma_dispersion');verifyTrue(testCase,any(contains(string(axis.Title.String),"outside",'IgnoreCase',true)));
+axis=findall(fig,'Tag','alpha_gamma_dispersion');verifyTrue(testCase,any(contains(string(axis.Subtitle.String),"outside",'IgnoreCase',true)));
 verifyEqual(testCase,numel(findall(fig,'Type','legend')),1);
 end
 
@@ -359,7 +359,7 @@ end
     'RegressionLimits',[0 1],'ResidualLimits',[1e9 2e9],'Visible','off');
 cleanup2=onCleanup(@()close(clipped));
 for tag=["alpha_gamma_dispersion","alpha_gamma_regression","alpha_gamma_residuals"]
-    ax=findall(clipped,'Tag',tag);notes=string(ax.Title.String);
+    ax=findall(clipped,'Tag',tag);notes=string(ax.Subtitle.String);
     verifyTrue(testCase,any(contains(notes,"Rep. 1: Data outside:")));
     verifyTrue(testCase,any(contains(notes,"Rep. 2: Data outside:")));
     edges=findall(ax,'-regexp','Tag','^offscale_');

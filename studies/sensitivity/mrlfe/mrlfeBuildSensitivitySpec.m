@@ -4,7 +4,7 @@ function [sweepSpec, caseInfo] = mrlfeBuildSensitivitySpec(sweepName)
 % Supported sweepName values:
 %   "mu"         -> shear-modulus sweep, displayed in kPa
 %   "viscosity"  -> etaS sweep, displayed in Pa*s
-%   "thickness"  -> full-thickness 2h sweep, displayed in mm
+%   "thickness"  -> full-thickness h sweep, displayed in mm
 
 sweepName = lower(string(sweepName));
 if sweepName == "stiffness"
@@ -25,7 +25,7 @@ switch sweepName
         sweepSpec.parameterPath = "params.mu";
         sweepSpec.values = mu_kPa * 1e3;
         sweepSpec.displayValues = mu_kPa;
-        sweepSpec.label = "Shear modulus mu";
+        sweepSpec.label = "shear modulus";
         sweepSpec.units = "kPa";
         sweepSpec.displayScale = 1e3;
         caseInfo.fixedEtaS = 0.05;
@@ -37,7 +37,7 @@ switch sweepName
         sweepSpec.parameter = "etaS";
         sweepSpec.parameterPath = "options.mrlfeParams.etaS";
         sweepSpec.values = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
-        sweepSpec.label = "etaS";
+        sweepSpec.label = "shear viscosity";
         sweepSpec.units = "Pa*s";
         sweepSpec.displayScale = 1;
         caseInfo.fixedEtaS = 0;
@@ -51,7 +51,7 @@ switch sweepName
         sweepSpec.parameterPath = "params.thickness";
         sweepSpec.values = thickness_mm * 1e-3;
         sweepSpec.displayValues = thickness_mm;
-        sweepSpec.label = "Full thickness 2h";
+        sweepSpec.label = "full thickness h";
         sweepSpec.units = "mm";
         sweepSpec.displayScale = 1e-3;
         caseInfo.fixedEtaS = 0.05;

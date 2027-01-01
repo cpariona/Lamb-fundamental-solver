@@ -13,6 +13,8 @@ function [fig, evidence] = plotAeIopHgoFitDiagnostics(result, provenance, vararg
 %   result, not validation of the biomechanical model or its assumptions.
 p = inputParser;
 addParameter(p,'DisplayObservationMask',[],@(v) isempty(v)||islogical(v));
+addParameter(p,'PhaseSpeedLimits',[],@isnumeric);
+addParameter(p,'ResidualLimits',[],@isnumeric);
 addParameter(p,'Visible','on',@(x) any(string(x)==["on","off"]));
 parse(p,varargin{:});
 provenance = normalizeInverseProvenance(provenance);
@@ -73,7 +75,7 @@ try
     summaryAxes = nexttile(layout,3); axis(summaryAxes,'off');
     residualAxes = nexttile(layout,4); hold(residualAxes,'on');
     labels = unique(repetition(selected),'stable');
-    colors = inverseSeriesStyle(numel(labels));
+    colors = inverseSeriesStyle(labels);
     excluded = shown & ~selected;
     handles = gobjects(numel(labels)+1+any(excluded),1);
     legendLabels = strings(size(handles));
@@ -93,23 +95,22 @@ try
     end
     % One scalar current thickness: the stored atlasA0 curve is one function
     % of Hz, so only duplicate frequencies (repetitions) are collapsed here.
-    modelRows = find(f>0 & modelAvailable);
+    % NaN predictions stay in the curve as gaps.
+    modelRows = find(isfinite(f) & f>0);
     [modelHz,index] = unique(f(modelRows),'sorted');
     modelCp = predicted(modelRows(index));
-    handles(numel(labels)+1) = plot(dispersion,modelHz/1e3,modelCp,'-.','Color','#202020', ...
-        'LineWidth',1.5,'Tag','ae_native_prediction');
+    handles(numel(labels)+1) = plotModelCurve(dispersion,modelHz/1e3,modelCp,'ae_native_prediction');
     legendLabels(numel(labels)+1) = "Model (atlasA0)";
     if any(excluded)
-        handles(end) = plot(dispersion,f(excluded)/1e3,observed(excluded), ...
-            'x','Color',[.8 .12 .12],'MarkerSize',6,'LineWidth',1.2, ...
-            'LineStyle','none','Tag','ae_excluded');
-        legendLabels(end) = "Excluded";
+        handles(end) = plotExcludedObservations(dispersion,f(excluded)/1e3, ...
+            observed(excluded),'ae_excluded');
+        legendLabels(end) = "Excluded from fit";
     end
     [limits,scaleEvidence] = resolveInversePhaseSpeedLimits( ...
-        [observed(withinView);modelCp],'Mode',"complete");
+        [observed(withinView);modelCp],'Limits',p.Results.PhaseSpeedLimits);
     ylim(dispersion,limits);
     [residualLimits,residualScale] = resolveInversePhaseSpeedLimits(residual(selected), ...
-        'Quantity',"speed_residual");
+        'Quantity',"speed_residual",'Limits',p.Results.ResidualLimits);
     outside = selected & isfinite(residual) & ...
         (residual<residualLimits(1) | residual>residualLimits(2));
     observations.residualOutsideView = outside;
@@ -122,29 +123,16 @@ try
     xlabel(dispersion,'Frequency [kHz]'); xlabel(residualAxes,'Frequency [kHz]');
     xlim(dispersion,[0 1.03*max(f(withinView))]/1e3);
     xlim(residualAxes,xlim(dispersion));
-    outsideNote = strings(0,1);
-    if residualScale.outsideCount>0
-        outsideNote = string(sprintf('Data outside: %d; [%.3g, %.3g] m/s', ...
-            residualScale.outsideCount,residualScale.minimumOutside,residualScale.maximumOutside));
-    end
-    title(dispersion,'A. Dispersion','FontWeight','normal','FontSize',9);
-    title(residualAxes,["C. Residuals";string(sprintf('RMSE = %.3f m/s',result.metrics.RMSE));outsideNote], ...
-        'FontWeight','normal','FontSize',9);
+    title(dispersion,'A. Dispersion'); subtitle(dispersion,outsideScaleNote(scaleEvidence));
+    title(residualAxes,'C. Residuals');
+    subtitle(residualAxes,[string(sprintf('RMSE = %.3f m/s',result.metrics.RMSE)); ...
+        outsideScaleNote(residualScale)]);
     dispersion.Tag='ae_dispersion'; summaryAxes.Tag='ae_fit_summary'; residualAxes.Tag='ae_residuals';
-    title(summaryAxes,'B. Native fit','FontWeight','normal','FontSize',9);
-    summary = {char(estimatedCaption(result));char(optimizerCaption(result)); ...
-        sprintf('Fitted observations: %d / %d',nnz(selected),n)};
-    positions = .90-.11*(0:numel(summary)-1);
-    for k=1:numel(summary)
-        text(summaryAxes,.02,positions(k),summary{k},'Units','normalized', ...
-            'Interpreter','tex','FontName','Arial','FontSize',9, ...
-            'VerticalAlignment','top','Tag','ae_native_fit_summary');
-    end
-    set([dispersion,summaryAxes,residualAxes],'FontName','Arial','FontSize',8, ...
-        'LineWidth',.6,'Box','off','TickDir','out','XMinorGrid','off', ...
-        'YMinorGrid','off','GridAlpha',.10);
-    set([dispersion.Title,summaryAxes.Title,residualAxes.Title],'FontSize',9);
-    grid(dispersion,'on'); grid(residualAxes,'on');
+    details = ["Optimizer: "+string(result.optimizer.name); ...
+        "Fixed-mask model coverage accepted: "+string(logical(result.residualInfo.coverageAccepted)); ...
+        string(sprintf('Fitted observations: %d / %d',nnz(selected),n))];
+    drawNativeFitSummary(summaryAxes,estimatedParameters(result),details,'ae_native_fit_summary');
+    styleInverseAxes([dispersion,summaryAxes,residualAxes]);
     present = isgraphics(handles);
     sharedLegend = legend(dispersion,handles(present),cellstr(legendLabels(present)), ...
         'Orientation','horizontal','Box','off','Interpreter','none', ...
@@ -152,13 +140,14 @@ try
     sharedLegend.Layout.Tile='south';
     displayLabel = string(provenance.label)+" | AE IOP/HGO (atlasA0) inversion";
     if isfield(provenance,'displayLabel'), displayLabel=string(provenance.displayLabel); end
-    subtitle = string(provenance.label);
-    if isfield(provenance,'displaySubtitle'), subtitle=string(provenance.displaySubtitle); end
-    title(layout,{char(displayLabel);char(subtitle)}, ...
-        'Interpreter','tex','FontName','Arial','FontSize',9.5,'FontWeight','normal');
-    notes = {char("Model assumption: "+string(provenance.modelAssumptionsJustification)), ...
-        char(fixedCaption(result)), ...
-        'Numerical fit only; it does not validate the biomechanical model or its assumptions.'};
+    if isfield(provenance,'displaySubtitle')
+        displayLabel(2,1)=string(provenance.displaySubtitle);
+    end
+    title(layout,cellstr(displayLabel),'Interpreter','tex', ...
+        'FontName','Arial','FontSize',10.5,'FontWeight','normal');
+    notes = [textwrap({char("Model assumption: "+string(provenance.modelAssumptionsJustification))},110); ...
+        {char(fixedCaption(result)); ...
+        'Numerical fit only; it does not validate the biomechanical model or its assumptions.'}];
     xlabel(layout,notes,'Interpreter','tex','FontName','Arial','FontSize',9,'FontWeight','normal');
     evidence.phaseSpeedScale = scaleEvidence;
     evidence.residualLimits_mps = residualLimits;
@@ -168,7 +157,7 @@ catch exception
 end
 end
 
-function caption = estimatedCaption(result)
+function estimated = estimatedParameters(result)
 % Native symbols are model-owned; display units are SI (1 mmHg = 133.322 Pa as in AE defaults).
 estimated = strings(numel(result.freeParams),1);
 for k=1:numel(result.freeParams)
@@ -186,12 +175,6 @@ for k=1:numel(result.freeParams)
             estimated(k) = sprintf('%s = %.6g (SI)',name,value);
     end
 end
-caption = "Estimated "+join(estimated,"; ");
-end
-
-function caption = optimizerCaption(result)
-caption = "Optimizer "+string(result.optimizer.name)+"; fixed-mask model coverage accepted: "+ ...
-    string(logical(result.residualInfo.coverageAccepted));
 end
 
 function caption = fixedCaption(result)

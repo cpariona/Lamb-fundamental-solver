@@ -23,7 +23,7 @@ referenceThickness_mm = baseParams.thickness * 1e3;
 fprintf('\nRayleigh-Lamb %s sensitivity study\n', char(sweepName));
 fprintf('Launch folder: %s\n', char(string(p.Results.LaunchFolder)));
 fprintf('%s values: %s %s\n', char(string(sweepSpec.label)), mat2str(getDisplayValues(sweepSpec)), char(string(sweepSpec.units)));
-fprintf('Elastic reference: mu = %.1f kPa, 2h = %.1f mm\n', referenceMu_kPa, referenceThickness_mm);
+fprintf('Elastic reference: mu = %.1f kPa, h = %.1f mm\n', referenceMu_kPa, referenceThickness_mm);
 fprintf('Frequency range: %.3g Hz to %.3g kHz\n', baseParams.fmin, baseParams.fmax / 1e3);
 fprintf('Branch: %s\n\n', char(branchName));
 
@@ -31,7 +31,7 @@ sweepResults = lamb.sweeps.runParametricSweep(baseParams, options, sweepSpec, ..
     @(pointParams, pointOptions)lamb.models.rayleigh_lamb.rlComputeFundamentalLambModes(pointParams, pointOptions));
 sweepSummary = summarizeParametricSweepBranch(sweepResults, caseInfo.modelName, branchName);
 
-plotTitle = "Rayleigh-Lamb " + branchName + ...
+plotTitle = "Rayleigh-Lamb " + replace(branchName, ["A0","S0"], ["A_{0}","S_{0}"]) + ...
     " sensitivity to " + string(caseInfo.titleParameter);
 fig = plotParametricSweepCp(sweepResults, caseInfo.modelName, branchName, ...
     'Title', plotTitle, ...
