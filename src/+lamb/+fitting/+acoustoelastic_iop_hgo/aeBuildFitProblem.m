@@ -15,6 +15,8 @@ function problem = aeBuildFitProblem(experimental, fitConfig)
 if nargin < 2 || ~isstruct(fitConfig)
     error('fitConfig must be provided as a structure.');
 end
+baseParams = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
+lamb.fitting.validateFitConfigNames(fitConfig, fieldnames(baseParams));
 if ~isfield(fitConfig, 'freeParams') || isempty(fitConfig.freeParams)
     error('fitConfig.freeParams is required.');
 end
@@ -42,9 +44,7 @@ if branchName ~= "atlasA0"
     error('AE IOP/HGO fitting supports only atlasA0.');
 end
 
-baseParams = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
-lamb.fitting.validateFitConfigNames(fitConfig, fieldnames(baseParams));
-baseParams =lamb.fitting.applyParameterOverrides(baseParams, ...
+baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct()));
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'initialGuess', struct()));

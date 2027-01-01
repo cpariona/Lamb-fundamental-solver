@@ -126,6 +126,7 @@ defaults = {lamb.models.rayleigh_lamb.rlDefaultParams(), mrlfeDefaults, ...
     lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters()};
 for i = 1:numel(builders)
     build = builders{i};
+    assertUnknownName(@() build(domain, struct('freeParms', "mu")), "fitConfig", "freeParms");
     config = struct('freeParams', "mu", 'fixedParms', struct('mu', 1));
     assertUnknownName(@() build(domain, config), "fitConfig", "fixedParms");
     for group = ["fixedParams", "initialGuess", "bounds"]
@@ -152,6 +153,12 @@ for i = 1:numel(builders)
         'bounds', struct('mu', [2e4, 2e5], 'thickness', [1e-4, 1e-3])));
     assert(bounded.lowerBounds == 2e4 && bounded.upperBounds == 2e5);
 end
+
+%% The direct AE evaluation rejects an unknown parameter.
+fitted = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
+fitted.thikness = 1;
+assertError(@() lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(fitted, 1000), ...
+    'lamb:ae:UnknownParameter');
 
 fprintf('Fitting objective coverage contract test passed.\n');
 end

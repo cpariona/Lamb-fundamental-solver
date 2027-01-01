@@ -24,6 +24,14 @@ function problem = rlBuildFitProblem(experimental, fitConfig)
 if nargin < 2 || ~isstruct(fitConfig)
     error('fitConfig must be provided as a structure.');
 end
+baseParams = lamb.models.rayleigh_lamb.rlDefaultParams();
+% Public fitting requests use unit-qualified SI names. Preserve the existing
+% model's rho/thickness/nu mathematics and legacy solver configurations.
+siNames = ["density_kgpm3", "thickness_m", "poisson_ratio", "mu_Pa", "lambda_Pa"];
+modelNames = ["rho", "thickness", "nu", "mu", "lambda"];
+% lambda is a valid parameter without a default.
+lamb.fitting.validateFitConfigNames(fitConfig, ...
+    [fieldnames(baseParams); cellstr(siNames(:)); {'lambda'}]);
 if ~isfield(fitConfig, 'freeParams') || isempty(fitConfig.freeParams)
     error('fitConfig.freeParams is required.');
 end
@@ -40,14 +48,6 @@ end
 branchName = lamb.fitting.getFitConfigValue(fitConfig, 'branchName', "A0");
 branchName = string(branchName);
 
-baseParams = lamb.models.rayleigh_lamb.rlDefaultParams();
-% Public fitting requests use unit-qualified SI names. Preserve the existing
-% model's rho/thickness/nu mathematics and legacy solver configurations.
-siNames = ["density_kgpm3", "thickness_m", "poisson_ratio", "mu_Pa", "lambda_Pa"];
-modelNames = ["rho", "thickness", "nu", "mu", "lambda"];
-% lambda is a valid parameter without a default.
-lamb.fitting.validateFitConfigNames(fitConfig, ...
-    [fieldnames(baseParams); cellstr(siNames(:)); {'lambda'}]);
 fixed = lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct());
 for j = 1:numel(siNames)
     publicName = char(siNames(j)); modelName = char(modelNames(j));

@@ -20,6 +20,10 @@ function problem = mrlfeBuildFitProblem(experimental, fitConfig)
 if nargin < 2 || ~isstruct(fitConfig)
     error('fitConfig must be provided as a structure.');
 end
+baseParams = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
+% The fluid properties are optional parameters without a default here.
+lamb.fitting.validateFitConfigNames(fitConfig, [fieldnames(baseParams); ...
+    {'etaS'; 'fluidDensity_kgm3'; 'fluidSoundSpeed_mps'}]);
 if ~isfield(fitConfig, 'freeParams') || isempty(fitConfig.freeParams)
     error('fitConfig.freeParams is required.');
 end
@@ -68,10 +72,6 @@ for group = ["numerics", "forwardModel"]
     end
 end
 
-baseParams = lamb.fitting.mrlfe.mrlfeDefaultFitParameters();
-% The fluid properties are optional parameters without a default here.
-lamb.fitting.validateFitConfigNames(fitConfig, [fieldnames(baseParams); ...
-    {'etaS'; 'fluidDensity_kgm3'; 'fluidSoundSpeed_mps'}]);
 baseParams.etaS = localEtaSFromOptions(solverOptions);
 baseParams = lamb.fitting.applyParameterOverrides(baseParams, ...
     lamb.fitting.getFitConfigValue(fitConfig, 'fixedParams', struct()));

@@ -44,13 +44,10 @@ assertErrorContains(@()lamb.models.acoustoelastic_iop_hgo.configuration.aeValida
 direct = struct('alpha', [], 'beta', [], 'gamma', [], 'thickness', [], 'rho', [], ...
     'rhoF', [], 'fluidBulkModulus', [], 'frequency', []);
 lamb.models.acoustoelastic_iop_hgo.configuration.aeValidateRequest(direct, 'Context', "directAtlas");
-fitted = lamb.fitting.acoustoelastic_iop_hgo.aeDefaultFitParameters();
 accepted.thikness = 1;
 direct.thikness = 1;
-fitted.thikness = 1;
 assertUnknownParameter(@()lamb.models.acoustoelastic_iop_hgo.aeSolveBranch(accepted));
 assertUnknownParameter(@()lamb.models.acoustoelastic_iop_hgo.solvers.aeSolveAtlasBranch(direct));
-assertUnknownParameter(@()lamb.fitting.acoustoelastic_iop_hgo.aeEvaluateFitModel(fitted, 1000));
 
 gridOptions = struct('atlasInitializationMinFrequency_Hz', 300, ...
     'atlasInitializationNumFrequencyPoints', 4);

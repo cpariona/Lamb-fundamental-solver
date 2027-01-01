@@ -72,7 +72,7 @@ assert(isequal(problem.fitOptions, fitConfig.fitOptions), ...
 assert(isequal(fitOutput.request.fitOptions, request.fitOptions), ...
     'The returned request must keep the fit options of the caller.');
 
-fprintf('Fit funcCount: %d\n', fitResult.optimizer.output.funcCount);
+fprintf('Fit funcCount:  %d\n', fitResult.optimizer.output.funcCount);
 fprintf('Display source: %s\n', normalized.fullCurve.source);
 fprintf('Full curve:     %s\n', normalized.fullCurve.extension.errorMessage);
 fprintf('\nGUI mRLFE on-demand full-curve test passed.\n');
