@@ -1490,6 +1490,11 @@ if mode=="Pulse"
 end
 comparison=compareOceGroupMeanFits(r,ae.results{1});
 verifyEqual(testCase,comparison.groups.meanCp_mps,r.nativeResult.Cp_exp_mps);
+% The comparison draws the means of the single-case figure, which samples only Pulse.
+% The AE alpha-gamma batch exported no figure and still recorded the same mapping.
+verifyEqual(testCase,comparison.groups.sampledForDisplay,r.figureEvidence.displayObservationMask);
+verifyEqual(testCase,all(comparison.groups.sampledForDisplay),mode=="QH");
+verifyEqual(testCase,ae.results{1}.graphicSamplingMapping,r.graphicSamplingMapping);
 
 archive=load(rl.report.resultFile);
 verifyEqual(testCase,archive.statisticalReport,r.statisticalReport);
@@ -1525,6 +1530,13 @@ verifyFalse(testCase,isfield(policyOnly.results{1},'statisticalReport'));
 verifyFalse(testCase,isfield(load(policyOnly.report.resultFile),'statisticalReport'));
 plan.reuseOnly=true;
 verifyTrue(testCase,runOceInversionBatch(plan,"RayleighLamb").results{1}.reusedResult);
+% An equal mask does not make a policy result a manual one, with or without saving.
+other=plan;other.cases.fitFrequencySelection="all";other.cases.fullBandReviewed=true;
+other.cases.observationMask=r.observationReview.validMask;
+for saving=[true,false]
+    other.saveResult=saving;
+    verifyError(testCase,@()runOceInversionBatch(other,"RayleighLamb"),'lamb:study:RequestMismatch');
+end
 plan.reuseOnly=false;
 plan.cases.outputTag="mean_only";plan.cases.reduction="group_mean";
 plan.cases.fitFrequencySelection="interval";plan.cases.fitFrequency_Hz=[500 2500];

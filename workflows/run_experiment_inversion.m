@@ -107,7 +107,10 @@ plans = buildOceInversionPlans(config);
 for k = 1:numel(families)
     plan = plans{k};
     preview = runOceInversionBatch(plan,families(k));
-    fprintf('\n%s: %d planned inversions\n',families(k),height(preview.report));
+    fitted_rows = "native_rows"; % mRLFE and AE IOP/HGO always fit the original rows
+    if isfield(plan.cases,'reduction'), fitted_rows = plan.cases(1).reduction; end
+    fprintf('\n%s: %d planned inversions, reduction = %s\n', ...
+        families(k),height(preview.report),fitted_rows);
     disp(preview.report);
     for j = 1:numel(plan.cases)
         fprintf('Case %d: %s | %s | %s | reps: %s\n',j, ...
@@ -152,13 +155,27 @@ if run_batches && reduction=="group_mean" && all(ismember(["RayleighLamb","AEAlp
         end
         comparisons{j} = compareOceGroupMeanFits(rl.results{j},alpha_gamma.results{j});
         disp(comparisons{j}.models);
-        label = rl.cases{j}.subexperimentId+" | "+rl.cases{j}.conditionId+" | "+rl.cases{j}.direction;
-        if export_figures
-            comparison_figure = plotGroupMeanModelComparison(comparisons{j},label,'Visible',"off");
-            saveInverseFigure(comparison_figure,rl.cases{j}.figureFolder,"rl_ae_alpha_gamma_comparison");
-            close(comparison_figure);
-        else
+        compared = rl.cases{j};
+        recorded_mode = compared.excitationMode;
+        if recorded_mode=="Pulse", recorded_mode = "Pulse "+compared.period_us+" us"; end
+        label = [compared.sampleId+" | "+compared.subexperimentId+" | "+compared.conditionId; ...
+            recorded_mode+" | axis "+compared.scanAxisIndex+" "+compared.direction];
+        if ~export_figures
             plotGroupMeanModelComparison(comparisons{j},label);
+            continue;
         end
+        comparison_file = fullfile(compared.figureFolder,"rl_ae_alpha_gamma_comparison");
+        if any(isfile(comparison_file+[".fig",".tif"]))
+            fprintf('Case %d: the existing comparison figure is kept.\n',j);
+            continue;
+        end
+        comparison_figure = plotGroupMeanModelComparison(comparisons{j},label,'Visible',"off");
+        try
+            saveInverseFigure(comparison_figure,compared.figureFolder,"rl_ae_alpha_gamma_comparison");
+        catch export_error
+            close(comparison_figure);
+            rethrow(export_error);
+        end
+        close(comparison_figure);
     end
 end

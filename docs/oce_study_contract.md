@@ -220,7 +220,13 @@ the step 1 described above, run by the same code. RL and AE-αγ therefore get t
 exclusion reasons and alerts from the same policy and inputs. Alerts never remove a row.
 
 `config.reduction` in `buildOceInversionPlans` applies to both the RL and the AE-αγ cases.
-It does not reach mRLFE or AE IOP/HGO cases, which keep their original rows.
+It does not reach mRLFE or AE IOP/HGO cases, which keep their original rows. Section 3 of
+`run_experiment_inversion.m` prints the reduction of each family before any fit.
+RL ignored `config.reduction` in earlier versions. With `"group_mean"`, a reuse-only request
+for an RL result made from original rows now raises `lamb:study:RequestMismatch`, and
+per-acquisition thickness is rejected. With saving on, a failed batch case also leaves
+`inversion_failure.mat` in its folder. The batch then refuses that case, even with the right
+`reduction`, until the record is moved to another folder.
 
 **Native fit.** With `group_mean`, the unchanged RL objective fits one arithmetic
 mean Cp per group at its measured Hz. `assembly.experimental`, `observationReview`
@@ -240,7 +246,10 @@ approximate, two-sided and based on Student t:
 
 - QH uses the delta method. It pools the within-group variance of log Cp, with
   Σ(n_g − 1) degrees of freedom, and propagates it through the implicit derivative of
-  the least-squares optimum with respect to each mean.
+  the least-squares optimum with respect to each mean. It assumes independent
+  observations across frequencies and one log variance for all groups. The interval is
+  too narrow when a repetition shifts several frequencies together. It can also be too
+  narrow when the variance differs between groups of different size.
 - Pulse deletes one acquisition at a time, recomputes the means on the full-data bins
   and refits μ. It uses n − 1 degrees of freedom, where n counts acquisitions. Bins
   of one acquisition are never independent replicates.
@@ -248,7 +257,7 @@ approximate, two-sided and based on Student t:
 The interval describes technical repeatability at the fixed case thickness, density and
 Poisson ratio. It does not contain geometry, spectral or model errors. It is not
 clipped at zero. `precision.status = "unavailable"` gives NaN limits and one `reason`:
-`mu_is_not_the_only_free_parameter`, `inadmissible_optimum` (at a bound or not converged),
+`mu_is_not_the_only_free_parameter`, `inadmissible_optimum` (not converged, or at a bound within the optimizer tolerance),
 `no_within_group_replication`, `deletion_removes_group`,
 `inadmissible_acquisition_deletion` or `nonfinite_precision`.
 
@@ -257,20 +266,32 @@ clipped at zero. `precision.status = "unavailable"` gives NaN limits and one `re
 `compareOceGroupMeanFits(rl, alphaGamma)` takes one RL A0 and one AE-αγ `group_mean`
 result of the same case, from a batch or from two loaded `inversion.mat` files. It
 requires an identical `assembly`, identical means, and equal thickness and density;
-otherwise it raises `lamb:study:ComparisonMismatch`. Each model is evaluated with its
-own forward solver at the measured group Hz, and the RMSE in m/s uses every mean with
-equal weight. A prediction is valid when the forward solver supports the fitted
-parameters. AE-αγ native acceptance is a separate finding, reported in
-`models.nativeAccepted`. If one model lacks a valid prediction, both RMSE values are NaN
-and `reason` names the model. No RMSE is computed on a subset.
+otherwise it raises `lamb:study:ComparisonMismatch`. The function evaluates each model
+with its own forward solver and fitted parameters at the measured group Hz. It does not read
+the curve stored with the fit. The RMSE in m/s uses every mean with equal weight. An RL
+prediction is valid when the optimum converged inside its bounds, and an AE-αγ prediction
+when the forward solver supports the fitted parameters. AE-αγ native acceptance is a separate
+finding, reported in `models.nativeAccepted`. If one model lacks a valid prediction, both
+RMSE values are NaN and `reason` names the cause and the model. No RMSE is computed on a
+subset.
 
 RL fits these speeds directly with one parameter, while AE-αγ fits ρCp² in Pa with
 two. A lower RMSE therefore does not establish a better physical model.
+A model with as many parameters as means fits them exactly, and the figure says so.
+
 `plotGroupMeanModelComparison` shows the means, the repetitions and the valid
-predictions. Section 5 of `run_experiment_inversion.m` runs both functions after
-`group_mean` fits of the two families. The exported figure is
-`rl_ae_alpha_gamma_comparison.{fig,tif}` in the RL case folder, and its `UserData` holds
-the comparison.
+predictions. QH draws every used observation and mean. Pulse draws the used observations in
+`graphicSamplingMapping` of the RL input and the means that contain one of them, as the
+single-case figures do. `sampledForDisplay` marks them in `groups` and `repetitions`. The
+curves keep every group frequency, and fits, RMSE and intervals never use this sampling.
+Without a mapping, Pulse draws only the curves. For this figure, Pulse `group_mean` studies
+record the mapping even with `showFigure=false`, when display frequencies or OCE sampling
+exist.
+
+Section 5 of `run_experiment_inversion.m` runs both functions after `group_mean` fits of the
+two families. The exported figure is `rl_ae_alpha_gamma_comparison.{fig,tif}` in the RL case
+folder, and its `UserData` holds the comparison. Repeating the section keeps an existing
+figure.
 
 ### Persistence and reuse
 
@@ -279,7 +300,8 @@ RL archives made with these options use the existing MAT variables. They add
 `guardBySource` when the policy is used, and `statisticalReport` for `group_mean`.
 Reuse requires the same native request, original rows, mask, group map, reduction, policy
 and guards, besides the source-file rule below. A MAT without these fields is a
-`native_rows` result and is reused only by that request.
+`native_rows` result and is reused only by that request. The policy of the archive is checked
+with saving on or off.
 
 ## Maintained human AE-αγ inversion workflow
 

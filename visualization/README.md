@@ -253,9 +253,12 @@ remain separate scientific records, not recovered from figures.
 ## Group-mean model comparison
 
 `plotGroupMeanModelComparison(comparison, label)` draws group means, original
-repetitions and the stored predictions of Rayleigh-Lamb A0 and AE-αγ at the measured
+repetitions and the predictions of Rayleigh-Lamb A0 and AE-αγ at the measured
 group frequencies. It fits and evaluates nothing. A model without a valid prediction
-has no curve, and then the figure shows no RMSE and states the reason. See the
+has no curve, and then the figure shows no RMSE and states the reason. Only rows marked
+`sampledForDisplay` have markers: all in QH, and in Pulse the same source-bin sample as
+the single-case figures. The curves stay complete, and the subtitle gives both counts.
+The figure also flags an AE-αγ fit that is not natively accepted and an exact fit. See the
 [comparison contract](../docs/oce_study_contract.md#comparative-rmse-on-the-same-group-means).
 
 ## Parameter trends

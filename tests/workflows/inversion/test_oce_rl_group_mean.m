@@ -93,6 +93,12 @@ report=evaluateOceRlGroupMeanStatistics(a,rows,native,"QH",config);
 verifyEqual(t,report.precision.status,"unavailable");
 verifyEqual(t,report.precision.reason,"inadmissible_optimum");
 verifyTrue(t,all(isnan(report.interval95_Pa)));
+% With a narrow range, fminbnd stops farther from the bound than 1e-6 of the range.
+config.bounds.mu_Pa=[2000 2020];config.initialGuess.mu_Pa=2010;
+native=bothFits(a,config,"QH");
+report=evaluateOceRlGroupMeanStatistics(a,rows,native,"QH",config);
+verifyGreaterThan(t,native.upperBounds-native.xBest,1e-6*20);
+verifyEqual(t,report.precision.reason,"inadmissible_optimum");
 end
 
 function testOptionsAreIndependentAndLimitedToRlA0Ridge(t)
@@ -117,11 +123,8 @@ verifyError(t,@()resolveOceInversionPaths(changed,"RayleighLamb"),'lamb:study:Al
 end
 
 function testComparisonUsesIdenticalMeansAndNeverASubset(t)
-[a,~,config]=fixture("Pulse",true(9,1));
-physical=struct('density_kgpm3',config.fixedParams.density_kgpm3,'thickness_m',config.fixedParams.thickness_m);
-rl=struct('assembly',a,'nativeResult',bothFits(a,config,"Pulse"));
-ae=struct('assembly',a,'nativeResult',lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
-    reduceOceAlphaGammaGroups(a,a.experimental.validMask,@mean),physical));
+[a,~,config]=fixture("QH",true(9,1));
+[rl,ae,physical]=comparedFits(a,config,"QH");
 c=compareOceGroupMeanFits(rl,ae);
 verifyEqual(t,c.status,"available");
 observed=rl.nativeResult.Cp_exp_mps;
@@ -141,11 +144,19 @@ verifyEqual(t,c.reason,"no_valid_prediction: AEAlphaGamma");
 verifyTrue(t,all(isnan(c.models.rmse_mps)));
 verifyEqual(t,c.groups.rayleighLambCp_mps,rl.nativeResult.Cp_fit_mps);
 checkFigure(t,c,false);
-% A single missing RL prediction has the same effect.
-missing=rl;missing.nativeResult.Cp_fit_mps(2)=NaN;
-c=compareOceGroupMeanFits(missing,ae);
+% An RL fit stopped at a bound has the same effect.
+bounded=config;bounded.bounds.mu_Pa=[1000 2000];bounded.initialGuess.mu_Pa=1500;
+c=compareOceGroupMeanFits(comparedFits(a,bounded,"QH"),ae);
+verifyEqual(t,c.status,"unavailable");
 verifyTrue(t,all(isnan(c.models.rmse_mps)));
-verifyEqual(t,c.reason,"no_valid_prediction: RayleighLamb");
+verifyEqual(t,c.reason,"inadmissible_optimum: RayleighLamb");
+verifyTrue(t,all(isnan(c.groups.rayleighLambCp_mps)));
+
+% Predictions come from the fitted parameters, not from the stored curve.
+changed=rl;changed.nativeResult.Cp_fit_mps=changed.nativeResult.Cp_fit_mps+5;
+verifyEqual(t,compareOceGroupMeanFits(changed,ae),compareOceGroupMeanFits(rl,ae));
+changed=rl;changed.nativeResult.allParams.mu=2*changed.nativeResult.allParams.mu;
+verifyGreaterThan(t,compareOceGroupMeanFits(changed,ae).models.rmse_mps(1),rl.nativeResult.metrics.RMSE+.1);
 
 changed=ae;changed.assembly.experimental.Cp_mps(1)=changed.assembly.experimental.Cp_mps(1)+1;
 verifyError(t,@()compareOceGroupMeanFits(rl,changed),'lamb:study:ComparisonMismatch');
@@ -155,17 +166,70 @@ changed=rl;changed.assembly=rmfield(changed.assembly,'groupMap');
 verifyError(t,@()compareOceGroupMeanFits(changed,ae),'lamb:study:ComparisonReduction');
 end
 
+function testPulseSamplingChangesOnlyTheDrawnObservations(t)
+mask=true(9,1);mask(5)=false;
+[a,~,config]=fixture("Pulse",mask);
+[rl,ae]=comparedFits(a,config,"Pulse");
+complete=rl;complete.graphicSamplingMapping=a.lineage;
+complete=compareOceGroupMeanFits(complete,ae);
+verifyTrue(t,all(complete.repetitions.sampledForDisplay));
+% Bin 2 of acquisition 2 is sampled but excluded from the fit, so it stays hidden.
+rl.graphicSamplingMapping=table([1;2;3],[2;2;3],'VariableNames',{'sourceIndex','sourceBinIndex'});
+c=compareOceGroupMeanFits(rl,ae);
+verifyEqual(t,c.repetitions.row(c.repetitions.sampledForDisplay),[4;9]);
+verifyEqual(t,c.groups.sampledForDisplay,[false;true;true]);
+verifyEqual(t,c.models,complete.models);
+verifyEqual(t,removevars(c.groups,'sampledForDisplay'),removevars(complete.groups,'sampledForDisplay'));
+verifyEqual(t,removevars(c.repetitions,'sampledForDisplay'),removevars(complete.repetitions,'sampledForDisplay'));
+checkFigure(t,c,true);
+% Without a mapping only the predictions are drawn.
+rl.graphicSamplingMapping=table();
+c=compareOceGroupMeanFits(rl,ae);
+verifyFalse(t,any(c.repetitions.sampledForDisplay));
+verifyEqual(t,c.models,complete.models);
+fig=plotGroupMeanModelComparison(c,"case",'Visible',"off");
+cleanup=onCleanup(@()close(fig)); %#ok<NASGU>
+verifyEqual(t,sort(string(get(findall(fig,'Type','line'),'Tag'))),["alphaGammaCp_mps";"rayleighLambCp_mps"]);
+end
+
+function testFigureFlagsRejectedAndExactFits(t)
+mask=true(9,1);mask(7:9)=false;
+[a,~,config]=fixture("QH",mask);
+[rl,ae]=comparedFits(a,config,"QH");
+ae.nativeResult.accepted=false;
+c=compareOceGroupMeanFits(rl,ae);
+verifyEqual(t,c.models.parameterCount,[1;2]);
+fig=plotGroupMeanModelComparison(c,["sample";"case"],'Visible',"off");
+cleanup=onCleanup(@()close(fig)); %#ok<NASGU>
+names=string(get(findall(fig,'Type','line'),'DisplayName'));
+verifyEqual(t,nnz(contains(names,"not natively accepted")),1);
+note=string(findobj(fig,'Type','axes').Subtitle.String);
+verifyTrue(t,any(contains(note,"not informative: AE-")));
+verifyFalse(t,any(contains(note,"Rayleigh")));
+end
+
 function checkFigure(t,comparison,hasBoth)
 fig=plotGroupMeanModelComparison(comparison,"case",'Visible',"off");
 cleanup=onCleanup(@()close(fig)); %#ok<NASGU>
 verifyEqual(t,fig.UserData,comparison);
 means=findall(fig,'Tag','comparison_means');
-verifyEqual(t,means.YData(:),comparison.groups.meanCp_mps);
-verifyNumElements(t,findall(fig,'Tag','comparison_repetitions').YData,height(comparison.repetitions));
-verifyNumElements(t,findall(fig,'Tag','rayleighLambCp_mps'),1);
-verifyNumElements(t,findall(fig,'Tag','alphaGammaCp_mps'),double(hasBoth));
+verifyEqual(t,means.YData(:),comparison.groups.meanCp_mps(comparison.groups.sampledForDisplay));
+repetitions=findall(fig,'Tag','comparison_repetitions');
+verifyEqual(t,repetitions.YData(:),comparison.repetitions.Cp_mps(comparison.repetitions.sampledForDisplay));
+curve=findall(fig,'Tag','rayleighLambCp_mps');
+verifyEqual(t,curve.YData(:),comparison.groups.rayleighLambCp_mps);
+curve=findall(fig,'Tag','alphaGammaCp_mps');
+verifyNumElements(t,curve,double(hasBoth));
+if hasBoth,verifyEqual(t,curve.YData(:),comparison.groups.alphaGammaCp_mps);end
 names=string(get(findall(fig,'Type','line'),'DisplayName'));
 verifyEqual(t,any(contains(names,"RMSE")),hasBoth);
+end
+
+function [rl,ae,physical]=comparedFits(a,config,mode)
+physical=struct('density_kgpm3',config.fixedParams.density_kgpm3,'thickness_m',config.fixedParams.thickness_m);
+rl=struct('assembly',a,'nativeResult',bothFits(a,config,mode),'graphicSamplingMapping',table());
+ae=struct('assembly',a,'nativeResult',lamb.fitting.acoustoelastic_alpha_gamma.aeAlphaGammaFitDispersion( ...
+    reduceOceAlphaGammaGroups(a,a.experimental.validMask,@mean),physical));
 end
 
 function [means,joint]=bothFits(a,config,mode)
@@ -200,7 +264,7 @@ a.experimental=struct('frequency_Hz',f,'Cp_mps',cp,'validMask',mask, ...
 if mode=="QH"
     a.physicalFrequency_Hz=f;
 else
-    a.lineage=table(group,'VariableNames',{'sourceBinIndex'});
+    a.lineage=table(source,group,'VariableNames',{'sourceIndex','sourceBinIndex'});
 end
 a.groupMap=mapOceAlphaGammaGroups(a,mask);
 rows=table(cp,source,mask,'VariableNames',{'Cp_mps','sourceIndex','validMask'});

@@ -13,7 +13,7 @@ if mode=="Pulse",precision.method="leave_one_acquisition_out_jackknife";end
 if isfield(native.bestParams,'mu'),report.mu_Pa=native.bestParams.mu;end
 if ~isequal(native.freeParams,"mu")
     precision.reason="mu_is_not_the_only_free_parameter";
-elseif ~isRegularOptimum(native)
+elseif ~isRegularRlOptimum(native)
     precision.reason="inadmissible_optimum";
 elseif mode=="QH"
     counts=cellfun(@numel,map.sourceRows);
@@ -54,7 +54,7 @@ else
             if ~lamb.fitting.isInadmissibleParameterError(exception),rethrow(exception);end
             continue
         end
-        if isRegularOptimum(fit),deletions(j)=fit.bestParams.mu;end
+        if isRegularRlOptimum(fit),deletions(j)=fit.bestParams.mu;end
     end
     precision.deletionEstimates=table(acquisitions,deletions, ...
         'VariableNames',{'sourceIndex','mu_Pa'});
@@ -71,12 +71,6 @@ elseif precision.reason==""
 end
 report.precision=precision;
 report.interval95_Pa=report.mu_Pa+[-1 1]*precision.hw95;
-end
-
-function tf=isRegularOptimum(fit)
-% A bound or an unconverged search does not give a differentiable estimate.
-distance=min(fit.xBest-fit.lowerBounds,fit.upperBounds-fit.xBest);
-tf=fit.optimizer.exitFlag==1 && distance>1e-6*(fit.upperBounds-fit.lowerBounds);
 end
 
 function speed=predictedSpeed(native,mu)
