@@ -6,9 +6,10 @@ if isfield(fit.problem.fitOptions,'optimizerOptions') && ...
         ~isempty(fit.problem.fitOptions.optimizerOptions)
     options=fit.problem.fitOptions.optimizerOptions;
 end
-% fminbnd can stop this far from a bound it has converged to.
+% The optimizer can stop this far from a bound it has converged to.
 stopping=2*(sqrt(eps)*abs(fit.xBest)+optimget(options,'TolX',1e-4)/3);
+range=fit.upperBounds-fit.lowerBounds;
+range(isinf(range))=0; % An infinite range gives no scale for the distance.
 distance=min(fit.xBest-fit.lowerBounds,fit.upperBounds-fit.xBest);
-tf=fit.optimizer.exitFlag==1 && ...
-    all(distance>max(1e-6*(fit.upperBounds-fit.lowerBounds),stopping));
+tf=fit.optimizer.exitFlag==1 && all(distance>max(1e-6*range,stopping));
 end

@@ -101,6 +101,30 @@ verifyGreaterThan(t,native.upperBounds-native.xBest,1e-6*20);
 verifyEqual(t,report.precision.reason,"inadmissible_optimum");
 end
 
+function testInfiniteBoundsKeepInteriorOptimaAndRejectFiniteBounds(t)
+[a,rows,config]=fixture("QH",true(9,1));
+[finite,ae]=comparedFits(a,config,"QH");
+expected=evaluateOceRlGroupMeanStatistics(a,rows,finite.nativeResult,"QH",config);
+reference=compareOceGroupMeanFits(finite,ae);
+mu=finite.nativeResult.bestParams.mu;
+for bounds={[1000 Inf],[-Inf 200000],[-Inf Inf]}
+    config.bounds.mu_Pa=bounds{1};
+    rl=comparedFits(a,config,"QH");
+    report=evaluateOceRlGroupMeanStatistics(a,rows,rl.nativeResult,"QH",config);
+    verifyEqual(t,report.precision.status,"available");
+    verifyEqual(t,report.interval95_Pa,expected.interval95_Pa,'RelTol',1e-6);
+    verifyEqual(t,compareOceGroupMeanFits(rl,ae).models.rmse_mps,reference.models.rmse_mps,'RelTol',1e-6);
+end
+for bounds={[1.2*mu Inf],[-Inf .8*mu],[1.2*mu 2*mu],[.5*mu .8*mu]}
+    config.bounds.mu_Pa=bounds{1};
+    config.initialGuess.mu_Pa=mean(max(min(bounds{1},2*mu),.5*mu));
+    rl=comparedFits(a,config,"QH");
+    report=evaluateOceRlGroupMeanStatistics(a,rows,rl.nativeResult,"QH",config);
+    verifyEqual(t,report.precision.reason,"inadmissible_optimum");
+    verifyEqual(t,compareOceGroupMeanFits(rl,ae).reason,"inadmissible_optimum: RayleighLamb");
+end
+end
+
 function testOptionsAreIndependentAndLimitedToRlA0Ridge(t)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
 study=struct('experimentRoot',string(root),'subexperimentId',"one",'excitationMode',"QH", ...
