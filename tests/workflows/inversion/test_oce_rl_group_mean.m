@@ -125,6 +125,28 @@ for bounds={[1.2*mu Inf],[-Inf .8*mu],[1.2*mu 2*mu],[.5*mu .8*mu]}
 end
 end
 
+function testBoundCheckFollowsTheTolXOfEachOptimizer(t)
+[a,~,config]=fixture("QH",true(9,1));
+mu=bothFits(a,config,"QH").bestParams.mu;
+config.fitOptions.optimizerOptions=optimset('Display','off','TolX',1);
+bound=1.2*mu;
+distance=zeros(1,8);
+for k=1:8 % fminsearch stops at a distance that depends on the start.
+    config.bounds.mu_Pa=[bound Inf];config.initialGuess.mu_Pa=(1+k/100)*bound;
+    native=bothFits(a,config,"QH");
+    distance(k)=native.xBest-bound;
+    verifyFalse(t,isRegularRlOptimum(native));
+end
+verifyGreaterThan(t,max(distance),2/3+1e-3);
+config.bounds.mu_Pa=[bound 2*mu];
+verifyFalse(t,isRegularRlOptimum(bothFits(a,config,"QH")));
+config.initialGuess.mu_Pa=1.1*mu;
+for bounds={[mu-4 Inf],[mu-1.5 2*mu]}
+    config.bounds.mu_Pa=bounds{1};
+    verifyTrue(t,isRegularRlOptimum(bothFits(a,config,"QH")));
+end
+end
+
 function testOptionsAreIndependentAndLimitedToRlA0Ridge(t)
 root=tempname;mkdir(root);cleanup=onCleanup(@()rmdir(root,'s')); %#ok<NASGU>
 study=struct('experimentRoot',string(root),'subexperimentId',"one",'excitationMode',"QH", ...
