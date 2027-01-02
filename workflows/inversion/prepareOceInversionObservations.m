@@ -110,13 +110,20 @@ if study.excitationMode=="Pulse"
     requested=zeros(0,1);
     if study.fitFrequencySelection=="explicit",requested=study.fitFrequency_Hz(:);end
     graphicRequested=zeros(0,1);
-    if study.showFigure
-        graphicRequested=study.plotTargetFrequency_Hz(:);
+    % A group_mean study keeps the mapping without its own figure, because the
+    % model comparison draws the same sampled rows.
+    if study.showFigure || (isfield(study,'reduction') && study.reduction=="group_mean")
+        if isfield(study,'plotTargetFrequency_Hz')
+            graphicRequested=study.plotTargetFrequency_Hz(:);
+        end
         if isempty(graphicRequested)&&isfield(summary,'summary')&&isfield(summary.summary,'dispersion_sampling')
             graphicRequested=summary.summary.dispersion_sampling.requested_frequency_hz(:);
         end
-        assert(~isempty(graphicRequested),'Supply explicit Pulse graphic frequencies when OCE sampling is absent.');
-        validateattributes(graphicRequested,{'double'},{'vector','finite','positive'});
+        assert(~study.showFigure || ~isempty(graphicRequested), ...
+            'Supply explicit Pulse graphic frequencies when OCE sampling is absent.');
+        if ~isempty(graphicRequested)
+            validateattributes(graphicRequested,{'double'},{'vector','finite','positive'});
+        end
     end
     requested=unique([requested;graphicRequested],'stable');
     mapping=cell(numel(requested)*numel(sources),7);mapRow=0;
@@ -207,7 +214,7 @@ switch study.fitFrequencySelection
                 [frequencySelectionMapping.sourceIndex,frequencySelectionMapping.sourceBinIndex],'rows');
         end
     otherwise
-        error('lamb:study:FrequencySelection','Use all, interval, explicit or the AE alpha-gamma resolution_policy.');
+        error('lamb:study:FrequencySelection','Use all, interval, explicit or resolution_policy.');
 end
 validMask=qualityMask&frequencyMask;
 if isfield(study,'observationMask')&&~isempty(study.observationMask)

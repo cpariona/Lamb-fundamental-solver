@@ -12,10 +12,11 @@ repetitions = "all"; % "all" or exact recorded repetition IDs
 scan_axes = "all"; % "all" or numeric scan axis indices
 directions = ["left","right"]; % "all" or a subset
 curve = "raw"; % "raw" | "smoothed"
-fit_frequency_selection = "all"; % "all" | "interval" | "explicit"
+fit_frequency_selection = "all"; % "all" | "interval" | "explicit" | "resolution_policy" (RL A0 and AE alpha-gamma, raw curve)
 fit_frequency_hz = []; % [low high] or explicitly reviewed target Hz
 full_band_reviewed = false; % Required when using "all"
 plot_target_frequency_hz = []; % Optional Pulse display requests only
+reduction = "native_rows"; % or "group_mean" for RL A0 and AE alpha-gamma; needs one thickness per case
 thickness_policy = "oce_median_per_case"; % Default for batch; "oce_directional_per_acquisition" retains per-row thickness
 
 % Shared material and separately reviewed current full geometry (SI).
@@ -88,7 +89,7 @@ config = struct( ...
     'directions',directions, 'curve',curve, ...
     'fit_frequency_selection',fit_frequency_selection, 'fit_frequency_hz',fit_frequency_hz, ...
     'full_band_reviewed',full_band_reviewed, 'plot_target_frequency_hz',plot_target_frequency_hz, ...
-    'thickness_policy',thickness_policy, 'material',material, ...
+    'reduction',reduction, 'thickness_policy',thickness_policy, 'material',material, ...
     'geometry',geometry, 'density_source',density_source, ...
     'thickness_source',thickness_source, 'thickness_justification',thickness_justification, ...
     'rl_mu_initial_guess_Pa',rl_mu_initial_guess_Pa, 'rl_mu_bounds_Pa',rl_mu_bounds_Pa, ...
@@ -106,7 +107,10 @@ plans = buildOceInversionPlans(config);
 for k = 1:numel(families)
     plan = plans{k};
     preview = runOceInversionBatch(plan,families(k));
-    fprintf('\n%s: %d planned inversions\n',families(k),height(preview.report));
+    fitted_rows = "native_rows"; % mRLFE and AE IOP/HGO always fit the original rows
+    if isfield(plan.cases,'reduction'), fitted_rows = plan.cases(1).reduction; end
+    fprintf('\n%s: %d planned inversions, reduction = %s\n', ...
+        families(k),height(preview.report),fitted_rows);
     disp(preview.report);
     for j = 1:numel(plan.cases)
         fprintf('Case %d: %s | %s | %s | reps: %s\n',j, ...
@@ -135,4 +139,43 @@ else
         disp(batch_outputs{k}.report);
     end
     recovery = []; % Release source products after this explicitly executed batch.
+end
+
+%% 5. COMPARE RAYLEIGH-LAMB AND AE ALPHA-GAMMA ON THE SAME GROUP MEANS
+% Runs only after group_mean fits of both families. RMSE in m/s is reported only
+% when both models predict every mean. It is not a model-selection rule.
+if run_batches && reduction=="group_mean" && all(ismember(["RayleighLamb","AEAlphaGamma"],families))
+    rl = batch_outputs{families=="RayleighLamb"};
+    alpha_gamma = batch_outputs{families=="AEAlphaGamma"};
+    comparisons = cell(height(rl.report),1);
+    for j = 1:numel(comparisons)
+        if any([rl.report.status(j),alpha_gamma.report.status(j)]~="completed")
+            fprintf('Case %d is not compared: a fit did not complete.\n',j);
+            continue;
+        end
+        comparisons{j} = compareOceGroupMeanFits(rl.results{j},alpha_gamma.results{j});
+        disp(comparisons{j}.models);
+        compared = rl.cases{j};
+        recorded_mode = compared.excitationMode;
+        if recorded_mode=="Pulse", recorded_mode = "Pulse "+compared.period_us+" us"; end
+        label = [compared.sampleId+" | "+compared.subexperimentId+" | "+compared.conditionId; ...
+            recorded_mode+" | axis "+compared.scanAxisIndex+" "+compared.direction];
+        if ~export_figures
+            plotGroupMeanModelComparison(comparisons{j},label);
+            continue;
+        end
+        comparison_file = fullfile(compared.figureFolder,"rl_ae_alpha_gamma_comparison");
+        if any(isfile(comparison_file+[".fig",".tif"]))
+            fprintf('Case %d: the existing comparison figure is kept.\n',j);
+            continue;
+        end
+        comparison_figure = plotGroupMeanModelComparison(comparisons{j},label,'Visible',"off");
+        try
+            saveInverseFigure(comparison_figure,compared.figureFolder,"rl_ae_alpha_gamma_comparison");
+        catch export_error
+            close(comparison_figure);
+            rethrow(export_error);
+        end
+        close(comparison_figure);
+    end
 end

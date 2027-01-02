@@ -41,7 +41,7 @@ and [human AE-αγ workflow](workflows/run_ae_alpha_gamma_oce_inversion.m) retai
 The [human RL workflow](workflows/run_rl_oce_inversion.m) uses native A0/S0 optimization and its
 own physical configuration. Both workflows share original-observation selection,
 current-input provenance, separate fitting/graphic masks and FIG/300-dpi TIF export.
-They support QH targets and Pulse broadband observations without averaging.
+They support QH targets and Pulse broadband observations without averaging by default.
 See the [operational study contract](docs/oce_study_contract.md#maintained-human-rayleigh-lamb-inversion-workflow).
 AE-αγ is not integrated into the fitting GUI. See the
 [AE-αγ contract and usage](docs/models/acoustoelastic_alpha_gamma.md) for its

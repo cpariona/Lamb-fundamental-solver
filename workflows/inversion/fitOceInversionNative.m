@@ -11,9 +11,13 @@ if isempty(existing)&&isfile(study.resultFile)
     existing=saved.nativeResult;existingAssembly=saved.assembly;
 end
 reused=false;
-groupMean=family=="AEAlphaGamma" && isfield(study,'reduction') && study.reduction=="group_mean";
+groupMean=any(family==["AEAlphaGamma","RayleighLamb"]) && ...
+    isfield(study,'reduction') && study.reduction=="group_mean";
 if groupMean
     [experimental,groupMap]=reduceOceAlphaGammaGroups(assembly,experimental.validMask,@mean);
+    if family=="RayleighLamb" && isfield(experimental,'independentFrequencyGroupId')
+        experimental=rmfield(experimental,'independentFrequencyGroupId'); % AE alpha-gamma coverage input only.
+    end
 end
 fitOptions=struct();
 if family=="AEAlphaGamma"
@@ -31,6 +35,12 @@ if ~isempty(existing)&&~isempty(existingAssembly)
     end
     same=isequal(recordedFiles,string(sourceFiles(:)))|| ...
         (isempty(study.existingNativeResult)&&sameMovedSources(study,recordedFiles,string(sourceFiles(:))));
+    same=same && (isfield(existingAssembly,'groupMap')==groupMean);
+    if groupMean
+        % Equal means do not prove equal original rows.
+        same=same && isequaln(existingAssembly.groupMap,groupMap) && ...
+            isequaln(existingAssembly.experimental,assembly.experimental);
+    end
     if family~="AEAlphaGamma"
         % Exact native request, including the unchanged observations and fixed mask.
         % The builders validate without optimizing.
@@ -57,11 +67,6 @@ if ~isempty(existing)&&~isempty(existingAssembly)
         end
     else
         same=same&&isequaln(existing.physical,physics)&&isequaln(existing.options,fitOptions);
-        same=same && (isfield(existingAssembly,'groupMap')==groupMean);
-        if groupMean
-            same=same && isequaln(existingAssembly.groupMap,groupMap) && ...
-                isequaln(existingAssembly.experimental,assembly.experimental);
-        end
         for name=string(fieldnames(experimental))'
             same=same&&isfield(existing.experimental,name)&& ...
                 isequaln(existing.experimental.(name),experimental.(name));
@@ -100,7 +105,7 @@ assert(isequal(nativeResult.validMask,experimental.validMask), ...
 if family~="AEAlphaGamma"
     assert(isequaln(nativeResult.frequency_Hz,experimental.frequency_Hz)&& ...
         isequaln(nativeResult.Cp_exp_mps,experimental.Cp_mps), ...
-        'lamb:study:NativeRows','%s must retain the original observation rows.',family);
+        'lamb:study:NativeRows','%s must retain the requested observation rows.',family);
 end
 end
 

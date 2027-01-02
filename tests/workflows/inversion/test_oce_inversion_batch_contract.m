@@ -1337,8 +1337,9 @@ function testAlphaGammaPolicyPlanDoesNotNeedBandApproval(testCase)
 config.fit_frequency_selection="resolution_policy";
 config.reduction="group_mean";
 config=rmfield(config,{'full_band_reviewed','fit_frequency_hz'});
+config.families=["RayleighLamb","mRLFE"];
 verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:AlphaGammaPolicy');
-config.families="AEAlphaGamma";
+config.families=["AEAlphaGamma","RayleighLamb"];
 verifyError(testCase,@()buildOceInversionPlans(config),'lamb:study:AlphaGammaPolicyCurve');
 verifyError(testCase,@()buildOceInversionPlans(rmfield(config,'curve')),'lamb:study:AlphaGammaPolicyCurve');
 config.curve="raw";
@@ -1347,6 +1348,8 @@ preview=runOceInversionBatch(plans{1},"AEAlphaGamma");
 verifyFalse(testCase,preview.executed);
 verifyTrue(testCase,all(preview.directionSummary.status=="planned"));
 verifyTrue(testCase,all([plans{1}.cases.reduction]=="group_mean"));
+verifyTrue(testCase,all([plans{2}.cases.reduction]=="group_mean"));
+verifyFalse(testCase,isfield(runOceInversionBatch(plans{2},"RayleighLamb"),'directionSummary'));
 verifyTrue(testCase,all(isnan(preview.directionSummary.pooledAccepted)));
 plan=plans{1};plan.cases(1).curve="smoothed";
 verifyError(testCase,@()runOceInversionBatch(plan,"AEAlphaGamma"),'lamb:study:AlphaGammaPolicyCurve');
@@ -1444,6 +1447,104 @@ verifyEqual(testCase,joint.directionSummary.pooledAccepted,1);
 verifyEqual(testCase,joint.directionSummary.pooledTheta_Pa,joint.results{1}.statisticalReport.theta_Pa);
 native=joint.results{1}.nativeResult;
 verifyEqual(testCase,joint.directionSummary.nativeTheta_Pa,native.alpha_Pa-native.gamma_Pa);
+end
+
+function testRlPolicyAndGroupMeanShareAlphaGammaSelectionAndReuse(testCase)
+for mode=["Pulse","QH"]
+    checkRlPolicyAndGroupMean(testCase,mode);
+end
+end
+
+function checkRlPolicyAndGroupMean(testCase,mode)
+[root,oceRoot,cases,cleanup]=sharedRecoveryFixture(mode); %#ok<ASGLU>
+file=fullfile(root,'fixture-observations.mat');
+saved=load(file);observations=saved.observations;
+for j=1:2
+    observations(j).acquisition_metadata.strain_percent=0;
+    observations(j).acquisition_metadata.rep_id=string(j);
+    observations(j).acquisition_metadata.material="fixture";
+    observations(j).scientific_result.dispersion.estimators.kf_ridge.directions(1).ridge.quality= ...
+        struct('guard_cycles_per_m',[160 320],'crop_limited',false(4,2), ...
+        'availability',categorical(repmat("measured",4,2)));
+end
+save(file,'observations');
+c=cases(1);c.repetitions=["1","2"];c.outputTag="grouped";c.plotTargetFrequency_Hz=1000;
+% The fixture bounds exclude the optimum of these speeds.
+c.fitConfig.bounds.mu_Pa=[1000 1e6];
+c.fitFrequencySelection="resolution_policy";c.reduction="group_mean";
+plan=struct('experimentRoot',root,'oceRepositoryRoot',oceRoot, ...
+    'inversionsRoot',fullfile(root,'output'),'cases',c,'execute',true, ...
+    'saveResult',true,'exportFigure',true);
+rl=runOceInversionBatch(plan,"RayleighLamb");
+plan.exportFigure=false;
+ae=runOceInversionBatch(plan,"AEAlphaGamma");
+r=rl.results{1};
+verifyEqual(testCase,rl.report.status,"completed");
+verifyEqual(testCase,r.assembly,ae.results{1}.assembly);
+verifyEqual(testCase,r.observationReview,ae.results{1}.observationReview);
+verifyEqual(testCase,r.nativeResult.Cp_exp_mps,ae.results{1}.nativeResult.experimental.Cp_mps);
+verifyEqual(testCase,r.figureEvidence.observations.observedCp_mps,r.nativeResult.Cp_exp_mps);
+if mode=="Pulse"
+    verifyTrue(testCase,any(r.observationReview.policyExclusionReason=="below_guard"));
+    verifyEqual(testCase,r.statisticalReport.precision.df,1);
+end
+comparison=compareOceGroupMeanFits(r,ae.results{1});
+verifyEqual(testCase,comparison.groups.meanCp_mps,r.nativeResult.Cp_exp_mps);
+% The comparison draws the means of the single-case figure, which samples only Pulse.
+% The AE alpha-gamma batch exported no figure and still recorded the same mapping.
+verifyEqual(testCase,comparison.groups.sampledForDisplay,r.figureEvidence.displayObservationMask);
+verifyEqual(testCase,all(comparison.groups.sampledForDisplay),mode=="QH");
+verifyEqual(testCase,ae.results{1}.graphicSamplingMapping,r.graphicSamplingMapping);
+
+archive=load(rl.report.resultFile);
+verifyEqual(testCase,archive.statisticalReport,r.statisticalReport);
+verifyEqual(testCase,archive.studyRecord.selectionPolicy,"plate_v4");
+verifyEqual(testCase,archive.studyRecord.selection.reduction,"group_mean");
+sha256=@()oceInversionProvenance(rl.report.resultFile,"",false).inputFiles.sha256;
+bytes=sha256();
+plan.reuseOnly=true;
+again=runOceInversionBatch(plan,"RayleighLamb");
+verifyTrue(testCase,again.results{1}.reusedResult);
+verifyEqual(testCase,again.results{1}.statisticalReport,r.statisticalReport);
+verifyEqual(testCase,sha256(),bytes);
+
+% A different reduction, selection or original row is another request.
+plan.saveResult=false;
+other=plan;other.cases.reduction="native_rows";
+verifyError(testCase,@()runOceInversionBatch(other,"RayleighLamb"),'lamb:study:RequestMismatch');
+other=plan;other.cases.fitFrequencySelection="interval";other.cases.fitFrequency_Hz=[500 2500];
+verifyError(testCase,@()runOceInversionBatch(other,"RayleighLamb"),'lamb:study:RequestMismatch');
+altered=archive;altered.assembly.experimental.Cp_mps(end)=altered.assembly.experimental.Cp_mps(end)+1;
+save(rl.report.resultFile,'-struct','altered');
+verifyError(testCase,@()runOceInversionBatch(plan,"RayleighLamb"),'lamb:study:RequestMismatch');
+altered=archive;altered.studyRecord.guardBySource.guard_cycles_per_m(1)=1;
+save(rl.report.resultFile,'-struct','altered');
+verifyError(testCase,@()runOceInversionBatch(plan,"RayleighLamb"),'lamb:study:RequestMismatch');
+
+% Each option works alone. Policy rows keep the original observations.
+plan.reuseOnly=false;plan.saveResult=true;
+plan.cases.outputTag="policy_only";plan.cases.reduction="native_rows";
+policyOnly=runOceInversionBatch(plan,"RayleighLamb");
+verifyEqual(testCase,policyOnly.results{1}.nativeResult.Cp_exp_mps,r.assembly.experimental.Cp_mps);
+verifyFalse(testCase,isfield(policyOnly.results{1},'statisticalReport'));
+verifyFalse(testCase,isfield(load(policyOnly.report.resultFile),'statisticalReport'));
+plan.reuseOnly=true;
+verifyTrue(testCase,runOceInversionBatch(plan,"RayleighLamb").results{1}.reusedResult);
+% An equal mask does not make a policy result a manual one, with or without saving.
+other=plan;other.cases.fitFrequencySelection="all";other.cases.fullBandReviewed=true;
+other.cases.observationMask=r.observationReview.validMask;
+for saving=[true,false]
+    other.saveResult=saving;
+    verifyError(testCase,@()runOceInversionBatch(other,"RayleighLamb"),'lamb:study:RequestMismatch');
+end
+plan.reuseOnly=false;
+plan.cases.outputTag="mean_only";plan.cases.reduction="group_mean";
+plan.cases.fitFrequencySelection="interval";plan.cases.fitFrequency_Hz=[500 2500];
+meanOnly=runOceInversionBatch(plan,"RayleighLamb");
+verifyFalse(testCase,isfield(meanOnly.results{1}.studyRecord,'selectionPolicy'));
+verifyEqual(testCase,meanOnly.results{1}.statisticalReport.estimator,"group_mean");
+plan.reuseOnly=true;
+verifyTrue(testCase,runOceInversionBatch(plan,"RayleighLamb").results{1}.reusedResult);
 end
 
 function testQhPolicyUsesRegisteredGroupsAndOriginalTargetBins(testCase)

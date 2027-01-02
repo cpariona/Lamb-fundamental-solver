@@ -21,11 +21,12 @@ study.scanAxisIndex = 1;
 study.direction = "left";   % "left" | "right" along scan axis
 study.estimator = "kf_ridge"; % QH may use recorded "phase_gradient"
 study.curve = "raw";        % k-f: "raw" | "smoothed"
-study.fitFrequencySelection = "all"; % "all" | "interval" | "explicit"
+study.fitFrequencySelection = "all"; % "all" | "interval" | "explicit" | "resolution_policy" (A0, raw k-f)
 study.fitFrequency_Hz = [];   % [low high] for interval; nominal Hz for explicit
 study.fullBandReviewed = false; % Set true only after reviewing the full fitted band
 study.observationMask = []; % [] retains documented source-quality selection
-study.thicknessPolicy = "oce_directional_per_acquisition"; % or "explicit_constant"
+study.reduction = "native_rows"; % or "group_mean" (A0 k-f, one thickness per case)
+study.thicknessPolicy = "oce_directional_per_acquisition"; % or "oce_median_per_case", "explicit_constant"
 
 % Rayleigh-Lamb native physical configuration (SI units).
 % Density (kg/m^3), nu and mu bounds remain explicitly reviewed.
@@ -108,11 +109,16 @@ study.fitConfig=fitConfig; % Keep review as derived output, not editable study i
 
 %% 7. OPTIONAL PERSISTENCE (no overwrite)
 inputs.assembly=assembly;
-studyRecord=persistOceInversionStudy( ...
+[studyRecord,statisticalReport]=persistOceInversionStudy( ...
     study,inputs,nativeResult,fitConfig,review,reusedResult,projectRoot,"RayleighLamb");
 fprintf('RL %s: %d / %d selected rows; reused=%d; RMSE=%.15g m/s; optimizer exit=%d\n', ...
     nativeResult.branchName,nnz(nativeResult.validMask),numel(nativeResult.validMask), ...
     reusedResult,nativeResult.metrics.RMSE,nativeResult.optimizer.exitFlag);
+if ~isempty(statisticalReport)
+    fprintf('mu (%s estimator) = %.6g Pa; approximate 95%% interval [%.6g, %.6g] Pa; %s %s\n', ...
+        statisticalReport.estimator,statisticalReport.mu_Pa,statisticalReport.interval95_Pa, ...
+        statisticalReport.precision.method,statisticalReport.precision.reason);
+end
 
 %% 8. OPTIONAL VISUALIZATION (FIG and 300-dpi TIF)
 [fig,figureEvidence,figurePaths]=renderOceInversionStudy( ...

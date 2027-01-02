@@ -64,7 +64,7 @@ elseif mode=="QH"
         gradient=leverage.*(2*physical.density_kgpm3*C) + ...
             (leverage*pooled.gamma_Pa-weights(2)*residual).*(-xq.*q./C);
         se=sqrt(ss/precision.df*sum((gradient.*C).^2./counts));
-        precision.hw95=t95(precision.df)*se;
+        precision.hw95=studentT95(precision.df)*se;
     end
 else
     acquisitions=unique(rows.sourceIndex(mask));
@@ -88,7 +88,7 @@ else
     precision.deletionEstimates=table(acquisitions,deletions,signOnly, ...
         'VariableNames',{'sourceIndex','theta_Pa','signOnlyRejected'});
     if n>=2 && all(isfinite(deletions))
-        precision.hw95=t95(n-1)*sqrt((n-1)/n*sum((deletions-mean(deletions)).^2));
+        precision.hw95=studentT95(n-1)*sqrt((n-1)/n*sum((deletions-mean(deletions)).^2));
     elseif precision.reason==""
         precision.reason="inadmissible_acquisition_deletion";
     end
@@ -174,10 +174,4 @@ function flag=isSignOnly(fit)
 flag=~isempty(fit) && ~fit.accepted && ~isempty(fit.reasons) && ...
     all(ismember(fit.reasons,["outside_tensile_model_support","tensile_boundary_unresolved"])) && ...
     fit.alpha_Pa>0 && fit.gamma_Pa>0;
-end
-
-function critical=t95(df)
-% Two-sided Student t critical value, using base MATLAB's inverse beta CDF.
-b=betaincinv(0.05,df/2,0.5);
-critical=sqrt(df*(1-b)/b);
 end
