@@ -250,6 +250,14 @@ Complete phase-speed limits reuse `resolveInversePhaseSpeedLimits`; figure expor
 reuses `saveInverseFigure`. Full native requests/results and acquisition lineage
 remain separate scientific records, not recovered from figures.
 
+## Group-mean model comparison
+
+`plotGroupMeanModelComparison(comparison, label)` draws group means, original
+repetitions and the stored predictions of Rayleigh-Lamb A0 and AE-αγ at the measured
+group frequencies. It fits and evaluates nothing. A model without a valid prediction
+has no curve, and then the figure shows no RMSE and states the reason. See the
+[comparison contract](../docs/oce_study_contract.md#comparative-rmse-on-the-same-group-means).
+
 ## Parameter trends
 
 `plotAeAlphaGammaParameterTrends(results, coordinates, 'CoordinateLabel', label)`

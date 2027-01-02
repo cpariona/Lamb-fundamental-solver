@@ -5,24 +5,37 @@ statisticalReport=[];
 policy=isfield(inputs,'selectionPolicy');
 reduction="native_rows";
 if isfield(study,'reduction'),reduction=string(study.reduction);end
-if policy
+rlGroupMean=family=="RayleighLamb" && reduction=="group_mean";
+hasStatistics=rlGroupMean || (policy && family=="AEAlphaGamma");
+if policy || rlGroupMean
     if reused && isfile(study.resultFile)
-        saved=load(study.resultFile,'studyRecord','statisticalReport','observationReview','assembly','review','nativeResult');
-        assert(isfield(saved,'statisticalReport') && isfield(saved,'studyRecord') && ...
-            isequaln(saved.nativeResult,nativeResult) && isfield(saved.studyRecord,'selectionPolicy') && ...
-            saved.studyRecord.selectionPolicy==inputs.selectionPolicy && ...
-            isequaln(saved.studyRecord.guardBySource,inputs.guardBySource) && ...
+        names={'studyRecord','observationReview','assembly','review','nativeResult'};
+        if hasStatistics,names{end+1}='statisticalReport';end
+        saved=load(study.resultFile,names{:});
+        same=all(isfield(saved,names)) && isequaln(saved.nativeResult,nativeResult) && ...
+            isfield(saved.studyRecord,'selectionPolicy')==policy && ...
+            isfield(saved.studyRecord.selection,'reduction') && ...
             saved.studyRecord.selection.reduction==reduction && ...
-            isequaln(saved.observationReview,inputs.observationReview) && ...
-            isequaln(saved.assembly,inputs.assembly),'lamb:study:RequestMismatch', ...
-            'Archived AE alpha-gamma statistics require the same policy, reduction and original rows.');
+            isequaln(saved.observationReview,inputs.observationReview);
+        if policy
+            same=same && saved.studyRecord.selectionPolicy==inputs.selectionPolicy && ...
+                isequaln(saved.studyRecord.guardBySource,inputs.guardBySource) && ...
+                isequaln(saved.assembly,inputs.assembly);
+        end
+        assert(same,'lamb:study:RequestMismatch', ...
+            'Archived policy or group-mean results require the same policy, reduction and original rows.');
         assertOceInversionReviewMatch(saved.review,review);
-        statisticalReport=saved.statisticalReport;
-    else
+        if hasStatistics,statisticalReport=saved.statisticalReport;end
+    elseif hasStatistics
         assert(~study.reuseOnly,'lamb:study:RequestMismatch', ...
             'Reuse-only statistics require a matching archived report.');
-        statisticalReport=evaluateOceAlphaGammaStatistics(inputs.assembly,inputs.observationReview, ...
-            nativeResult,study.excitationMode,review,reduction);
+        if rlGroupMean
+            statisticalReport=evaluateOceRlGroupMeanStatistics(inputs.assembly, ...
+                inputs.observationReview,nativeResult,study.excitationMode,physics);
+        else
+            statisticalReport=evaluateOceAlphaGammaStatistics(inputs.assembly,inputs.observationReview, ...
+                nativeResult,study.excitationMode,review,reduction);
+        end
     end
 end
 if ~study.saveResult,return;end
@@ -118,14 +131,14 @@ if any([variables.bytes]>=2^31),matVersion='-v7.3';end
 % save never leaves a final inversion.mat; publish only after it succeeds.
 staging=[tempname(char(folder)) '.mat'];
 discardStaging=onCleanup(@()deleteIfPresent(staging)); %#ok<NASGU>
+extra={};
+if hasStatistics,extra={'statisticalReport'};end
 if family=="AEAlphaGamma"
-    extra={};
-    if policy,extra={'statisticalReport'};end
     save(staging,'studyRecord','nativeResult','assembly','physical','review', ...
         'observationReview','frequencySelectionMapping','graphicSamplingMapping',extra{:},matVersion);
 else
     save(staging,'studyRecord','nativeResult','assembly','fitConfig','review', ...
-        'observationReview','frequencySelectionMapping','graphicSamplingMapping',matVersion);
+        'observationReview','frequencySelectionMapping','graphicSamplingMapping',extra{:},matVersion);
 end
 publishWithoutOverwrite(staging,study.resultFile);
 end

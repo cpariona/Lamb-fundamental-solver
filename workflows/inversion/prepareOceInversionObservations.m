@@ -207,7 +207,7 @@ switch study.fitFrequencySelection
                 [frequencySelectionMapping.sourceIndex,frequencySelectionMapping.sourceBinIndex],'rows');
         end
     otherwise
-        error('lamb:study:FrequencySelection','Use all, interval, explicit or the AE alpha-gamma resolution_policy.');
+        error('lamb:study:FrequencySelection','Use all, interval, explicit or resolution_policy.');
 end
 validMask=qualityMask&frequencyMask;
 if isfield(study,'observationMask')&&~isempty(study.observationMask)

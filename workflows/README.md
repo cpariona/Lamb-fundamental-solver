@@ -88,6 +88,12 @@ intentionally does not add workflows to the path.
    title/subtitle defaults in place. Source material and model-assumption
    references remain mandatory.
 
+Rayleigh-Lamb A0 and AE-αγ k-f studies also accept the opt-in
+`study.fitFrequencySelection="resolution_policy"` and `study.reduction="group_mean"`.
+In `run_experiment_inversion.m` they are `fit_frequency_selection` and `reduction`;
+with `group_mean` fits of both families, its section 5 compares the two models in m/s. See the
+[RL contract](../docs/oce_study_contract.md#opt-in-rayleigh-lamb-a0-resolution-policy-and-group-means).
+
 A failed or edited upstream section invalidates downstream workspace values.
 Re-run dependent sections, not only the last fitting or export step.
 

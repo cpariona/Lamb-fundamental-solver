@@ -47,6 +47,18 @@ if ~isfield(study,'figureVisible')||study.figureVisible
 end
 limitOptions={};
 if isfield(study,'displayLimits'),limitOptions=namedargs2cell(study.displayLimits);end
+grouped=isfield(inputs.assembly,'groupMap');
+if grouped
+    % A mean can span repetitions. Use its contributing original rows
+    % for display sampling and leave per-acquisition provenance in the map.
+    provenance=rmfield(provenance,'repetitionId');
+    if ~isempty(displayRows)
+        displayRows=cellfun(@(rows) any(displayRows(rows)),inputs.assembly.groupMap.sourceRows);
+    end
+    if ~isfield(provenance,'displaySubtitle')
+        provenance.displaySubtitle="Arithmetic mean Cp per physical frequency group";
+    end
+end
 if family=="RayleighLamb"
     [fig,figureEvidence]=plotRlFitDiagnostics(nativeResult,provenance, ...
         'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
@@ -57,17 +69,7 @@ elseif family=="AcoustoelasticIOPHGO"
     [fig,figureEvidence]=plotAeIopHgoFitDiagnostics(nativeResult,provenance, ...
         'DisplayObservationMask',displayRows,'Visible',visible,limitOptions{:});
 else
-    if isfield(inputs.assembly,'groupMap')
-        % A mean can span repetitions. Use its contributing original rows
-        % for display sampling and leave per-acquisition provenance in the map.
-        provenance=rmfield(provenance,'repetitionId');
-        if ~isempty(displayRows)
-            displayRows=cellfun(@(rows) any(displayRows(rows)),inputs.assembly.groupMap.sourceRows);
-        end
-        if ~isfield(provenance,'displaySubtitle')
-            provenance.displaySubtitle="Arithmetic mean Cp per physical frequency group";
-        end
-    else
+    if ~grouped
         provenance.sourceMasks=struct('valid_mask',r.ridgeValid, ...
         'interpolated_mask',r.interpolated,'extrapolated_mask',r.extrapolated);
     end

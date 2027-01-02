@@ -12,10 +12,11 @@ repetitions = "all"; % "all" or exact recorded repetition IDs
 scan_axes = "all"; % "all" or numeric scan axis indices
 directions = ["left","right"]; % "all" or a subset
 curve = "raw"; % "raw" | "smoothed"
-fit_frequency_selection = "all"; % "all" | "interval" | "explicit"
+fit_frequency_selection = "all"; % "all" | "interval" | "explicit" | "resolution_policy" (RL A0 and AE alpha-gamma, raw curve)
 fit_frequency_hz = []; % [low high] or explicitly reviewed target Hz
 full_band_reviewed = false; % Required when using "all"
 plot_target_frequency_hz = []; % Optional Pulse display requests only
+reduction = "native_rows"; % or "group_mean" for RL A0 and AE alpha-gamma; needs one thickness per case
 thickness_policy = "oce_median_per_case"; % Default for batch; "oce_directional_per_acquisition" retains per-row thickness
 
 % Shared material and separately reviewed current full geometry (SI).
@@ -88,7 +89,7 @@ config = struct( ...
     'directions',directions, 'curve',curve, ...
     'fit_frequency_selection',fit_frequency_selection, 'fit_frequency_hz',fit_frequency_hz, ...
     'full_band_reviewed',full_band_reviewed, 'plot_target_frequency_hz',plot_target_frequency_hz, ...
-    'thickness_policy',thickness_policy, 'material',material, ...
+    'reduction',reduction, 'thickness_policy',thickness_policy, 'material',material, ...
     'geometry',geometry, 'density_source',density_source, ...
     'thickness_source',thickness_source, 'thickness_justification',thickness_justification, ...
     'rl_mu_initial_guess_Pa',rl_mu_initial_guess_Pa, 'rl_mu_bounds_Pa',rl_mu_bounds_Pa, ...
@@ -135,4 +136,29 @@ else
         disp(batch_outputs{k}.report);
     end
     recovery = []; % Release source products after this explicitly executed batch.
+end
+
+%% 5. COMPARE RAYLEIGH-LAMB AND AE ALPHA-GAMMA ON THE SAME GROUP MEANS
+% Runs only after group_mean fits of both families. RMSE in m/s is reported only
+% when both models predict every mean. It is not a model-selection rule.
+if run_batches && reduction=="group_mean" && all(ismember(["RayleighLamb","AEAlphaGamma"],families))
+    rl = batch_outputs{families=="RayleighLamb"};
+    alpha_gamma = batch_outputs{families=="AEAlphaGamma"};
+    comparisons = cell(height(rl.report),1);
+    for j = 1:numel(comparisons)
+        if any([rl.report.status(j),alpha_gamma.report.status(j)]~="completed")
+            fprintf('Case %d is not compared: a fit did not complete.\n',j);
+            continue;
+        end
+        comparisons{j} = compareOceGroupMeanFits(rl.results{j},alpha_gamma.results{j});
+        disp(comparisons{j}.models);
+        label = rl.cases{j}.subexperimentId+" | "+rl.cases{j}.conditionId+" | "+rl.cases{j}.direction;
+        if export_figures
+            comparison_figure = plotGroupMeanModelComparison(comparisons{j},label,'Visible',"off");
+            saveInverseFigure(comparison_figure,rl.cases{j}.figureFolder,"rl_ae_alpha_gamma_comparison");
+            close(comparison_figure);
+        else
+            plotGroupMeanModelComparison(comparisons{j},label);
+        end
+    end
 end

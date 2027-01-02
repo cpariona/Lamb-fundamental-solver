@@ -13,6 +13,8 @@ function plans = buildOceInversionPlans(config)
 %   rl_mu_initial_guess_Pa, rl_mu_bounds_Pa, rl_fit_parameter_justification,
 %   rl_model_assumptions_justification, ae_alpha_gamma_model_assumptions_justification,
 %   ae_alpha_gamma_fit_options. Empty/NaN review placeholders remain unapproved inputs.
+% Optional config.reduction ("native_rows" | "group_mean") applies to the
+% RayleighLamb and AEAlphaGamma cases only. Omitting it keeps the original rows.
 % Family "mRLFE" additionally requires mrlfe_fit_config (canonical SI
 % branchName, freeParams, fixedParams, initialGuess and bounds, see
 % translateOceMrlfeConfig) and mrlfe_review (thicknessSource,
@@ -44,8 +46,8 @@ scan_axes = config.scan_axes;
 directions = config.directions;
 fit_frequency_selection = config.fit_frequency_selection;
 if string(fit_frequency_selection)=="resolution_policy"
-    assert(isequal(string(families),"AEAlphaGamma"),'lamb:study:AlphaGammaPolicy', ...
-        'Resolution policy is available for AE alpha-gamma only.');
+    assert(all(ismember(string(families),["RayleighLamb","AEAlphaGamma"])),'lamb:study:AlphaGammaPolicy', ...
+        'Resolution policy is available for Rayleigh-Lamb A0 and AE alpha-gamma only.');
     assertOceAlphaGammaPolicyCurve(config);
     fit_frequency_hz = [];
     full_band_reviewed = false;
@@ -220,6 +222,7 @@ for sub = chosen(:)'
                         current.thicknessPolicy=thickness_policy;
                         current.fitConfig=rl_fit;
                         current.review=rl_review;
+                        if isfield(config,'reduction'),current.reduction=config.reduction;end
                         current.observationMask=[];
                     elseif families(k)=="mRLFE"
                         current.thicknessPolicy=thickness_policy;

@@ -104,14 +104,16 @@ Select models from reviewed physical assumptions before interpreting fitted
 parameters. Native residual definitions, units and weighting can differ: AE-αγ's
 regression residuals in Pa are not directly comparable to speed or normalized
 residuals from another family. This integration supplies no cross-model score or
-automatic model-selection rule.
+automatic model-selection rule. The opt-in
+[comparative RMSE](#comparative-rmse-on-the-same-group-means) evaluates both
+forward solvers on identical means in m/s and does not select a model.
 
 ## Opt-in AE-αγ resolution policy and group means
 
 For a reviewed AE-αγ A0 k-f study, set `study.fitFrequencySelection = "resolution_policy"`
 and `study.curve = "raw"`. A smoothed curve raises `lamb:study:AlphaGammaPolicyCurve`.
 The plan builder accepts `config.fit_frequency_selection = "resolution_policy"` with
-`config.families = "AEAlphaGamma"`. This derives a mask without a reviewed band or an
+`config.families` limited to `"AEAlphaGamma"` and `"RayleighLamb"`. This derives a mask without a reviewed band or an
 explicit observation mask. To reproduce the proposal's primary mean-route fit and
 its native acceptance, also set
 `reduction = "group_mean"` on the study or builder configuration. Omitting
@@ -206,6 +208,78 @@ no between-direction correlation and performs no hypothesis test.
 The approved scope omits model-residual sensitivity, Pulse effective sample
 size (`n_eff`) and design effect, leave-one-block-out influence, the model-free
 speed ratio and QH monotonicity.
+
+## Opt-in Rayleigh-Lamb A0 resolution policy and group means
+
+Rayleigh-Lamb A0 with `estimator = "kf_ridge"` accepts the same two options:
+`study.fitFrequencySelection = "resolution_policy"` with `study.curve = "raw"`, and
+`study.reduction = "group_mean"`. S0, `phase_gradient`, mRLFE and AE IOP/HGO reject
+them with `lamb:study:AlphaGammaPolicy` when they are set on a study. Each option works
+without the other, and omitting both keeps the original-row fit. Observation selection is
+the step 1 described above, run by the same code. RL and AE-αγ therefore get the same mask,
+exclusion reasons and alerts from the same policy and inputs. Alerts never remove a row.
+
+`config.reduction` in `buildOceInversionPlans` applies to both the RL and the AE-αγ cases.
+It does not reach mRLFE or AE IOP/HGO cases, which keep their original rows.
+
+**Native fit.** With `group_mean`, the unchanged RL objective fits one arithmetic
+mean Cp per group at its measured Hz. `assembly.experimental`, `observationReview`
+and `assembly.groupMap` keep the original rows, mask and lineage, and
+`nativeResult.problem.experimental` holds the fitted means. Groups have equal
+weight whatever their repetition count. With balanced groups of identical Hz and
+one thickness, both reductions have the same least-squares optimum for μ, up to the
+optimizer tolerance. With missing repetitions the two estimates can differ.
+`group_mean` needs one reviewed case thickness, and
+`oce_directional_per_acquisition` raises `lamb:study:AlphaGammaGroupThickness`. The
+resolution policy alone accepts any RL thickness policy.
+
+**Interval of μ.** Each RL `group_mean` result has a `statisticalReport` with
+`estimator = "group_mean"`, `mu_Pa`, `interval95_Pa` and `precision`. A `native_rows`
+result has none, because this interval does not describe that estimator. The interval is
+approximate, two-sided and based on Student t:
+
+- QH uses the delta method. It pools the within-group variance of log Cp, with
+  Σ(n_g − 1) degrees of freedom, and propagates it through the implicit derivative of
+  the least-squares optimum with respect to each mean.
+- Pulse deletes one acquisition at a time, recomputes the means on the full-data bins
+  and refits μ. It uses n − 1 degrees of freedom, where n counts acquisitions. Bins
+  of one acquisition are never independent replicates.
+
+The interval describes technical repeatability at the fixed case thickness, density and
+Poisson ratio. It does not contain geometry, spectral or model errors. It is not
+clipped at zero. `precision.status = "unavailable"` gives NaN limits and one `reason`:
+`mu_is_not_the_only_free_parameter`, `inadmissible_optimum` (at a bound or not converged),
+`no_within_group_replication`, `deletion_removes_group`,
+`inadmissible_acquisition_deletion` or `nonfinite_precision`.
+
+### Comparative RMSE on the same group means
+
+`compareOceGroupMeanFits(rl, alphaGamma)` takes one RL A0 and one AE-αγ `group_mean`
+result of the same case, from a batch or from two loaded `inversion.mat` files. It
+requires an identical `assembly`, identical means, and equal thickness and density;
+otherwise it raises `lamb:study:ComparisonMismatch`. Each model is evaluated with its
+own forward solver at the measured group Hz, and the RMSE in m/s uses every mean with
+equal weight. A prediction is valid when the forward solver supports the fitted
+parameters. AE-αγ native acceptance is a separate finding, reported in
+`models.nativeAccepted`. If one model lacks a valid prediction, both RMSE values are NaN
+and `reason` names the model. No RMSE is computed on a subset.
+
+RL fits these speeds directly with one parameter, while AE-αγ fits ρCp² in Pa with
+two. A lower RMSE therefore does not establish a better physical model.
+`plotGroupMeanModelComparison` shows the means, the repetitions and the valid
+predictions. Section 5 of `run_experiment_inversion.m` runs both functions after
+`group_mean` fits of the two families. The exported figure is
+`rl_ae_alpha_gamma_comparison.{fig,tif}` in the RL case folder, and its `UserData` holds
+the comparison.
+
+### Persistence and reuse
+
+RL archives made with these options use the existing MAT variables. They add
+`studyRecord.selection.reduction`, the policy fields `selectionPolicy` and
+`guardBySource` when the policy is used, and `statisticalReport` for `group_mean`.
+Reuse requires the same native request, original rows, mask, group map, reduction, policy
+and guards, besides the source-file rule below. A MAT without these fields is a
+`native_rows` result and is reused only by that request.
 
 ## Maintained human AE-αγ inversion workflow
 
@@ -534,7 +608,8 @@ numerical/optimizer options and source-result order. QH additionally verifies
 physical/requested target frequencies and original selected bins. If anything
 differs, `reuseOnly=true` rejects before optimization. Native configuration or
 source changes never silently trigger a fit. Setting `reuseOnly=false` explicitly
-permits one call to `rlFitDispersionData`; repetitions are not averaged.
+permits one call to `rlFitDispersionData`; repetitions are not averaged unless
+`study.reduction="group_mean"` is set.
 
 A saved `nativeResult` and `assembly` can be recovered when saving is off if
 the resolved `resultFile` is the saved MAT and `existingNativeResult` is empty.
