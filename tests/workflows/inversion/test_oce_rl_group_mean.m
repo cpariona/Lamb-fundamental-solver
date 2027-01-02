@@ -145,6 +145,11 @@ for bounds={[mu-4 Inf],[mu-1.5 2*mu]}
     config.bounds.mu_Pa=bounds{1};
     verifyTrue(t,isRegularRlOptimum(bothFits(a,config,"QH")));
 end
+% TolX = 1e-4 is no distance in metres for the thickness of a two-parameter fit.
+joint=struct('xBest',[35000;5e-4],'lowerBounds',[1000;3e-4],'upperBounds',[200000;8e-4], ...
+    'optimizer',struct('name',"fminsearch",'exitFlag',1),'problem',struct('fitOptions',struct(), ...
+    'optimizerOptions',struct('fminsearch',optimset('TolX',1e-4))));
+verifyTrue(t,isRegularRlOptimum(joint));
 end
 
 function testOptionsAreIndependentAndLimitedToRlA0Ridge(t)
